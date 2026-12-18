@@ -101,3 +101,49 @@ For that file:
 
 The normal script fetches the available GWOSC data, which may have a
 different release version.
+
+## Fibonacci time-warp test
+
+![GW150914 strain in Fibonacci time and its warped power spectrum compared with off-source background](analysis/gw150914_fib_warp.png)
+
+Run the independent analysis after installing `requirements.txt`:
+
+```sh
+python3 analysis/fibonacci_time_warp.py
+# Or use a local GWOSC-format H1 file:
+python3 analysis/fibonacci_time_warp.py --hdf5 /path/to/H-H1_LOSC_4_V2-1126259446-32.hdf5
+# Run the analysis tests:
+python3 -m unittest discover -s analysis
+```
+
+The script automatically uses that named HDF5 file in the current directory,
+repository root, or `analysis/` if present; otherwise it fetches GWOSC H1
+data. It whitens and bandpasses the same 32-second segment, interpolates
+0.005–0.150 s after the merger onto a uniform grid in
+$u=\log_\varphi(t/\tau_0)$ with $\Delta u=0.02$, and calculates a
+mean-subtracted, Hann-windowed one-sided FFT power spectral density. The
+grid has 354 samples and ends at 0.149425 s because the upper bound is not
+exactly on the grid. The same interpolation and FFT are applied to 50
+non-overlapping 0.145-second pre-merger windows starting every 0.2 s from
+$-12$ to $-2.2$ s. The plot shows their mean and pointwise 95th percentile.
+
+For the H1 LOSC V2 file and SHA-256 identified above, the nearest Fourier bin
+to $k_u=1$ is 0.988701 cycles/$u$ (bin spacing 0.141243). Its on-source
+power is 0.732147, compared with an off-source mean of 0.0285602 and 95th
+percentile of 0.0816399 in the same normalization. The fixed-bin empirical
+p-value is 1/51 = 0.019608, calculated as $(1+\#\{\text{off-source powers}
+\geq \text{on-source power}\})/51$. Fifty windows limit the resolution and
+the result relies on the off-source noise being representative.
+
+**Interpretation:** Actual Fibonacci arrivals are *not* exactly periodic in
+$u$: $\log_\varphi(F_{n+1})-\log_\varphi(F_n)$ only approaches 1, and
+$F_1=F_2$. The vertical lines mark the actual distinct Fibonacci arrivals.
+Moreover, a periodic echo envelope does not by itself guarantee a spectral
+peak at $k_u=1$ in oscillating strain. Uniform-$u$ interpolation has
+time-dependent effective sampling and can alias the highest bandpassed
+frequencies near the end of the window. Filtering may leak merger power into
+the window, which starts only 5 ms after merger; no merger signal is
+subtracted. The pointwise threshold and fixed-bin p-value do not account for
+other frequencies, choices of window or parameters, or other tests. This is
+an exploratory diagnostic, not evidence for echoes or a calibrated detection
+significance.
