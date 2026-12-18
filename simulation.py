@@ -21,6 +21,45 @@ def fibonacci_intervals(steps):
     return intervals[:steps]
 
 
+def compute_t_fib_smooth(t, tau_0, sigma, n_max):
+    """Evaluate the finite Gaussian envelope over Fibonacci-spaced times."""
+    if tau_0 <= 0:
+        raise ValueError("tau_0 must be positive")
+    if sigma <= 0:
+        raise ValueError("sigma must be positive")
+    if not isinstance(n_max, int) or isinstance(n_max, bool) or n_max < 1:
+        raise ValueError("n_max must be a positive integer")
+
+    return sum(
+        math.exp(-((t - interval * tau_0) ** 2) / (sigma ** 2))
+        for interval in fibonacci_intervals(n_max)
+    )
+
+
+def compute_t_fib_fold(t, tau_0, sigma, n_max):
+    """Evaluate the envelope at the fractional-part coordinate {phi * t}."""
+    folded_time = (PHI * t) % 1
+    return compute_t_fib_smooth(folded_time, tau_0, sigma, n_max)
+
+
+def compute_spectral_density(omega, tau_0, a, m_max, phases=None):
+    """Evaluate the finite Fibonacci spectral-density series."""
+    if tau_0 <= 0:
+        raise ValueError("tau_0 must be positive")
+    if a <= 0:
+        raise ValueError("a must be positive")
+    if not isinstance(m_max, int) or isinstance(m_max, bool) or m_max < 1:
+        raise ValueError("m_max must be a positive integer")
+    if phases is not None and len(phases) < m_max:
+        raise ValueError("phases must contain at least m_max values")
+
+    return sum(
+        PHI ** (-a * m)
+        * math.cos(PHI ** m * omega * tau_0 + (phases[m - 1] if phases is not None else 0))
+        for m in range(1, m_max + 1)
+    )
+
+
 def simulate(steps=10, dt_unit=0.1, initial_state=(1 / math.sqrt(2), 1 / math.sqrt(2))):
     """Evolve amplitudes in the eigenbasis of M = diag(1, -1).
 
@@ -63,13 +102,36 @@ def simulate(steps=10, dt_unit=0.1, initial_state=(1 / math.sqrt(2), 1 / math.sq
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=("operator", "waveform"), default="operator",
+                        help="simulation mode (default: operator)")
     parser.add_argument("--steps", type=int, default=10, help="number of Fibonacci time steps")
     parser.add_argument("--dt-unit", type=float, default=0.1, help="arbitrary time unit per Fibonacci interval")
+    parser.add_argument("--tau-0", type=float, default=1.0, help="characteristic time scale for waveform mode")
+    parser.add_argument("--sigma", type=float, default=0.1, help="Gaussian pulse width for waveform mode")
+    parser.add_argument("--t-max", type=float, default=10.0, help="maximum waveform time")
+    parser.add_argument("--dt", type=float, default=0.1, help="waveform time step")
+    parser.add_argument("--n-max", type=int, default=10, help="number of Fibonacci pulses")
     parser.add_argument("--csv", metavar="PATH", help="write the output table to PATH instead of stdout")
     args = parser.parse_args()
 
     try:
-        rows, _ = simulate(args.steps, args.dt_unit)
+        if args.mode == "waveform":
+            if args.dt <= 0:
+                raise ValueError("dt must be positive")
+            if args.t_max < 0:
+                raise ValueError("t_max must be non-negative")
+            if not math.isfinite(args.dt) or not math.isfinite(args.t_max):
+                raise ValueError("dt and t_max must be finite")
+            rows = []
+            for index in range(math.floor(args.t_max / args.dt) + 1):
+                time = index * args.dt
+                rows.append({
+                    "time": time,
+                    "t_fib_smooth": compute_t_fib_smooth(time, args.tau_0, args.sigma, args.n_max),
+                    "t_fib_fold": compute_t_fib_fold(time, args.tau_0, args.sigma, args.n_max),
+                })
+        else:
+            rows, _ = simulate(args.steps, args.dt_unit)
     except ValueError as error:
         parser.error(str(error))
 

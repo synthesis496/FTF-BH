@@ -1,7 +1,16 @@
 import math
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
-from simulation import fibonacci_intervals, simulate
+from simulation import (
+    compute_spectral_density,
+    compute_t_fib_fold,
+    compute_t_fib_smooth,
+    fibonacci_intervals,
+    simulate,
+)
 
 
 class SimulationTests(unittest.TestCase):
@@ -30,6 +39,63 @@ class SimulationTests(unittest.TestCase):
             simulate(steps=0)
         with self.assertRaises(ValueError):
             simulate(dt_unit=0)
+
+    def test_smooth_waveform_peaks_at_fibonacci_times(self):
+        peak = compute_t_fib_smooth(t=2.0, tau_0=1.0, sigma=0.1, n_max=4)
+        off_peak = compute_t_fib_smooth(t=2.5, tau_0=1.0, sigma=0.1, n_max=4)
+        self.assertGreater(peak, off_peak)
+
+    def test_folded_waveform_uses_fractional_golden_ratio_coordinate(self):
+        time = 0.75
+        folded_time = (1 + math.sqrt(5)) / 2 * time % 1
+        expected = compute_t_fib_smooth(folded_time, 0.2, 0.1, 3)
+        self.assertTrue(math.isclose(
+            compute_t_fib_fold(time, 0.2, 0.1, 3),
+            expected,
+            rel_tol=1e-12,
+        ))
+
+    def test_spectral_density_converges_as_harmonics_are_added(self):
+        partial_sums = [
+            compute_spectral_density(omega=0, tau_0=1, a=1, m_max=m)
+            for m in range(1, 8)
+        ]
+        limit = (1 + math.sqrt(5)) / 2
+        self.assertTrue(all(left < right for left, right in zip(partial_sums, partial_sums[1:])))
+        self.assertTrue(all(value < limit for value in partial_sums))
+        self.assertLess(limit - partial_sums[-1], limit - partial_sums[0])
+
+    def test_spectral_density_applies_provided_phases(self):
+        expected = sum(
+            ((1 + math.sqrt(5)) / 2) ** (-m)
+            * math.cos(((1 + math.sqrt(5)) / 2) ** m * 0.5 + phase)
+            for m, phase in enumerate((0.2, -0.3), start=1)
+        )
+        self.assertTrue(math.isclose(
+            compute_spectral_density(0.5, 1, 1, 2, phases=(0.2, -0.3)),
+            expected,
+            rel_tol=1e-12,
+        ))
+
+    def test_waveform_cli_writes_expected_csv_columns(self):
+        script = Path(__file__).with_name("simulation.py")
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--mode", "waveform",
+                "--tau-0", "1",
+                "--sigma", "0.1",
+                "--t-max", "0.2",
+                "--dt", "0.1",
+                "--n-max", "2",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.stdout.splitlines()[0], "time,t_fib_smooth,t_fib_fold")
+        self.assertEqual(len(result.stdout.splitlines()), 4)
 
 
 if __name__ == "__main__":
