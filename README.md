@@ -39,7 +39,7 @@ python3 simulation.py --mode waveform --csv results/waveform_results.csv
 
 ## GW150914 comparison
 
-![GW150914 H1 strain and Fibonacci echo template above, normalized cross-correlations for Fibonacci and periodic templates below](analysis/gw150914_comparison.png)
+![Gated GW150914 H1 strain and Fibonacci template, lag correlations with background thresholds, and off-source peak histograms](analysis/gw150914_comparison.png)
 
 The optional analysis requires network access to download the public Hanford
 (H1) strain data. Install its dependencies and run it from the repository root:
@@ -51,32 +51,53 @@ python3 analysis/compare_gw150914.py
 
 The script whitens the 32-second strain segment, applies a 35–350 Hz
 bandpass, and saves `analysis/gw150914_comparison.png`. It compares the
-first 0.1 seconds after GPS 1126259462.4 with oscillating Fibonacci and
-periodic echo templates. It prints each zero-lag Pearson correlation and
-the largest absolute normalized cross-correlation with its signed value
-and lag. The templates use $\tau_0 = GM/c^3$ for a 62-solar-mass remnant,
+gated interval 0.015–0.115 seconds after GPS 1126259462.4 with oscillating
+Fibonacci and periodic echo templates, evaluated at those same times
+relative to the merger. The templates use $\tau_0 = GM/c^3$ for a 62-solar-mass remnant,
 $\sigma = 2\tau_0$, $f_{\rm qnm}=250$ Hz, $\gamma=0.7$, and 13 terms,
 with zero phase and the merger as time origin. The first two Fibonacci
 arrivals coincide ($F_1=F_2=1$).
+
+The same filtered segment supplies 50 non-overlapping off-source windows,
+starting every 0.2 seconds from $t=-12$ to $t=-2.2$ seconds relative to the
+merger. Each has the same number of samples as the on-source gate (410
+samples at 4,096 Hz). Both templates are scanned over the same full set of
+lags in every window. The reported background mean and sample standard
+deviation describe the resulting peak *absolute* correlations; dashed lines
+in the middle panel show their per-template 95th percentiles. The empirical
+per-template p-value is $(1 + k)/51$, where $k$ is the number of background
+peaks greater than or equal to the on-source peak. Its minimum is $1/51$;
+only 50 nearby windows are used, so its resolution is coarse and its validity
+depends on the off-source noise being representative of the on-source noise.
 
 The correlation curves use mean-subtracted signals and full-window norms
 at every lag, with zero padding outside the window. Positive lag means
 the strain is delayed relative to the template. The waveform plot scales
 each series independently. These normalized correlations are not calibrated
-matched-filter SNRs: the templates are not PSD-whitened, the merger is not
-subtracted, and no background or trials correction is estimated. The
-comparison is illustrative, not evidence for echoes. The main `simulation.py`
-still uses only the Python standard library.
+matched-filter SNRs: the templates are not PSD-whitened, and the merger is not
+subtracted. Filtering the full segment can also leak merger power into the
+gate, so gating alone does not guarantee isolation. The background accounts
+for this fixed lag scan per template, but not for selecting between models,
+choosing parameters after inspecting data, or other trials. Filtering may
+also correlate neighboring noise windows. This is illustrative, not evidence
+for echoes. The main `simulation.py` uses only the Python standard library.
+
+**Periodic-template limitation:** With these parameters all 13 periodic
+echo centers precede the gate (the last is at approximately 0.0040 s). Its
+maximum unnormalized amplitude within the gate is only $2.37\times10^{-146}$,
+versus $2.80\times10^{-2}$ for Fibonacci. Normalization magnifies this
+near-zero Gaussian tail into a boundary-dominated shape; the periodic
+comparison is therefore not a meaningful test of periodic echoes in the gate.
 
 The checked-in figure was generated from the 4,096 Hz H1 LOSC V2 32-second
 file [`H-H1_LOSC_4_V2-1126259446-32.hdf5`](https://github.com/farr/ringdown/blob/master/H-H1_LOSC_4_V2-1126259446-32.hdf5),
 SHA-256 `6e6976e932074a3b4e4a398ed02c62e30fcaa2781811762caea04937133583f6`.
 For that file:
 
-| Template | Zero-lag Pearson $r$ | Peak absolute correlation | Peak lag (s) | Signed peak |
-| --- | ---: | ---: | ---: | ---: |
-| Fibonacci | 0.086130 | 0.333216 | +0.025391 | -0.333216 |
-| Periodic | 0.152212 | 0.360450 | +0.025146 | -0.360450 |
+| Template | Zero-lag Pearson $r$ | Peak absolute correlation | Peak lag (s) | Signed peak | Background mean | Background sample std | 95th percentile | Empirical p |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fibonacci | 0.048633 | 0.307045 | +0.002686 | -0.307045 | 0.251525 | 0.031434 | 0.290652 | 0.058824 |
+| Periodic | 0.138997 | 0.200145 | +0.010986 | -0.200145 | 0.138008 | 0.017239 | 0.170761 | 0.019608 |
 
 The normal script fetches the available GWOSC data, which may have a
 different release version.
