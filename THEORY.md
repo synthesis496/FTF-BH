@@ -13,7 +13,8 @@ Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or ar
 * **Golden Ratio ($\varphi$):**
   $$\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.6180339887$$
 * **Fibonacci Sequence ($F_n$):**
-  $$F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}, \quad n \in \{1, 2, 3, 5, 8, 13, \dots\}$$
+  $$F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}, \quad n = 1, 2, 3, \dots$$
+  Thus $F_n = 1, 1, 2, 3, 5, 8, 13, \dots$.
 * **Characteristic Timescale ($\tau_0$):** The fundamental time interval proportional to the black hole mass $M_{\text{BH}}$ (e.g., $\tau_0 \propto \frac{G M_{\text{BH}}}{c^3}$ in SI units).
 
 ---
@@ -26,10 +27,15 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
 
 * **Physical Interpretation:** Represents a quasi-periodic train of wave packets (e.g., post-merger gravitational wave echoes) spaced by Fibonacci intervals.
 * **Parameters:**
-  * $\sigma$: Pulse width parameter (as $\sigma \to 0$, the expression recovers the Dirac delta train $\sum \delta(t - F_n \tau_0)$).
+  * $\sigma$: Pulse width parameter. A Dirac delta train is obtained in the
+    $\sigma\to 0$ limit only after normalizing each Gaussian by
+    $1/(\sqrt{\pi}\sigma)$; the unnormalized pulses have vanishing area.
 * **Folded Time Coordinate:**
   $$T_{\text{Fib\_fold}}(t) = T_{\text{Fib}}\left(\{\varphi \cdot t\}\right)$$
   where $\{x\} = x - \lfloor x \rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
+
+`compute_t_fib_smooth` uses a finite number $N$ of terms, and
+`compute_t_fib_fold` applies that same finite sum to the folded coordinate.
 
 For an illustrative oscillating echo strain, use a finite, damped sum:
 
@@ -38,13 +44,51 @@ $$h_{\text{echo}}(t) = \sum_{n=1}^{N} \gamma^n
 \cos\left(2\pi f_{\text{qnm}}(t-t_n)+\phi_0\right),
 \qquad t_n = F_n\tau_0.$$
 
+Equivalently, the Fibonacci-spaced waveform is
+
+$$h_{\text{echo}}(t) = \sum_{n=1}^{N} \gamma^n
+\exp\left(-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right)
+\cos\left(2\pi f_{\text{qnm}}(t-F_n\tau_0)+\phi_0\right).$$
+
 Here $0 < \gamma < 1$ is the per-echo amplitude reflection/damping factor,
 $f_{\text{qnm}}$ is the dominant quasinormal-mode ringdown frequency
-(approximately 250 Hz for the GW150914 remnant), and $\phi_0$ is the
-initial phase. The implementation uses $\phi_0=0$ and $F_n=1,1,2,3,\ldots$,
-so the first two echoes coincide. For comparison, periodic arrivals use
-$t_n=n\tau_0$. These Gaussian wave packets are a phenomenological template,
-not a derivation of a specific remnant or echo mechanism.
+(approximately 250 Hz for the GW150914 remnant), $\phi_0$ is a common phase
+offset, and $\sigma$ sets the Gaussian pulse width. `compute_echo_waveform`
+implements the special case $\phi_0=0$. Since $F_1=F_2=1$, the first two
+terms have identical phase and envelope and add coherently: at $t=\tau_0$
+their combined contribution is $(\gamma+\gamma^2)\cos\phi_0$, or
+$\gamma+\gamma^2$ in the implementation. Other terms can also contribute
+at that time. For comparison, the periodic option uses $t_n=n\tau_0$.
+These Gaussian wave packets are phenomenological templates, not a derivation
+of a specific remnant or echo mechanism.
+
+### Exact piecewise Fibonacci time-warping
+
+The logarithmic coordinate $u_{\log}(t)=\log_\varphi(t/\tau_0)$ makes
+Fibonacci arrivals only asymptotically unit-spaced: by Binet's formula,
+$F_{n+1}/F_n\to\varphi$, so
+$u_{\log}(F_{n+1}\tau_0)-u_{\log}(F_n\tau_0)\to1$ as $n\to\infty$.
+In particular, the first two arrivals coincide.
+
+The warp in `analysis/fibonacci_time_warp.py` instead uses the distinct
+sequence $F^{\rm distinct}_k=1,2,3,5,8,13,\ldots$ as interpolation knots,
+with $t_k=F^{\rm distinct}_k\tau_0$. For $t_k\le t\le t_{k+1}$, define
+
+$$u_{\rm exact}(t)=k+\frac{t-t_k}{t_{k+1}-t_k},\qquad k=1,2,3,\ldots.$$
+
+This strictly increasing ruler maps $t_k$ to $k$, giving exactly one unit
+between successive **distinct** arrivals. The physical sequence still begins
+$1,1,2,\ldots$: both $F_1$ and $F_2$ map to $u_{\rm exact}=1$, rather than
+being assigned different coordinates. The script constructs a finite ruler
+covering its analysis window and samples it at $\Delta u=0.02$.
+
+The conjugate Fibonacci frequency $k_u$ is measured in cycles per unit
+$u_{\rm exact}$. An ideal, sufficiently long and suitably weighted train of
+identical pulses at every integer coordinate has a fundamental at
+$k_u=1$. Exact spacing alone does not guarantee a distinct peak in a finite,
+damped, oscillating strain waveform: pulse shapes, phases, windowing and
+noise matter. The script tests the nearest FFT bin, not necessarily exactly
+$k_u=1$.
 
 ---
 
@@ -64,6 +108,10 @@ For a system in equilibrium across the boundary, the net flux vanishes over the 
 
 $$\int_{-\infty}^{\infty} \left[ S(x) + M S(x) \right] dx = 0 \implies S(-x) - S(x) = C$$
 
+This proposed implication is not established by the integral condition
+alone, and the integral requires convergence or regularization. The
+simulation and GW150914 scripts do not implement this mirror model.
+
 ---
 
 ## 4. Spectral Density (Frequency Domain)
@@ -75,6 +123,11 @@ $$T_{\text{Fib}}(t) = \int_{0}^{\infty} \Psi_\varphi(\omega) e^{-i\omega t} \, d
 where the spectral distribution is modeled as:
 
 $$\Psi_\varphi(\omega) = \sum_{m=1}^{\infty} \varphi^{-am} \cos\left(\varphi^m \omega \tau_0 + \theta_m\right)$$
+
+The displayed Fourier relationship is a proposed ansatz, not an established
+transform pair for the Gaussian envelope. `compute_spectral_density`
+evaluates a finite version of the cosine series; it does not calculate the
+Fourier transform of `compute_t_fib_smooth`.
 
 * **Physical Interpretation:** Because $\varphi$ is irrational, $\Psi_\varphi(\omega)$ is quasi-periodic rather than strictly periodic. This prevents classical resonance runaway while predicting discrete, self-similar frequency peaks (analogous to Quasi-Periodic Oscillations, QPOs).
 * **Parameters:**
@@ -92,10 +145,26 @@ $$T(z) = e^{(a + i\beta)z}$$
 * **Stability Condition:** For $a \le 0$ and $\beta \neq 0$, repeated iteration $T^n(z)$ converges to a bounded **Limit Cycle** rather than a singular fixed point.
 * **Thermodynamic Steady State:** At the limit cycle, net energy exchange vanishes ($\Delta Q = 0$), maintaining a bounded interior orbit.
 
+These stability and thermodynamic statements are conjectural: the stated
+parameter condition alone does not establish a bounded limit cycle. This
+interior map is not implemented by the simulations or GW150914 analyses.
+
 ---
 
 ## 6. Roadmap to Observational Comparison
 
-1. **Synthetic Waveform Generation:** Implement $T_{\text{Fib}}(t)$ (Section 2) in `simulation.py` to generate mock ringdown echo templates.
-2. **Spectral Analysis:** Compute the Fast Fourier Transform (FFT) of $T_{\text{Fib}}(t)$ and compare it against the analytical $\Psi_\varphi(\omega)$ (Section 4).
-3. **Parameter Fitting:** Calibrate $\tau_0$ and $\sigma$ against publicly available ringdown data (e.g., GWOSC / LIGO-Virgo-KAGRA event catalogs) to test for Fibonacci-spaced echo residuals.
+1. **Synthetic waveform generation:** `simulation.py` implements the finite
+   smooth envelope, folded coordinate, spectral series and damped oscillating
+   Fibonacci/periodic echo templates.
+2. **GW150914 H1 comparison:** `analysis/compare_gw150914.py` analyzes the
+   15–115 ms post-merger gate and compares both templates with 50 pre-merger
+   off-source windows. `analysis/fibonacci_time_warp.py` analyzes 15–150 ms
+   using the exact ruler and 50 off-source windows for a fixed-bin spectral
+   background test. Both whiten and bandpass the H1 data before gating.
+   Gating and tapering do not guarantee isolation from merger signal or
+   filtering leakage; the merger is not subtracted. These exploratory
+   statistics are not calibrated detection significances.
+3. **Further validation:** Compare the finite waveform spectrum with the
+   proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
+   public data, and perform multi-detector coincidence tests, including
+   LIGO Livingston L1, with appropriate backgrounds and trials corrections.
