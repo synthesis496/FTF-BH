@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Test the fixed Fibonacci warp in four binary black hole mergers."""
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy.constants import G, c
+from scipy.stats import chi2
+
+import fibonacci_time_warp as warp
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EVENTS = {
+    "GW150914": (62.0, {"H1": 1126259462.4000, "L1": 1126259462.3931}),
+    "GW151226": (20.8, {"H1": 1135136350.6480, "L1": 1135136350.6469}),
+    "GW170104": (48.7, {"H1": 1167559936.6000, "L1": 1167559936.5970}),
+    "GW170814": (53.2, {"H1": 1186741861.5270, "L1": 1186741861.5350}),
+}
+DETECTORS = ("H1", "L1")
+FIGURE_PATH = ROOT / "analysis" / "multi_event_comparison.png"
+SUMMARY_PATH = ROOT / "results" / "multi_event_summary.csv"
+
+
+def analyze_event(name, mass, merger_gps, data_dir=None):
+    """Apply the original single-event pipeline at the fixed remnant mass."""
+    tau_0 = G * mass * warp.SOLAR_MASS_KG / c**3
+    data_start = math.floor(merger_gps["H1"]) - 112
+    data_end = data_start + 128
+    on_source, background = {}, {}
+    reference_grid = None
+    for detector in DETECTORS:
+        path = None if data_dir is None else data_dir / f"{name}_{detector}.hdf5"
+        strain = warp.load_strain(detector, path, data_start, data_end)
+        filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, warp.PASSBAND_HIGH)
+        u, _, on_source[detector], background[detector] = warp.warp_windows(
+            filtered, merger_gps[detector], tau_0
+        )
+        if reference_grid is not None and not np.array_equal(reference_grid, u):
+            raise ValueError(f"{name}: detectors must use the same warped grid")
+        reference_grid = u
+    frequencies, index, results = warp.spectrum_comparison(on_source, background)
+    return {
+        "name": name, "mass": mass, "tau_0": tau_0, "gps": merger_gps,
+        "start": data_start, "end": data_end,
+        "frequencies": frequencies, "index": index,
+        "coincidence": results["H1+L1"],
+    }
+
+
+def stack_events(events):
+    """Interpolate event spectra to GW150914's grid and average paired trials."""
+    if len(events) != len(EVENTS) or [event["name"] for event in events] != list(EVENTS):
+        raise ValueError("the stack requires the complete fixed catalog in order")
+    upper = min(event["frequencies"][-1] for event in events)
+    grid = events[0]["frequencies"]
+    grid = grid[grid <= upper]
+    if grid.size < 2 or grid[-1] < 1:
+        raise ValueError("event spectra must cover the fixed k_u=1 test")
+    ons, nulls = [], []
+    for event in events:
+        frequencies = event["frequencies"]
+        result = event["coincidence"]
+        background = np.asarray(result["background"])
+        if (frequencies[0] > grid[0] or np.any(np.diff(frequencies) <= 0)
+                or background.shape != (warp.BACKGROUND_COUNT, frequencies.size)
+                or np.asarray(result["on"]).shape != frequencies.shape
+                or not np.all(np.isfinite(background))
+                or not np.all(np.isfinite(result["on"]))):
+            raise ValueError("invalid event spectrum or background")
+        ons.append(np.interp(grid, frequencies, result["on"]))
+        nulls.append(np.stack([np.interp(grid, frequencies, trial) for trial in background]))
+    on = np.mean(ons, axis=0)
+    null = np.mean(nulls, axis=0)
+    index = np.argmin(np.abs(grid - 1.0))
+    exceedances = np.count_nonzero(null[:, index] >= on[index])
+    p_values = np.array([event["coincidence"]["p"] for event in events])
+    if np.any(~np.isfinite(p_values)) or np.any(p_values <= 0) or np.any(p_values > 1):
+        raise ValueError("event p-values must be finite and in (0, 1]")
+    fisher = -2 * np.sum(np.log(p_values))
+    return {
+        "frequencies": grid, "index": index, "on": on, "background": null,
+        "p95": np.percentile(null, 95, axis=0),
+        "p99": np.percentile(null, 99, axis=0),
+        "exceedances": exceedances, "p": (1 + exceedances) / (warp.BACKGROUND_COUNT + 1),
+        "fisher_statistic": fisher, "fisher_p": chi2.sf(fisher, 2 * len(events)),
+    }
+
+
+def save_summary(events, stack, path=SUMMARY_PATH):
+    fields = [
+        "event", "remnant_mass_solar", "tau_0_seconds", "h1_merger_gps",
+        "l1_merger_gps", "data_start_gps", "data_end_gps", "k_u_bin",
+        "on_source", "background_mean", "background_p95", "background_p99",
+        "exceedances", "empirical_p", "fisher_statistic", "fisher_p",
+    ]
+    rows = []
+    for event in events:
+        result, i = event["coincidence"], event["index"]
+        rows.append({
+            "event": event["name"], "remnant_mass_solar": event["mass"],
+            "tau_0_seconds": event["tau_0"], "h1_merger_gps": event["gps"]["H1"],
+            "l1_merger_gps": event["gps"]["L1"], "data_start_gps": event["start"],
+            "data_end_gps": event["end"], "k_u_bin": event["frequencies"][i],
+            "on_source": result["on"][i], "background_mean": result["mean"][i],
+            "background_p95": result["p95"][i], "background_p99": result["p99"][i],
+            "exceedances": result["exceedances"], "empirical_p": result["p"],
+        })
+    i = stack["index"]
+    rows.append({
+        "event": "stack", "k_u_bin": stack["frequencies"][i],
+        "on_source": stack["on"][i], "background_mean": np.mean(stack["background"][:, i]),
+        "background_p95": stack["p95"][i], "background_p99": stack["p99"][i],
+        "exceedances": stack["exceedances"], "empirical_p": stack["p"],
+        "fisher_statistic": stack["fisher_statistic"], "fisher_p": stack["fisher_p"],
+    })
+    with path.open("w", newline="", encoding="utf-8") as output:
+        writer = csv.DictWriter(output, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def save_figure(events, stack, path=FIGURE_PATH):
+    fig, axes = plt.subplots(3, 2, figsize=(13, 12), constrained_layout=True)
+    for axis, event in zip(axes.flat, events):
+        result = event["coincidence"]
+        plot_spectrum(axis, event["frequencies"], result, event["name"], event["index"])
+    plot_spectrum(axes.flat[4], stack["frequencies"], stack, "Four-event stack", stack["index"])
+    axes.flat[5].axis("off")
+    handles, labels = axes.flat[4].get_legend_handles_labels()
+    axes.flat[5].legend(handles, labels, loc="center")
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+
+
+def plot_spectrum(axis, frequencies, result, title, index):
+    axis.plot(frequencies, result["on"], label="On-source")
+    axis.plot(frequencies, result["p95"], "--", label="Background 95th")
+    axis.plot(frequencies, result["p99"], ":", label="Background 99th")
+    axis.axvline(frequencies[index], color="black", linestyle="-.", label="Test bin")
+    axis.set_xlim(0, 5)
+    axis.set_yscale("log")
+    axis.set_xlabel(r"$k_u$ (cycles/$u$)")
+    axis.set_ylabel("Normalized coincident power")
+    axis.set_title(f"{title}: k={frequencies[index]:.4f}, p={result['p']:.4f}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--data-dir", type=Path,
+        help="directory containing EVENT_H1.hdf5 and EVENT_L1.hdf5 GWOSC files",
+    )
+    args = parser.parse_args()
+    events = [analyze_event(name, mass, gps, args.data_dir)
+              for name, (mass, gps) in EVENTS.items()]
+    stack = stack_events(events)
+    save_summary(events, stack)
+    save_figure(events, stack)
+    for event in events:
+        result, i = event["coincidence"], event["index"]
+        print(f"{event['name']}: tau_0={event['tau_0']:.9g} s, "
+              f"k={event['frequencies'][i]:.6f}, on={result['on'][i]:.6g}, p={result['p']:.6g}")
+    print(f"Stack: k={stack['frequencies'][stack['index']]:.6f}, "
+          f"on={stack['on'][stack['index']]:.6g}, p={stack['p']:.6g}; "
+          f"Fisher X2={stack['fisher_statistic']:.6g}, p={stack['fisher_p']:.6g}")
+    print("Off-source data-quality and hardware-injection flags are not checked.")
+    print(f"Saved {SUMMARY_PATH} and {FIGURE_PATH}")
+
+
+if __name__ == "__main__":
+    main()

@@ -57,47 +57,51 @@ def distinct_fibonacci_knots(maximum):
     )
 
 
-def maximum_warped_band_frequency():
+def maximum_warped_band_frequency(tau_0=TAU_0):
     """Estimate the largest mapped passband frequency over the gated interval."""
-    arrivals, _ = distinct_fibonacci_knots(TIME_END / TAU_0)
-    left = arrivals[:-1] * TAU_0
-    right = arrivals[1:] * TAU_0
+    arrivals, _ = distinct_fibonacci_knots(TIME_END / tau_0)
+    left = arrivals[:-1] * tau_0
+    right = arrivals[1:] * tau_0
     overlaps_gate = (right >= TIME_START) & (left <= TIME_END)
-    largest_time_per_u = np.max(np.diff(arrivals)[overlaps_gate]) * TAU_0
+    largest_time_per_u = np.max(np.diff(arrivals)[overlaps_gate]) * tau_0
     return PASSBAND_HIGH * largest_time_per_u
 
 
-def exact_fibonacci_coordinate(times):
+def exact_fibonacci_coordinate(times, tau_0=TAU_0):
     """Map distinct Fibonacci arrival times to exact integer coordinates."""
     times = np.asarray(times, dtype=float)
+    if not np.isfinite(tau_0) or tau_0 <= 0:
+        raise ValueError("tau_0 must be finite and positive")
     if not np.all(np.isfinite(times)) or np.any(times <= 0):
         raise ValueError("times must be finite and positive")
-    maximum = max(TIME_END / TAU_0, float(np.max(times)) / TAU_0)
+    maximum = max(TIME_END / tau_0, float(np.max(times)) / tau_0)
     arrivals, coordinates = distinct_fibonacci_knots(maximum)
-    if np.any(times < arrivals[0] * TAU_0) or np.any(times > arrivals[-1] * TAU_0):
+    if np.any(times < arrivals[0] * tau_0) or np.any(times > arrivals[-1] * tau_0):
         raise ValueError("times fall outside the Fibonacci interpolation knots")
-    return np.interp(times, arrivals * TAU_0, coordinates)
+    return np.interp(times, arrivals * tau_0, coordinates)
 
 
-def inverse_exact_fibonacci_coordinate(coordinates):
+def inverse_exact_fibonacci_coordinate(coordinates, tau_0=TAU_0):
     """Map exact-coordinate values back to piecewise-linear physical times."""
     coordinates = np.asarray(coordinates, dtype=float)
+    if not np.isfinite(tau_0) or tau_0 <= 0:
+        raise ValueError("tau_0 must be finite and positive")
     if not np.all(np.isfinite(coordinates)):
         raise ValueError("coordinates must be finite")
-    arrivals, knot_coordinates = distinct_fibonacci_knots(TIME_END / TAU_0)
+    arrivals, knot_coordinates = distinct_fibonacci_knots(TIME_END / tau_0)
     if (np.any(coordinates < knot_coordinates[0])
             or np.any(coordinates > knot_coordinates[-1])):
         raise ValueError("coordinates fall outside the Fibonacci interpolation knots")
-    return np.interp(coordinates, knot_coordinates, arrivals * TAU_0)
+    return np.interp(coordinates, knot_coordinates, arrivals * tau_0)
 
 
-def load_strain(detector, path=None):
+def load_strain(detector, path=None, data_start=DATA_START, data_end=DATA_END):
     """Load a sufficiently long GWOSC HDF5/text file or fetch 128 seconds."""
     if detector not in MERGER_GPS:
         raise ValueError("detector must be H1 or L1")
     if path is None:
         print("Fetching {} open data from GWOSC.".format(detector))
-        strain = TimeSeries.fetch_open_data(detector, DATA_START, DATA_END)
+        strain = TimeSeries.fetch_open_data(detector, data_start, data_end)
     else:
         path = Path(path)
         print("Loading {} strain from {}".format(detector, path))
@@ -112,29 +116,29 @@ def load_strain(detector, path=None):
                     raise ValueError("unrecognized GWOSC text header")
                 sample_rate = int(rate.group(1))
                 file_start, duration = map(int, coverage.groups())
-                if file_start > DATA_START or file_start + duration < DATA_END:
+                if file_start > data_start or file_start + duration < data_end:
                     raise ValueError("local data must cover the full 128-second segment")
-                first = (DATA_START - file_start) * sample_rate
-                count = (DATA_END - DATA_START) * sample_rate
+                first = (data_start - file_start) * sample_rate
+                count = (data_end - data_start) * sample_rate
                 values = np.fromiter(
                     (float(line) for line in itertools.islice(stream, first, first + count)),
                     dtype=float,
                 )
                 if values.size != count:
                     raise ValueError("GWOSC text file is truncated")
-                strain = TimeSeries(values, t0=DATA_START, sample_rate=sample_rate)
+                strain = TimeSeries(values, t0=data_start, sample_rate=sample_rate)
         else:
             with h5py.File(path, "r") as source:
                 file_detector = source["meta/Detector"].asstr()[()]
                 if file_detector != detector:
                     raise ValueError("strain HDF5 metadata does not match detector")
             strain = TimeSeries.read(str(path), format="hdf5.gwosc")
-    if float(strain.t0.value) > DATA_START or float(strain.span[1]) < DATA_END:
+    if float(strain.t0.value) > data_start or float(strain.span[1]) < data_end:
         raise ValueError("{} data must cover the full 128-second segment".format(detector))
-    return strain.crop(DATA_START, DATA_END)
+    return strain.crop(data_start, data_end)
 
 
-def warp_windows(filtered, merger_gps):
+def warp_windows(filtered, merger_gps, tau_0=TAU_0):
     """Taper, 4x upsample, then warp equal on- and off-source segments."""
     dt = float(filtered.dt.value)
     values = np.asarray(filtered.value, dtype=float)
@@ -143,9 +147,9 @@ def warp_windows(filtered, merger_gps):
     if not np.all(np.isfinite(values)):
         raise ValueError("filtered strain must contain only finite values")
     relative_times = float(filtered.t0.value) - merger_gps + np.arange(values.size) * dt
-    u_start, u_end = exact_fibonacci_coordinate([TIME_START, TIME_END])
+    u_start, u_end = exact_fibonacci_coordinate([TIME_START, TIME_END], tau_0)
     u = u_start + DU * np.arange(int(np.floor((u_end - u_start) / DU)) + 1)
-    coordinate_times = inverse_exact_fibonacci_coordinate(u)
+    coordinate_times = inverse_exact_fibonacci_coordinate(u, tau_0)
     source_start = np.searchsorted(relative_times, TIME_START)
     source_end = np.searchsorted(relative_times, TIME_END)
     source_count = source_end - source_start
@@ -226,6 +230,7 @@ def spectrum_comparison(on_source, background):
         exceedances = np.count_nonzero(null[:, index] >= powers[label][index])
         results[label] = {
             "on": powers[label],
+            "background": null,
             "mean": np.mean(null, axis=0),
             "p95": np.percentile(null, 95, axis=0),
             "p99": np.percentile(null, 99, axis=0),

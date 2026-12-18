@@ -194,3 +194,69 @@ background being representative and on the chosen data-quality cuts. The
 fixed-bin test does not correct for searching other frequencies, windows,
 parameters, or tests. This is an exploratory diagnostic, not evidence for
 echoes or a calibrated detection significance.
+
+## Multi-Event Stacking Test
+
+The fixed four-event catalog uses the supplied remnant masses and detector
+merger times, with $\tau_0=GM_{\rm remnant}/c^3$ and no mass fitting.
+The observational run has **not yet been completed**: the environment used
+to implement it could not resolve GWOSC. The following on-source statistics
+and p-values are therefore not available; synthetic test data are not
+observational results.
+
+| Event | Remnant mass ($M_\odot$) | $\tau_0$ (s) | H1+L1 on-source | Empirical p |
+| --- | ---: | ---: | ---: | ---: |
+| GW150914 | 62.0 | 0.000305380439 | Not run | Not run |
+| GW151226 | 20.8 | 0.000102450212 | Not run | Not run |
+| GW170104 | 48.7 | 0.000239871409 | Not run | Not run |
+| GW170814 | 53.2 | 0.000262036118 | Not run | Not run |
+
+The earlier GW150914 result above used specific LOSC V2 files and is not
+being presented as a completed run of the four-event analysis.
+
+Run the analysis with access to GWOSC, or provide local GWOSC-format HDF5
+files named `GW150914_H1.hdf5`, `GW150914_L1.hdf5`, and so on for all four
+events. Each file must cover the 128-second interval starting 112 seconds
+before the integer part of that event's H1 merger GPS time.
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 analysis/multi_event_stack.py
+# Or: python3 analysis/multi_event_stack.py --data-dir /path/to/strain
+python3 -m unittest discover -s analysis
+```
+
+After a successful run the script writes
+`analysis/multi_event_comparison.png` and `results/multi_event_summary.csv`.
+The CSV reports each event's detector times, data interval, mass, $\tau_0$,
+test bin, statistic, background percentiles, exceedances and empirical
+p-value, plus the stacked and Fisher results. GWOSC's default release may
+change; retain the exact input files and software versions for reproduction.
+
+Each event uses the preceding single-event procedure, including 500 paired
+pre-merger windows, the same whitening and bandpass, 15–150 ms gate, Tukey
+taper, fourfold upsampling and $\Delta u=0.02$. Its on-source H1+L1 statistic
+is the geometric mean of the two detector powers normalized by their
+respective background means. Each individual p-value uses the nearest
+native FFT bin to $k_u=1$ and $(1+\text{exceedances})/501$.
+The differing masses produce slightly different native frequency grids:
+for the stack, on-source spectra and every paired trial are linearly
+interpolated onto the GW150914 FFT grid within their shared frequency range.
+The stack averages the four event statistics, pairing background windows by
+their fixed offset index across events; its p-value uses the same exceedance
+formula at the GW150914 grid bin nearest $k_u=1$. The Fisher statistic
+$-2\sum\log p_i$ combines the four individual native-bin p-values, with
+an eight-degree-of-freedom chi-square tail reported separately.
+
+The Fisher tail is approximate: it assumes independent continuous uniform
+null p-values, whereas these empirical p-values are discrete and their
+independence is not established. The stack likewise assumes the chosen
+background windows represent on-source noise; data-quality and
+hardware-injection flags are not checked. GW150914 motivated the test, so
+including it in the combined statistics is not an independent replication,
+and these results do not account for prior choices or other searches.
+Filtering can leak merger/ringdown power into the gate. At the fixed grid's
+25 cycles/$u$ Nyquist frequency, the estimated mapped 350 Hz band edge for
+GW170104 is about 31.65 cycles/$u$, so aliasing is a particular concern;
+upsampling does not remove it. The analysis is exploratory, not a calibrated
+detection claim.
