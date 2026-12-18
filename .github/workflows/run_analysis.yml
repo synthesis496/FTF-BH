@@ -34,7 +34,9 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run unit tests
-        run: python -m unittest discover
+        run: |
+          python -m unittest discover
+          python -m unittest discover -s analysis
 
       - name: Generate simulation CSV results
         run: |
@@ -45,13 +47,19 @@ jobs:
       - name: Generate GW150914 comparison
         run: python analysis/compare_gw150914.py
 
+      - name: Generate Fibonacci time-warp test
+        run: python analysis/fibonacci_time_warp.py
+
+      - name: Generate Multi-Event Stacking analysis
+        run: python analysis/multi_event_stack.py
+
       - name: Commit and push results
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/gw150914_comparison.png results/
+          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/multi_event_comparison.png results/
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update simulation results and GW150914 plot [skip ci]"
+            git commit -m "chore: update analysis plots and multi-event results [skip ci]"
             git push
           else
             echo "No changes to commit."
