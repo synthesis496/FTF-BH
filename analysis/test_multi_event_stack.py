@@ -16,8 +16,8 @@ import multi_event_stack as multi
 
 class MultiEventStackTests(unittest.TestCase):
     def test_mass_specific_coordinate_and_default_compatibility(self):
-        for mass, _ in multi.EVENTS.values():
-            tau = multi.G * mass * warp.SOLAR_MASS_KG / multi.c**3
+        for mass, spin, _ in multi.EVENTS.values():
+            tau = multi.kerr_timescale(mass, spin)
             arrivals, coordinates = warp.distinct_fibonacci_knots(warp.TIME_END / tau)
             np.testing.assert_allclose(
                 warp.exact_fibonacci_coordinate(arrivals * tau, tau), coordinates
@@ -30,6 +30,14 @@ class MultiEventStackTests(unittest.TestCase):
                                       warp.exact_fibonacci_coordinate(times, warp.TAU_0))
         with self.assertRaises(ValueError):
             warp.exact_fibonacci_coordinate(times, 0)
+
+    def test_kerr_timescale(self):
+        schwarzschild = multi.G * 10 * warp.SOLAR_MASS_KG / multi.c**3
+        self.assertAlmostEqual(multi.kerr_timescale(10, 0), 2 * schwarzschild)
+        self.assertAlmostEqual(multi.kerr_timescale(10, 0.6), 1.8 * schwarzschild)
+        for mass, spin in ((0, 0.5), (10, -0.1), (10, 1.0), (10, np.nan)):
+            with self.assertRaises(ValueError):
+                multi.kerr_timescale(mass, spin)
 
     def test_stack_interpolates_trials_and_fisher_uses_event_p_values(self):
         events = []
@@ -81,21 +89,21 @@ class MultiEventStackTests(unittest.TestCase):
                                      side_effect=lambda e, s: original_summary(e, s, summary)):
                     multi.main()
             self.assertEqual(windows.call_count, 8)
-            for call, (mass, gps), detector in zip(
+            for call, (mass, spin, gps), detector in zip(
                     windows.call_args_list,
                     (event for event in multi.EVENTS.values() for _ in multi.DETECTORS),
                     multi.DETECTORS * len(multi.EVENTS)):
                 self.assertEqual(call.args[1], gps[detector])
-                self.assertAlmostEqual(call.args[2],
-                                       multi.G * mass * warp.SOLAR_MASS_KG / multi.c**3)
+                self.assertAlmostEqual(call.args[2], multi.kerr_timescale(mass, spin))
             self.assertTrue(figure.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
             with summary.open(newline="") as stream:
                 rows = list(csv.DictReader(stream))
             self.assertEqual([row["event"] for row in rows], [*multi.EVENTS, "stack"])
-            for row, (mass, gps) in zip(rows, multi.EVENTS.values()):
+            for row, (mass, spin, gps) in zip(rows, multi.EVENTS.values()):
                 self.assertEqual(float(row["remnant_mass_solar"]), mass)
-                self.assertAlmostEqual(float(row["tau_0_seconds"]),
-                                       multi.G * mass * warp.SOLAR_MASS_KG / multi.c**3)
+                self.assertEqual(float(row["remnant_spin"]), spin)
+                self.assertAlmostEqual(float(row["tau_kerr_seconds"]),
+                                       multi.kerr_timescale(mass, spin))
                 self.assertEqual(float(row["h1_merger_gps"]), gps["H1"])
                 self.assertGreaterEqual(float(row["empirical_p"]), 1 / 501)
                 self.assertLessEqual(float(row["empirical_p"]), 1)

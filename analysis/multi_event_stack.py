@@ -18,20 +18,30 @@ import fibonacci_time_warp as warp
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# name: (remnant mass in solar masses, remnant dimensionless spin, merger GPS times)
 EVENTS = {
-    "GW150914": (62.0, {"H1": 1126259462.4000, "L1": 1126259462.3931}),
-    "GW151226": (20.8, {"H1": 1135136350.6480, "L1": 1135136350.6469}),
-    "GW170104": (48.7, {"H1": 1167559936.6000, "L1": 1167559936.5970}),
-    "GW170814": (53.2, {"H1": 1186741861.5270, "L1": 1186741861.5350}),
+    "GW150914": (62.0, 0.67, {"H1": 1126259462.4000, "L1": 1126259462.3931}),
+    "GW151226": (20.8, 0.74, {"H1": 1135136350.6480, "L1": 1135136350.6469}),
+    "GW170104": (48.7, 0.64, {"H1": 1167559936.6000, "L1": 1167559936.5970}),
+    "GW170814": (53.2, 0.70, {"H1": 1186741861.5270, "L1": 1186741861.5350}),
 }
 DETECTORS = ("H1", "L1")
 FIGURE_PATH = ROOT / "analysis" / "multi_event_comparison.png"
 SUMMARY_PATH = ROOT / "results" / "multi_event_summary.csv"
 
 
-def analyze_event(name, mass, merger_gps, data_dir=None):
-    """Apply the original single-event pipeline at the fixed remnant mass."""
-    tau_0 = G * mass * warp.SOLAR_MASS_KG / c**3
+def kerr_timescale(mass, spin):
+    """Return G M / c^3 * (1 + sqrt(1 - chi^2)) in seconds."""
+    if not (np.isfinite(mass) and mass > 0):
+        raise ValueError("mass must be finite and positive")
+    if not (np.isfinite(spin) and 0 <= spin < 1):
+        raise ValueError("spin must satisfy 0 <= chi < 1")
+    return G * mass * warp.SOLAR_MASS_KG / c**3 * (1 + math.sqrt(1 - spin**2))
+
+
+def analyze_event(name, mass, spin, merger_gps, data_dir=None):
+    """Apply the original single-event pipeline at the fixed Kerr timescale."""
+    tau_kerr = kerr_timescale(mass, spin)
     data_start = math.floor(merger_gps["H1"]) - 112
     data_end = data_start + 128
     on_source, background = {}, {}
@@ -41,14 +51,14 @@ def analyze_event(name, mass, merger_gps, data_dir=None):
         strain = warp.load_strain(detector, path, data_start, data_end)
         filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, warp.PASSBAND_HIGH)
         u, _, on_source[detector], background[detector] = warp.warp_windows(
-            filtered, merger_gps[detector], tau_0
+            filtered, merger_gps[detector], tau_kerr
         )
         if reference_grid is not None and not np.array_equal(reference_grid, u):
             raise ValueError(f"{name}: detectors must use the same warped grid")
         reference_grid = u
     frequencies, index, results = warp.spectrum_comparison(on_source, background)
     return {
-        "name": name, "mass": mass, "tau_0": tau_0, "gps": merger_gps,
+        "name": name, "mass": mass, "spin": spin, "tau_kerr": tau_kerr, "gps": merger_gps,
         "start": data_start, "end": data_end,
         "frequencies": frequencies, "index": index,
         "coincidence": results["H1+L1"],
@@ -96,7 +106,7 @@ def stack_events(events):
 
 def save_summary(events, stack, path=SUMMARY_PATH):
     fields = [
-        "event", "remnant_mass_solar", "tau_0_seconds", "h1_merger_gps",
+        "event", "remnant_mass_solar", "remnant_spin", "tau_kerr_seconds", "h1_merger_gps",
         "l1_merger_gps", "data_start_gps", "data_end_gps", "k_u_bin",
         "on_source", "background_mean", "background_p95", "background_p99",
         "exceedances", "empirical_p", "fisher_statistic", "fisher_p",
@@ -106,7 +116,7 @@ def save_summary(events, stack, path=SUMMARY_PATH):
         result, i = event["coincidence"], event["index"]
         rows.append({
             "event": event["name"], "remnant_mass_solar": event["mass"],
-            "tau_0_seconds": event["tau_0"], "h1_merger_gps": event["gps"]["H1"],
+            "remnant_spin": event["spin"], "tau_kerr_seconds": event["tau_kerr"], "h1_merger_gps": event["gps"]["H1"],
             "l1_merger_gps": event["gps"]["L1"], "data_start_gps": event["start"],
             "data_end_gps": event["end"], "k_u_bin": event["frequencies"][i],
             "on_source": result["on"][i], "background_mean": result["mean"][i],
@@ -159,14 +169,14 @@ def main():
         help="directory containing EVENT_H1.hdf5 and EVENT_L1.hdf5 GWOSC files",
     )
     args = parser.parse_args()
-    events = [analyze_event(name, mass, gps, args.data_dir)
-              for name, (mass, gps) in EVENTS.items()]
+    events = [analyze_event(name, mass, spin, gps, args.data_dir)
+              for name, (mass, spin, gps) in EVENTS.items()]
     stack = stack_events(events)
     save_summary(events, stack)
     save_figure(events, stack)
     for event in events:
         result, i = event["coincidence"], event["index"]
-        print(f"{event['name']}: tau_0={event['tau_0']:.9g} s, "
+        print(f"{event['name']}: chi={event['spin']}, tau_Kerr={event['tau_kerr']:.9g} s, "
               f"k={event['frequencies'][i]:.6f}, on={result['on'][i]:.6g}, p={result['p']:.6g}")
     print(f"Stack: k={stack['frequencies'][stack['index']]:.6f}, "
           f"on={stack['on'][stack['index']]:.6g}, p={stack['p']:.6g}; "
