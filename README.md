@@ -84,3 +84,24 @@ $$T(z) = e^{(a + i\beta)z}$$
 1. **Synthetic Waveform Generation:** Implement $T_{\text{Fib}}(t)$ (Section 2) in `simulation.py` to generate mock ringdown echo templates.
 2. **Spectral Analysis:** Compute the Fast Fourier Transform (FFT) of $T_{\text{Fib}}(t)$ and compare it against the analytical $\Psi_\varphi(\omega)$ (Section 4).
 3. **Parameter Fitting:** Calibrate $\tau_0$ and $\sigma$ against publicly available ringdown data (e.g., GWOSC / LIGO-Virgo-KAGRA event catalogs) to test for Fibonacci-spaced echo residuals.
+
+## GW150914 comparison
+
+The optional analysis requires network access to download the public Hanford
+(H1) strain data. Install its dependencies and run it from the repository root:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 analysis/compare_gw150914.py
+```
+
+The script whitens the 32-second strain segment, applies a 35–350 Hz
+bandpass, and saves `analysis/gw150914_comparison.png`. It compares the
+first 0.1 seconds after GPS 1126259462.4 with a normalized Fibonacci
+envelope and prints their zero-lag Pearson correlation coefficient. The
+template uses $\tau_0 = GM/c^3$ for a 62-solar-mass remnant,
+$\sigma = 2\tau_0$, and 13 Fibonacci terms; its time origin is the
+merger time. The envelope is positive rather than an oscillating strain
+waveform, and the correlation is illustrative, not a detection statistic
+or evidence for echoes. The main `simulation.py` still uses only the
+Python standard library.
