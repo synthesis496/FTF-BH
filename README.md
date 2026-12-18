@@ -118,32 +118,48 @@ python3 -m unittest discover -s analysis
 
 The script automatically uses that named HDF5 file in the current directory,
 repository root, or `analysis/` if present; otherwise it fetches GWOSC H1
-data. It whitens and bandpasses the same 32-second segment, interpolates
-0.005–0.150 s after the merger onto a uniform grid in
-$u=\log_\varphi(t/\tau_0)$ with $\Delta u=0.02$, and calculates a
-mean-subtracted, Hann-windowed one-sided FFT power spectral density. The
-grid has 354 samples and ends at 0.149425 s because the upper bound is not
-exactly on the grid. The same interpolation and FFT are applied to 50
-non-overlapping 0.145-second pre-merger windows starting every 0.2 s from
-$-12$ to $-2.2$ s. The plot shows their mean and pointwise 95th percentile.
+data. It whitens and bandpasses the 32-second segment, gates $0.015$–$0.150$
+s after the merger, applies a Tukey taper ($\alpha=0.1$), and upsamples each
+gated segment 4x before interpolation onto a uniform $\Delta u=0.02$ grid.
+The same processing is applied to 50 non-overlapping pre-merger windows
+starting every 0.2 s from $-12$ to $-2.2$ s. Their spectra define the
+background mean and pointwise 95th-percentile curve.
 
-For the H1 LOSC V2 file and SHA-256 identified above, the nearest Fourier bin
-to $k_u=1$ is 0.988701 cycles/$u$ (bin spacing 0.141243). Its on-source
-power is 0.732147, compared with an off-source mean of 0.0285602 and 95th
-percentile of 0.0816399 in the same normalization. The fixed-bin empirical
-p-value is 1/51 = 0.019608, calculated as $(1+\#\{\text{off-source powers}
-\geq \text{on-source power}\})/51$. Fifty windows limit the resolution and
-the result relies on the off-source noise being representative.
+The coordinate is an exact piecewise-linear ruler, not a logarithm:
+distinct physical arrivals $F_n\tau_0=(1,2,3,5,8,13,\ldots)\tau_0$ map to
+integer coordinates $u_{\rm exact}=1,2,3,4,5,6,\ldots$. The physical arrival
+sequence itself remains $F_n=(1,1,2,3,5,8,\ldots)$; $F_1=F_2=1$ is retained
+as two coincident contributions at the first arrival. Only the interpolation
+knots are deduplicated because a monotonic coordinate cannot assign two
+different positions to the same physical time. The plot marks arrivals in
+the gated interval as $F_{10}=55$, $F_{11}=89$, $F_{12}=144$, $F_{13}=233$,
+and $F_{14}=377$.
 
-**Interpretation:** Actual Fibonacci arrivals are *not* exactly periodic in
-$u$: $\log_\varphi(F_{n+1})-\log_\varphi(F_n)$ only approaches 1, and
-$F_1=F_2$. The vertical lines mark the actual distinct Fibonacci arrivals.
-Moreover, a periodic echo envelope does not by itself guarantee a spectral
-peak at $k_u=1$ in oscillating strain. Uniform-$u$ interpolation has
-time-dependent effective sampling and can alias the highest bandpassed
-frequencies near the end of the window. Filtering may leak merger power into
-the window, which starts only 5 ms after merger; no merger signal is
-subtracted. The pointwise threshold and fixed-bin p-value do not account for
-other frequencies, choices of window or parameters, or other tests. This is
-an exploratory diagnostic, not evidence for echoes or a calibrated detection
-significance.
+For the H1 LOSC V2 file and SHA-256 identified above, the gated warp has 239
+samples spanning $u_{\rm exact}=8.719955$ to 13.479955 (physical time
+0.015–0.149279 s). The nearest Fourier bin to $k_u=1$ is 1.046025
+cycles/$u$ (bin spacing 0.209205). Its on-source power is 0.117520,
+compared with an off-source mean of 0.0283417 and 95th percentile of
+0.0776597 in the same normalization. The fixed-bin empirical p-value is
+1/51 = 0.019608, calculated as
+$(1+\#\{\text{off-source powers}\geq\text{on-source power}\})/51$.
+
+**Methodological controls and limits:** The 15 ms start gate and Tukey taper
+reduce direct merger contamination and edge transients, but cannot undo
+leakage introduced by whitening/bandpass filtering or remove merger ringdown;
+the merger is not subtracted. The piecewise ruler places every *distinct*
+Fibonacci arrival exactly one coordinate unit after the previous one from
+the first knot, avoiding the asymptotic error of the logarithmic
+approximation. The coincident $F_1=F_2$ physical contributions remain intact.
+Fourfold resampling improves interpolation of the band-limited sampled
+series before nonlinear warping; it does not add measured information. At
+$\Delta u=0.02$, the uniform-grid Nyquist is 25 cycles/$u$; the 350 Hz
+passband maps to at most approximately 24.904 cycles/$u$ over this gate
+under the piecewise-linear map. This leaves little margin for the real
+filter's finite transition band and spectral leakage at slope changes, so
+aliasing is reduced but cannot be ruled out. The Tukey taper controls
+window-edge leakage. Residual aliasing, finite window resolution, and the
+50-window background remain limitations. The fixed-bin
+test does not correct for searching other frequencies, windows, parameters,
+or tests. This is an exploratory diagnostic, not evidence for echoes or a
+calibrated detection significance.

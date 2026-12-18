@@ -19,20 +19,36 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         u, times, on_source, background = warp.warp_windows(strain)
 
         self.assertTrue(np.allclose(np.diff(u), 0.02))
-        np.testing.assert_allclose(times, warp.TAU_0 * warp.PHI**u)
-        self.assertAlmostEqual(times[0], 0.005)
+        np.testing.assert_allclose(times, warp.inverse_exact_fibonacci_coordinate(u))
+        self.assertAlmostEqual(times[0], 0.015)
         self.assertLessEqual(times[-1], 0.150)
-        self.assertLess(0.150 - times[-1], times[-1] * (warp.PHI**warp.DU - 1))
+        self.assertLess(0.150 - times[-1], 0.002)
         self.assertEqual(background.shape, (50, len(u)))
-        relative_t0 = 1126259446 - warp.MERGER_GPS
-        np.testing.assert_allclose(on_source, (times - relative_t0) * sample_rate)
-        starts = -12 + np.arange(50) * 0.2
-        for i, start in enumerate(starts):
-            np.testing.assert_allclose(
-                background[i], (start + times - 0.005 - relative_t0) * sample_rate
-            )
-        self.assertGreaterEqual(np.min(np.diff(starts)), 0.145)
-        self.assertLessEqual(starts[-1] + 0.145, -2)
+        self.assertEqual(on_source[0], 0)
+        np.testing.assert_array_equal(background[:, 0], np.zeros(50))
+        self.assertTrue(np.all(np.isfinite(on_source)))
+        self.assertTrue(np.all(np.isfinite(background)))
+        starts = warp.BACKGROUND_START + np.arange(50) * 0.2
+        self.assertGreaterEqual(np.min(np.diff(starts)), warp.TIME_END - warp.TIME_START)
+        self.assertLessEqual(starts[-1] + warp.TIME_END, warp.BACKGROUND_END)
+
+    def test_tapered_segments_are_upsampled_fourfold(self):
+        sample_rate = 4096
+        strain = TimeSeries(np.random.default_rng(42).normal(size=32 * sample_rate),
+                            t0=1126259446, sample_rate=sample_rate)
+        original_resample = warp.resample
+        output_sizes = []
+
+        def capture_resample(values, num):
+            output_sizes.append(num)
+            return original_resample(values, num)
+
+        with patch.object(warp, "resample", side_effect=capture_resample):
+            _, _, on_source, background = warp.warp_windows(strain)
+        self.assertEqual(len(output_sizes), warp.BACKGROUND_COUNT + 1)
+        self.assertTrue(all(size % warp.UPSAMPLE_FACTOR == 0 for size in output_sizes))
+        self.assertTrue(all(size == output_sizes[0] for size in output_sizes))
+        self.assertEqual(len(on_source), background.shape[1])
 
     def test_window_rejects_missing_or_nonfinite_data(self):
         for strain in (TimeSeries(np.zeros(500), t0=warp.MERGER_GPS, sample_rate=4096),
@@ -41,11 +57,21 @@ class FibonacciTimeWarpTests(unittest.TestCase):
                 warp.warp_windows(strain)
 
     def test_fibonacci_markers_use_actual_sequence(self):
-        markers = list(warp.fibonacci_markers(0, 6))
-        self.assertEqual([n for n, _ in markers], [1, 3, 4, 5, 6, 7])
-        np.testing.assert_allclose(
-            [u for _, u in markers], np.log([1, 2, 3, 5, 8, 13]) / np.log(warp.PHI)
+        self.assertEqual(warp.fibonacci_sequence_until(13), [1, 1, 2, 3, 5, 8, 13])
+        arrivals, coordinates = warp.distinct_fibonacci_knots(13)
+        np.testing.assert_array_equal(arrivals, [1, 2, 3, 5, 8, 13])
+        np.testing.assert_array_equal(coordinates, [1, 2, 3, 4, 5, 6])
+        physical_times = arrivals * warp.TAU_0
+        np.testing.assert_allclose(warp.exact_fibonacci_coordinate(physical_times), coordinates)
+        np.testing.assert_allclose(warp.inverse_exact_fibonacci_coordinate(coordinates),
+                                   physical_times)
+        self.assertAlmostEqual(
+            warp.exact_fibonacci_coordinate([warp.TAU_0])[0], 1
         )
+        markers = list(warp.fibonacci_markers(0, 100))
+        self.assertEqual([n for n, _, _ in markers], [10, 11, 12, 13, 14])
+        self.assertEqual([arrival for _, arrival, _ in markers], [55, 89, 144, 233, 377])
+        self.assertEqual([coordinate for _, _, coordinate in markers], [9, 10, 11, 12, 13])
 
     def test_synthetic_periodic_signal_and_empirical_p(self):
         u = np.arange(400) * warp.DU
@@ -79,8 +105,8 @@ class FibonacciTimeWarpTests(unittest.TestCase):
             fetch.assert_called_once_with("H1", warp.DATA_START, warp.DATA_END)
 
     def test_main_saves_figure_and_reports_fixed_bin(self):
-        u = np.arange(400) * warp.DU + 5.8
-        times = warp.TAU_0 * warp.PHI**u
+        u = np.arange(239) * warp.DU + 8.8
+        times = warp.inverse_exact_fibonacci_coordinate(u)
         tone = np.cos(2 * np.pi * u)
         background = np.zeros((50, len(u)))
         with tempfile.TemporaryDirectory() as directory:
