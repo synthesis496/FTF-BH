@@ -5,6 +5,7 @@ This document outlines the core mathematical framework selected and refined for 
 > **Note:** This formulation is a work in progress. It isolates the spacetime and spectral dynamics from the broader algebraic notes to establish testable physical definitions.
 
 ---
+![GW150914 Comparison](analysis/gw150914_comparison.png)
 
 ## 1. Fundamental Constants & Units
 
