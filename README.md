@@ -4,9 +4,6 @@ This document outlines the core mathematical framework selected and refined for 
 
 > **Note:** This formulation is a work in progress. It isolates the spacetime and spectral dynamics from the broader algebraic notes to establish testable physical definitions.
 
----
-![GW150914 Comparison](analysis/gw150914_comparison.png)
-
 ## 1. Fundamental Constants & Units
 
 Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or are scaled to a characteristic black-hole timescale $\tau_0$:
@@ -14,7 +11,8 @@ Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or ar
 * **Golden Ratio ($\varphi$):**
   $$\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.6180339887$$
 * **Fibonacci Sequence ($F_n$):**
-  $$F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}, \quad n \in \{1, 2, 3, 5, 8, 13, \dots\}$$
+  $$F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}, \quad n = 1, 2, 3, \dots$$
+  The sequence begins $1, 1, 2, 3, 5, 8, \dots$.
 * **Characteristic Timescale ($\tau_0$):** The fundamental time interval proportional to the black hole mass $M_{\text{BH}}$ (e.g., $\tau_0 \propto \frac{G M_{\text{BH}}}{c^3}$ in SI units).
 
 ---
@@ -27,7 +25,7 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
 
 * **Physical Interpretation:** Represents a quasi-periodic train of wave packets (e.g., post-merger gravitational wave echoes) spaced by Fibonacci intervals.
 * **Parameters:**
-  * $\sigma$: Pulse width parameter (as $\sigma \to 0$, the expression recovers the Dirac delta train $\sum \delta(t - F_n \tau_0)$).
+  * $\sigma$: Pulse width parameter. A Dirac delta limit requires dividing each Gaussian by $\sqrt{\pi}\sigma$ before taking $\sigma \to 0$.
 * **Folded Time Coordinate:**
   $$T_{\text{Fib\_fold}}(t) = T_{\text{Fib}}\left(\{\varphi \cdot t\}\right)$$
   where $\{x\} = x - \lfloor x \rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
@@ -82,11 +80,30 @@ $$T(z) = e^{(a + i\beta)z}$$
 
 ## 6. Roadmap to Observational Comparison
 
-1. **Synthetic Waveform Generation:** Implement $T_{\text{Fib}}(t)$ (Section 2) in `simulation.py` to generate mock ringdown echo templates.
+1. **Synthetic Waveform Generation:** The smooth envelope and damped oscillating echo templates are implemented in `simulation.py`.
 2. **Spectral Analysis:** Compute the Fast Fourier Transform (FFT) of $T_{\text{Fib}}(t)$ and compare it against the analytical $\Psi_\varphi(\omega)$ (Section 4).
 3. **Parameter Fitting:** Calibrate $\tau_0$ and $\sigma$ against publicly available ringdown data (e.g., GWOSC / LIGO-Virgo-KAGRA event catalogs) to test for Fibonacci-spaced echo residuals.
 
+## Simulation results
+
+The checked-in CSV files contain illustrative, dimensionless toy-model
+outputs generated with the default command-line settings:
+
+| Output | Observations |
+| --- | --- |
+| [`operator_results.csv`](results/operator_results.csv) | Ten Fibonacci intervals with `dt_unit = 0.1`; elapsed time reaches 14.3, the state norm remains approximately 1, and the final weighted partial-sum magnitude is 109.5691. |
+| [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
+
+Regenerate these files from the repository root with:
+
+```sh
+python3 simulation.py --mode operator --csv results/operator_results.csv
+python3 simulation.py --mode waveform --csv results/waveform_results.csv
+```
+
 ## GW150914 comparison
+
+![GW150914 H1 strain and Fibonacci echo template above, normalized cross-correlations for Fibonacci and periodic templates below](analysis/gw150914_comparison.png)
 
 The optional analysis requires network access to download the public Hanford
 (H1) strain data. Install its dependencies and run it from the repository root:
@@ -98,11 +115,32 @@ python3 analysis/compare_gw150914.py
 
 The script whitens the 32-second strain segment, applies a 35–350 Hz
 bandpass, and saves `analysis/gw150914_comparison.png`. It compares the
-first 0.1 seconds after GPS 1126259462.4 with a normalized Fibonacci
-envelope and prints their zero-lag Pearson correlation coefficient. The
-template uses $\tau_0 = GM/c^3$ for a 62-solar-mass remnant,
-$\sigma = 2\tau_0$, and 13 Fibonacci terms; its time origin is the
-merger time. The envelope is positive rather than an oscillating strain
-waveform, and the correlation is illustrative, not a detection statistic
-or evidence for echoes. The main `simulation.py` still uses only the
-Python standard library.
+first 0.1 seconds after GPS 1126259462.4 with oscillating Fibonacci and
+periodic echo templates. It prints each zero-lag Pearson correlation and
+the largest absolute normalized cross-correlation with its signed value
+and lag. The templates use $\tau_0 = GM/c^3$ for a 62-solar-mass remnant,
+$\sigma = 2\tau_0$, $f_{\rm qnm}=250$ Hz, $\gamma=0.7$, and 13 terms,
+with zero phase and the merger as time origin. The first two Fibonacci
+arrivals coincide ($F_1=F_2=1$).
+
+The correlation curves use mean-subtracted signals and full-window norms
+at every lag, with zero padding outside the window. Positive lag means
+the strain is delayed relative to the template. The waveform plot scales
+each series independently. These normalized correlations are not calibrated
+matched-filter SNRs: the templates are not PSD-whitened, the merger is not
+subtracted, and no background or trials correction is estimated. The
+comparison is illustrative, not evidence for echoes. The main `simulation.py`
+still uses only the Python standard library.
+
+The checked-in figure was generated from the 4,096 Hz H1 LOSC V2 32-second
+file [`H-H1_LOSC_4_V2-1126259446-32.hdf5`](https://github.com/farr/ringdown/blob/master/H-H1_LOSC_4_V2-1126259446-32.hdf5),
+SHA-256 `6e6976e932074a3b4e4a398ed02c62e30fcaa2781811762caea04937133583f6`.
+For that file:
+
+| Template | Zero-lag Pearson $r$ | Peak absolute correlation | Peak lag (s) | Signed peak |
+| --- | ---: | ---: | ---: | ---: |
+| Fibonacci | 0.086130 | 0.333216 | +0.025391 | -0.333216 |
+| Periodic | 0.152212 | 0.360450 | +0.025146 | -0.360450 |
+
+The normal script fetches the available GWOSC data, which may have a
+different release version.

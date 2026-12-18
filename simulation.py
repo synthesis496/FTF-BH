@@ -36,6 +36,33 @@ def compute_t_fib_smooth(t, tau_0, sigma, n_max):
     )
 
 
+def compute_echo_waveform(t, tau_0, sigma, f_qnm, gamma, n_max, spacing="fibonacci"):
+    """Evaluate the zero-phase damped echo waveform at scalar time t."""
+    for name, value in (("t", t), ("tau_0", tau_0), ("sigma", sigma),
+                        ("f_qnm", f_qnm), ("gamma", gamma)):
+        if not math.isfinite(value):
+            raise ValueError("{} must be finite".format(name))
+    if tau_0 <= 0 or sigma <= 0 or f_qnm <= 0:
+        raise ValueError("tau_0, sigma and f_qnm must be positive")
+    if not 0 < gamma < 1:
+        raise ValueError("gamma must be between 0 and 1")
+    if not isinstance(n_max, int) or isinstance(n_max, bool) or n_max < 1:
+        raise ValueError("n_max must be a positive integer")
+    if spacing == "fibonacci":
+        arrivals = fibonacci_intervals(n_max)
+    elif spacing == "periodic":
+        arrivals = range(1, n_max + 1)
+    else:
+        raise ValueError("spacing must be 'fibonacci' or 'periodic'")
+
+    return sum(
+        gamma ** n
+        * math.exp(-((t - arrival * tau_0) / sigma) ** 2)
+        * math.cos(2 * math.pi * f_qnm * (t - arrival * tau_0))
+        for n, arrival in enumerate(arrivals, start=1)
+    )
+
+
 def compute_t_fib_fold(t, tau_0, sigma, n_max):
     """Evaluate the envelope at the fractional-part coordinate {phi * t}."""
     folded_time = (PHI * t) % 1

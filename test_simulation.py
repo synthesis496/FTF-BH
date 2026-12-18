@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from simulation import (
+    compute_echo_waveform,
     compute_spectral_density,
     compute_t_fib_fold,
     compute_t_fib_smooth,
@@ -14,6 +15,41 @@ from simulation import (
 
 
 class SimulationTests(unittest.TestCase):
+    def test_echo_waveform_matches_damped_oscillatory_sum(self):
+        t, tau, sigma, freq, gamma = 0.13, 0.1, 0.08, 3.0, 0.7
+        for spacing, arrivals in (("fibonacci", [1, 1, 2, 3, 5]),
+                                  ("periodic", [1, 2, 3, 4, 5])):
+            expected = sum(
+                gamma ** n * math.exp(-((t - arrival * tau) / sigma) ** 2)
+                * math.cos(2 * math.pi * freq * (t - arrival * tau))
+                for n, arrival in enumerate(arrivals, 1)
+            )
+            self.assertAlmostEqual(
+                compute_echo_waveform(t, tau, sigma, freq, gamma, 5, spacing),
+                expected,
+            )
+        self.assertEqual(
+            compute_echo_waveform(t, tau, sigma, freq, gamma, 5),
+            compute_echo_waveform(t, tau, sigma, freq, gamma, 5, "fibonacci"),
+        )
+
+    def test_echo_waveform_oscillates_and_damps(self):
+        self.assertAlmostEqual(compute_echo_waveform(1, 1, 0.1, 5, 0.5, 1), 0.5)
+        self.assertAlmostEqual(compute_echo_waveform(1.1, 1, 0.1, 5, 0.5, 1),
+                               -0.5 * math.exp(-1))
+        self.assertAlmostEqual(
+            compute_echo_waveform(2, 1, 0.01, 5, 0.5, 2, "periodic"), 0.25
+        )
+
+    def test_echo_waveform_rejects_invalid_parameters(self):
+        kwargs = dict(t=0, tau_0=1, sigma=0.1, f_qnm=5, gamma=0.7, n_max=2)
+        for name, value in (("t", float("nan")), ("tau_0", 0), ("sigma", -1),
+                            ("f_qnm", 0), ("f_qnm", float("inf")),
+                            ("gamma", 0), ("gamma", 1), ("gamma", float("nan")),
+                            ("n_max", 0), ("n_max", True), ("spacing", "other")):
+            with self.subTest(name=name, value=value), self.assertRaises(ValueError):
+                compute_echo_waveform(**dict(kwargs, **{name: value}))
+
     def test_fibonacci_intervals(self):
         self.assertEqual(fibonacci_intervals(7), [1, 1, 2, 3, 5, 8, 13])
 

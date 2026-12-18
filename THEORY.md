@@ -31,6 +31,21 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
   $$T_{\text{Fib\_fold}}(t) = T_{\text{Fib}}\left(\{\varphi \cdot t\}\right)$$
   where $\{x\} = x - \lfloor x \rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
 
+For an illustrative oscillating echo strain, use a finite, damped sum:
+
+$$h_{\text{echo}}(t) = \sum_{n=1}^{N} \gamma^n
+\exp\left(-\frac{(t-t_n)^2}{\sigma^2}\right)
+\cos\left(2\pi f_{\text{qnm}}(t-t_n)+\phi_0\right),
+\qquad t_n = F_n\tau_0.$$
+
+Here $0 < \gamma < 1$ is the per-echo amplitude reflection/damping factor,
+$f_{\text{qnm}}$ is the dominant quasinormal-mode ringdown frequency
+(approximately 250 Hz for the GW150914 remnant), and $\phi_0$ is the
+initial phase. The implementation uses $\phi_0=0$ and $F_n=1,1,2,3,\ldots$,
+so the first two echoes coincide. For comparison, periodic arrivals use
+$t_n=n\tau_0$. These Gaussian wave packets are a phenomenological template,
+not a derivation of a specific remnant or echo mechanism.
+
 ---
 
 ## 3. Mirror Symmetry & Anti-Cascade Condition
