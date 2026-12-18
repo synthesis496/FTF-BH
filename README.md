@@ -104,26 +104,35 @@ different release version.
 
 ## Fibonacci time-warp test
 
-![GW150914 strain in Fibonacci time and its warped power spectrum compared with off-source background](analysis/gw150914_fib_warp.png)
+![Detector-aligned GW150914 H1 and L1 warped strains, individual power spectra and paired coincidence spectrum](analysis/gw150914_fib_warp.png)
 
 Run the independent analysis after installing `requirements.txt`:
 
 ```sh
 python3 analysis/fibonacci_time_warp.py
-# Or use a local GWOSC-format H1 file:
-python3 analysis/fibonacci_time_warp.py --hdf5 /path/to/H-H1_LOSC_4_V2-1126259446-32.hdf5
+# Or use local GWOSC-format HDF5 or text.gz files with at least 128 seconds:
+python3 analysis/fibonacci_time_warp.py --h1-data /path/to/H1.hdf5 --l1-data /path/to/L1.hdf5
 # Run the analysis tests:
 python3 -m unittest discover -s analysis
 ```
 
-The script automatically uses that named HDF5 file in the current directory,
-repository root, or `analysis/` if present; otherwise it fetches GWOSC H1
-data. It whitens and bandpasses the 32-second segment, gates $0.015$–$0.150$
-s after the merger, applies a Tukey taper ($\alpha=0.1$), and upsamples each
-gated segment 4x before interpolation onto a uniform $\Delta u=0.02$ grid.
-The same processing is applied to 50 non-overlapping pre-merger windows
-starting every 0.2 s from $-12$ to $-2.2$ s. Their spectra define the
-background mean and pointwise 95th-percentile curve.
+For each detector the script fetches GWOSC data unless a local file is
+specified, then uses the common 128-second GPS interval 1126259350–1126259478.
+The 32-second files used for the earlier H1 comparison are too short. H1 is
+aligned to GPS 1126259462.4000 and L1 to GPS 1126259462.3931, 6.9 ms earlier.
+L1 is sign-inverted in the strain plot; its power is unchanged by sign.
+Each detector is whitened and bandpassed at 35–350 Hz, gated at 0.015–0.150 s
+relative to its own merger time, Tukey-tapered ($\alpha=0.1$), and upsampled
+4x before interpolation onto a uniform $\Delta u=0.02$ grid.
+
+The same processing is applied to 500 paired, non-overlapping pre-merger
+windows using offsets $-104.0,-103.8,\ldots,-4.2$ s relative to each
+detector's merger time, with the same 0.015–0.150 s gate applied at each
+offset. Thus the last window ends about 4.05 s before merger. Windows are
+aligned across detectors using the same 6.9 ms delay, and their spectra define
+the mean and pointwise 95th- and 99th-percentile backgrounds. The analysis
+checks finite strain but **does not check data-quality or hardware-injection
+flags**; these windows should not be assumed independently verified clean.
 
 The coordinate is an exact piecewise-linear ruler, not a logarithm:
 distinct physical arrivals $F_n\tau_0=(1,2,3,5,8,13,\ldots)\tau_0$ map to
@@ -135,14 +144,35 @@ different positions to the same physical time. The plot marks arrivals in
 the gated interval as $F_{10}=55$, $F_{11}=89$, $F_{12}=144$, $F_{13}=233$,
 and $F_{14}=377$.
 
-For the H1 LOSC V2 file and SHA-256 identified above, the gated warp has 239
-samples spanning $u_{\rm exact}=8.719955$ to 13.479955 (physical time
+The plotted result uses the 4,096 Hz, 4,096-second LOSC V2 text files
+[`H1`](https://github.com/rangib/gwosc/blob/main/H-H1_LOSC_4_V2-1126257414-4096.txt.gz)
+and [`L1`](https://github.com/rangib/gwosc/blob/main/L-L1_LOSC_4_V2-1126257414-4096.txt.gz).
+Their compressed-file SHA-256 hashes are respectively
+`cc3804a20a3824f08143be9bbbf06f73428d9abe88332e7352296873152f0cc8` and
+`73b1797f63a4dda485b23a04c82c8acd614c78bfccfd8ba02cb7292b9871ae5c`.
+The 32-second overlapping samples agree with the corresponding LOSC V2 HDF5
+files to within $1.6\times10^{-29}$ strain. The gated warp has 239 samples
+spanning $u_{\rm exact}=8.719955$ to 13.479955 (physical time
 0.015–0.149279 s). The nearest Fourier bin to $k_u=1$ is 1.046025
-cycles/$u$ (bin spacing 0.209205). Its on-source power is 0.117520,
-compared with an off-source mean of 0.0283417 and 95th percentile of
-0.0776597 in the same normalization. The fixed-bin empirical p-value is
-1/51 = 0.019608, calculated as
-$(1+\#\{\text{off-source powers}\geq\text{on-source power}\})/51$.
+cycles/$u$ (bin spacing 0.209205).
+
+| Statistic | On-source | Background mean | 95th percentile | 99th percentile | Empirical p |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| H1 PSD | 0.129583 | 0.0275068 | 0.0757372 | 0.124599 | 5/501 = 0.009980 |
+| L1 PSD | 0.0964431 | 0.0175043 | 0.0548183 | 0.0788163 | 2/501 = 0.003992 |
+| H1+L1 coincidence | 5.09467 | 0.793786 | 1.89027 | 2.65514 | 2/501 = 0.003992 |
+
+Each detector's power is a mean-subtracted, Hann-windowed one-sided PSD.
+The dimensionless joint statistic at each frequency is
+$\sqrt{(P_{\rm H1}/\bar P_{\rm H1})(P_{\rm L1}/\bar P_{\rm L1})}$, where
+each $\bar P$ is that detector's mean over all 500 off-source windows at
+that frequency. The same normalizations and geometric mean are used for each
+paired background trial; this is a power coincidence, not a phase-coherent
+statistic. The upper spectrum panel divides the individual PSDs and their
+thresholds by those same background means; the table reports unnormalized
+individual PSDs and the dimensionless joint statistic. Each fixed-bin
+empirical p-value is $(1+\#\{\text{paired off-source values}\geq
+\text{on-source value}\})/501$, whose minimum is 1/501.
 
 **Methodological controls and limits:** The 15 ms start gate and Tukey taper
 reduce direct merger contamination and edge transients, but cannot undo
@@ -159,7 +189,8 @@ under the piecewise-linear map. This leaves little margin for the real
 filter's finite transition band and spectral leakage at slope changes, so
 aliasing is reduced but cannot be ruled out. The Tukey taper controls
 window-edge leakage. Residual aliasing, finite window resolution, and the
-50-window background remain limitations. The fixed-bin
-test does not correct for searching other frequencies, windows, parameters,
-or tests. This is an exploratory diagnostic, not evidence for echoes or a
-calibrated detection significance.
+500-window background remain limitations; its interpretation depends on the
+background being representative and on the chosen data-quality cuts. The
+fixed-bin test does not correct for searching other frequencies, windows,
+parameters, or tests. This is an exploratory diagnostic, not evidence for
+echoes or a calibrated detection significance.

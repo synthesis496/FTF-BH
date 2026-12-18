@@ -2,11 +2,15 @@
 """Explore GW150914 strain power in an exact, piecewise Fibonacci coordinate."""
 
 import argparse
+import gzip
+import itertools
+import re
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
+import h5py
 import matplotlib.pyplot as plt
 import numpy as np
 from gwpy.timeseries import TimeSeries
@@ -15,8 +19,8 @@ from scipy.signal import resample
 from scipy.signal.windows import tukey
 
 
-MERGER_GPS = 1126259462.4
-DATA_START = 1126259446
+MERGER_GPS = {"H1": 1126259462.4000, "L1": 1126259462.3931}
+DATA_START = 1126259350
 DATA_END = 1126259478
 SOLAR_MASS_KG = 1.988409870698051e30
 TAU_0 = G * (62 * SOLAR_MASS_KG) / c**3
@@ -26,10 +30,10 @@ DU = 0.02
 UPSAMPLE_FACTOR = 4
 TUKEY_ALPHA = 0.1
 PASSBAND_HIGH = 350.0
-BACKGROUND_START = -12.0
+BACKGROUND_START = -104.0
 BACKGROUND_END = -2.0
-BACKGROUND_COUNT = 50
-CACHE_NAME = "H-H1_LOSC_4_V2-1126259446-32.hdf5"
+BACKGROUND_STEP = 0.2
+BACKGROUND_COUNT = 500
 OUTPUT_PATH = Path(__file__).resolve().with_name("gw150914_fib_warp.png")
 
 
@@ -87,24 +91,50 @@ def inverse_exact_fibonacci_coordinate(coordinates):
     return np.interp(coordinates, knot_coordinates, arrivals * TAU_0)
 
 
-def load_strain(hdf5_path=None):
-    """Load a local GWOSC-format HDF5 file if available; otherwise fetch H1."""
-    if hdf5_path is not None:
-        path = Path(hdf5_path)
-        print("Loading H1 strain from {}".format(path))
-        return TimeSeries.read(str(path), format="hdf5.gwosc")
+def load_strain(detector, path=None):
+    """Load a sufficiently long GWOSC HDF5/text file or fetch 128 seconds."""
+    if detector not in MERGER_GPS:
+        raise ValueError("detector must be H1 or L1")
+    if path is None:
+        print("Fetching {} open data from GWOSC.".format(detector))
+        strain = TimeSeries.fetch_open_data(detector, DATA_START, DATA_END)
+    else:
+        path = Path(path)
+        print("Loading {} strain from {}".format(detector, path))
+        if path.name.endswith(".txt.gz"):
+            with gzip.open(path, "rt", encoding="ascii") as stream:
+                header = [next(stream).strip() for _ in range(3)]
+                if not re.search(r"\bfor {}\b".format(detector), header[0]):
+                    raise ValueError("strain text header does not match detector")
+                rate = re.search(r"(\d+) samples per second", header[1])
+                coverage = re.search(r"starting GPS (\d+) duration (\d+)", header[2])
+                if not rate or not coverage:
+                    raise ValueError("unrecognized GWOSC text header")
+                sample_rate = int(rate.group(1))
+                file_start, duration = map(int, coverage.groups())
+                if file_start > DATA_START or file_start + duration < DATA_END:
+                    raise ValueError("local data must cover the full 128-second segment")
+                first = (DATA_START - file_start) * sample_rate
+                count = (DATA_END - DATA_START) * sample_rate
+                values = np.fromiter(
+                    (float(line) for line in itertools.islice(stream, first, first + count)),
+                    dtype=float,
+                )
+                if values.size != count:
+                    raise ValueError("GWOSC text file is truncated")
+                strain = TimeSeries(values, t0=DATA_START, sample_rate=sample_rate)
+        else:
+            with h5py.File(path, "r") as source:
+                file_detector = source["meta/Detector"].asstr()[()]
+                if file_detector != detector:
+                    raise ValueError("strain HDF5 metadata does not match detector")
+            strain = TimeSeries.read(str(path), format="hdf5.gwosc")
+    if float(strain.t0.value) > DATA_START or float(strain.span[1]) < DATA_END:
+        raise ValueError("{} data must cover the full 128-second segment".format(detector))
+    return strain.crop(DATA_START, DATA_END)
 
-    root = Path(__file__).resolve().parents[1]
-    for path in (Path.cwd() / CACHE_NAME, root / CACHE_NAME, root / "analysis" / CACHE_NAME):
-        if path.is_file():
-            print("Loading H1 strain from {}".format(path))
-            return TimeSeries.read(str(path), format="hdf5.gwosc")
 
-    print("No local H1 HDF5 file found; fetching GWOSC open data.")
-    return TimeSeries.fetch_open_data("H1", DATA_START, DATA_END)
-
-
-def warp_windows(filtered):
+def warp_windows(filtered, merger_gps):
     """Taper, 4x upsample, then warp equal on- and off-source segments."""
     dt = float(filtered.dt.value)
     values = np.asarray(filtered.value, dtype=float)
@@ -112,7 +142,7 @@ def warp_windows(filtered):
         raise ValueError("filtered strain must be a sampled one-dimensional time series")
     if not np.all(np.isfinite(values)):
         raise ValueError("filtered strain must contain only finite values")
-    relative_times = float(filtered.t0.value) - MERGER_GPS + np.arange(values.size) * dt
+    relative_times = float(filtered.t0.value) - merger_gps + np.arange(values.size) * dt
     u_start, u_end = exact_fibonacci_coordinate([TIME_START, TIME_END])
     u = u_start + DU * np.arange(int(np.floor((u_end - u_start) / DU)) + 1)
     coordinate_times = inverse_exact_fibonacci_coordinate(u)
@@ -121,13 +151,11 @@ def warp_windows(filtered):
     source_count = source_end - source_start
     if source_count < 4:
         raise ValueError("gated strain must contain at least four samples")
-    starts = BACKGROUND_START + np.arange(BACKGROUND_COUNT) * (
-        (BACKGROUND_END - BACKGROUND_START) / BACKGROUND_COUNT
-    )
+    starts = BACKGROUND_START + np.arange(BACKGROUND_COUNT) * BACKGROUND_STEP
     if np.any(np.diff(starts) < TIME_END - TIME_START):
         raise ValueError("background windows overlap")
     if (relative_times.size == 0 or relative_times[0] > starts[0] + TIME_START
-            or relative_times[-1] < starts[-1] + TIME_END):
+            or relative_times[-1] < TIME_END or starts[-1] + TIME_END > BACKGROUND_END):
         raise ValueError("filtered strain does not cover the requested windows")
 
     def taper_upsample_and_warp(start, count):
@@ -166,16 +194,45 @@ def power_spectrum(series):
 
 
 def spectrum_comparison(on_source, background):
-    """Calculate pointwise background thresholds and a fixed-bin empirical p."""
-    if np.asarray(background).ndim != 2 or len(background) != BACKGROUND_COUNT:
-        raise ValueError("exactly 50 background windows are required")
-    if np.asarray(background).shape[1] != len(on_source):
-        raise ValueError("on-source and background windows must have the same length")
-    frequencies, on_power = power_spectrum(on_source)
-    _, off_power = power_spectrum(background)
+    """Compare both detectors and paired normalized geometric-mean powers."""
+    powers, backgrounds, means = {}, {}, {}
+    frequencies = None
+    for detector in ("H1", "L1"):
+        samples = np.asarray(on_source[detector])
+        windows = np.asarray(background[detector])
+        if windows.ndim != 2 or windows.shape != (BACKGROUND_COUNT, len(samples)):
+            raise ValueError("each detector must have 500 equal-length background windows")
+        bins, powers[detector] = power_spectrum(samples)
+        _, backgrounds[detector] = power_spectrum(windows)
+        if frequencies is not None and not np.array_equal(frequencies, bins):
+            raise ValueError("detectors must use the same warped grid")
+        frequencies = bins
+        means[detector] = np.mean(backgrounds[detector], axis=0)
+        if np.any(~np.isfinite(means[detector])) or np.any(means[detector] <= 0):
+            raise ValueError("background mean power must be finite and positive in every bin")
+
+    normalized = {detector: powers[detector] / means[detector] for detector in powers}
+    normalized_background = {
+        detector: backgrounds[detector] / means[detector] for detector in backgrounds
+    }
+    powers["H1+L1"] = np.sqrt(normalized["H1"] * normalized["L1"])
+    backgrounds["H1+L1"] = np.sqrt(
+        normalized_background["H1"] * normalized_background["L1"]
+    )
     index = np.argmin(np.abs(frequencies - 1.0))
-    p_value = (1 + np.count_nonzero(off_power[:, index] >= on_power[index])) / (BACKGROUND_COUNT + 1)
-    return frequencies, on_power, off_power.mean(axis=0), np.percentile(off_power, 95, axis=0), index, p_value
+    results = {}
+    for label in ("H1", "L1", "H1+L1"):
+        null = backgrounds[label]
+        exceedances = np.count_nonzero(null[:, index] >= powers[label][index])
+        results[label] = {
+            "on": powers[label],
+            "mean": np.mean(null, axis=0),
+            "p95": np.percentile(null, 95, axis=0),
+            "p99": np.percentile(null, 99, axis=0),
+            "exceedances": exceedances,
+            "p": (1 + exceedances) / (BACKGROUND_COUNT + 1),
+        }
+    return frequencies, index, results
 
 
 def fibonacci_markers(u_min, u_max):
@@ -192,15 +249,25 @@ def fibonacci_markers(u_min, u_max):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--hdf5", type=Path, help="local GWOSC-format H1 strain file")
+    parser.add_argument("--h1-data", type=Path, help="local 128s+ GWOSC H1 HDF5 or text.gz")
+    parser.add_argument("--l1-data", type=Path, help="local 128s+ GWOSC L1 HDF5 or text.gz")
     args = parser.parse_args()
-    strain = load_strain(args.hdf5)
-    filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, PASSBAND_HIGH)
-    u, coordinate_times, on_source, background = warp_windows(filtered)
-    frequencies, power, mean, threshold, index, p_value = spectrum_comparison(on_source, background)
+    on_source, background = {}, {}
+    reference_grid = None
+    for detector, path in (("H1", args.h1_data), ("L1", args.l1_data)):
+        strain = load_strain(detector, path)
+        filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, PASSBAND_HIGH)
+        u, coordinate_times, on_source[detector], background[detector] = warp_windows(
+            filtered, MERGER_GPS[detector]
+        )
+        if reference_grid is not None and not np.array_equal(reference_grid, u):
+            raise ValueError("detectors must use the same warped grid")
+        reference_grid = u
+    frequencies, index, results = spectrum_comparison(on_source, background)
 
-    fig, (ax_time, ax_power) = plt.subplots(2, 1, figsize=(11, 8))
-    ax_time.plot(u, on_source, linewidth=1, label="H1 whitened, bandpassed strain")
+    fig, (ax_time, ax_power, ax_joint) = plt.subplots(3, 1, figsize=(11, 12))
+    ax_time.plot(u, on_source["H1"], linewidth=1, label="H1")
+    ax_time.plot(u, -on_source["L1"], linewidth=1, alpha=0.8, label="L1 (sign inverted)")
     for n, arrival, coordinate in fibonacci_markers(u[0], u[-1]):
         ax_time.axvline(coordinate, color="tab:orange", linestyle="--", alpha=0.6)
         ax_time.text(coordinate, 0.98, "F{}={}".format(n, arrival),
@@ -208,19 +275,32 @@ def main():
                      rotation=90, va="top", ha="right", fontsize=8)
     ax_time.set_xlabel(r"Exact piecewise Fibonacci coordinate $u_{\rm exact}$")
     ax_time.set_ylabel("Whitened strain")
-    ax_time.set_title("GW150914 H1: 0.015–0.150 s; full sequence begins F1=F2=1")
+    ax_time.set_title("GW150914: detector-aligned 0.015–0.150 s; F1=F2=1")
     ax_time.legend(loc="lower right")
 
-    ax_power.plot(frequencies, power, label="On-source")
-    ax_power.plot(frequencies, mean, label="Off-source mean")
-    ax_power.plot(frequencies, threshold, linestyle="--", label="Off-source 95th percentile")
-    ax_power.axvline(1.0, color="black", linestyle=":", label=r"$k_u=1$")
-    ax_power.set_yscale("log")
-    ax_power.set_xlim(0, 5)
-    ax_power.set_xlabel(r"Fibonacci frequency $k_u$ (cycles per unit $u$)")
-    ax_power.set_ylabel("One-sided PSD (strain² / cycles per u)")
-    ax_power.set_title("Hann-windowed spectra after Tukey taper and 4x resampling")
-    ax_power.legend()
+    for detector in ("H1", "L1"):
+        result = results[detector]
+        line, = ax_power.plot(frequencies, result["on"] / result["mean"], label=detector)
+        ax_power.plot(frequencies, result["p95"] / result["mean"], linestyle="--",
+                      color=line.get_color(), alpha=0.8, label=detector + " 95%")
+        ax_power.plot(frequencies, result["p99"] / result["mean"], linestyle=":",
+                      color=line.get_color(), alpha=0.8, label=detector + " 99%")
+    ax_power.set_ylabel("Power / off-source mean")
+    ax_power.set_title("Detector spectra (500 off-source windows)")
+    result = results["H1+L1"]
+    ax_joint.plot(frequencies, result["on"], label="Coincident statistic")
+    ax_joint.plot(frequencies, result["mean"], label="Off-source mean")
+    ax_joint.plot(frequencies, result["p95"], linestyle="--", label="95th percentile")
+    ax_joint.plot(frequencies, result["p99"], linestyle=":", label="99th percentile")
+    ax_joint.set_ylabel("Geometric-mean normalized power")
+    ax_joint.set_title("Paired H1–L1 background")
+    for axis in (ax_power, ax_joint):
+        axis.axvline(1.0, color="black", linestyle="-.", label=r"$k_u=1$")
+        axis.set_yscale("log")
+        axis.set_xlim(0, 5)
+        axis.set_xlabel(r"Fibonacci frequency $k_u$ (cycles per unit $u$)")
+    ax_power.legend(ncol=3, fontsize=8)
+    ax_joint.legend(ncol=2, fontsize=8)
     fig.tight_layout()
     fig.savefig(OUTPUT_PATH, dpi=150)
     plt.close(fig)
@@ -229,10 +309,14 @@ def main():
         len(u), coordinate_times[0], coordinate_times[-1], DU))
     print("Nearest FFT bin to k_u=1: {:.6f} cycles/u (resolution {:.6f})".format(
         frequencies[index], frequencies[1] - frequencies[0]))
-    print("On-source power = {:.6g}; off-source mean = {:.6g}; "
-          "95th percentile = {:.6g}; empirical p = {:.6f}".format(
-              power[index], mean[index], threshold[index], p_value))
-    print("Empirical p = (1 + off-source powers >= on-source power) / 51 at the fixed bin.")
+    for detector, result in results.items():
+        print("{}: on-source = {:.6g}; background mean = {:.6g}; 95th = {:.6g}; "
+              "99th = {:.6g}; empirical p = {:.6f} ({} of 500 exceedances)".format(
+                  detector, result["on"][index], result["mean"][index], result["p95"][index],
+                  result["p99"][index], result["p"], result["exceedances"]))
+    print("H1 and L1 statistics are one-sided PSD; H1+L1 is dimensionless.")
+    print("Empirical p = (1 + off-source values >= on-source) / 501 at the fixed bin.")
+    print("Off-source data-quality and hardware-injection flags are not checked.")
     print("Tukey alpha = {:.2f}; upsample factor = {}.".format(TUKEY_ALPHA, UPSAMPLE_FACTOR))
     print("Approximate mapped 350 Hz band edge = {:.3f} cycles/u; "
           "uniform-grid Nyquist = {:.3f} cycles/u.".format(

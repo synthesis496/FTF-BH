@@ -156,15 +156,18 @@ interior map is not implemented by the simulations or GW150914 analyses.
 1. **Synthetic waveform generation:** `simulation.py` implements the finite
    smooth envelope, folded coordinate, spectral series and damped oscillating
    Fibonacci/periodic echo templates.
-2. **GW150914 H1 comparison:** `analysis/compare_gw150914.py` analyzes the
-   15–115 ms post-merger gate and compares both templates with 50 pre-merger
-   off-source windows. `analysis/fibonacci_time_warp.py` analyzes 15–150 ms
-   using the exact ruler and 50 off-source windows for a fixed-bin spectral
-   background test. Both whiten and bandpass the H1 data before gating.
-   Gating and tapering do not guarantee isolation from merger signal or
-   filtering leakage; the merger is not subtracted. These exploratory
-   statistics are not calibrated detection significances.
+2. **GW150914 comparison:** `analysis/compare_gw150914.py` analyzes the
+   H1 15–115 ms post-merger gate and compares both templates with 50
+   pre-merger off-source windows. `analysis/fibonacci_time_warp.py` analyzes
+   15–150 ms in time-aligned H1 and L1 data using the exact ruler and 500
+   paired off-source windows for individual and joint fixed-bin power tests.
+   Both analyses whiten and bandpass before gating. Gating and tapering do
+   not guarantee isolation from merger signal or filtering leakage; the
+   merger is not subtracted. The warp analysis does not check data-quality
+   or hardware-injection flags. These exploratory statistics are not
+   calibrated detection significances.
 3. **Further validation:** Compare the finite waveform spectrum with the
    proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
-   public data, and perform multi-detector coincidence tests, including
-   LIGO Livingston L1, with appropriate backgrounds and trials corrections.
+   public data, check data-quality and injection flags, and extend
+   multi-detector coincidence tests with coherent signal modeling,
+   appropriate backgrounds and trials corrections.
