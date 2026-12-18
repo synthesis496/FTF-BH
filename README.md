@@ -1,36 +1,40 @@
+# FTF-BH: Fibonacci-Time Black Hole Proposal
 
-1. THE EVENT HORIZON AS A GEOMETRIC TIME-FOLDING BOUNDARY 
+This repository contains a speculative proposal that describes black-hole horizons and interiors using Fibonacci-spaced time, a reflection operator, and a “folded” time coordinate. The proposal is not an established physical theory. The equations in the original description do not yet define a complete model from which black-hole observables can be calculated.
 
-(M_fold) In standard general relativity, the event horizon is incorrectly treated as a physical wall where time stops for an outside observer. Under the W-Gravity framework, the horizon is defined strictly as a scale-invariant geometric transition phase. Using the core folding formula: 
+## What the equations do and do not establish
 
-T_Fib_fold(t) = T_Fib( { t * phi } ) As matter approaches the boundary, the continuous linear time dimension undergoes a structural phase shift. It is compressed and scaled by the Golden Ratio (phi), transforming from a symmetrical state (M_sym) into a fractal, self-similar folded time state (M_fold). 
+The expressions below are useful as hypotheses, but need definitions and derivations before they can support physical conclusions:
 
-This is governed by the structural relation: 
-F_Fib * (1 + M) * Psi = M_sym + M_fold Light and energy cannot escape the black hole, not because they are pulled by an infinite gravitational force, but because the spacetime metric itself has been mangled into a geometric time loop. The boundary functions as a perfect non-linear reflector, shifting future forward states strictly into past conjugate shadows without breaking local causality. 
+- The horizon formula `T_Fib_fold(t) = T_Fib({phi * t})` does not define `T_Fib`, its units, or how the fractional-part map relates to a spacetime metric. In general relativity, an event horizon is a causal boundary, not a material wall; the experience of crossing it is not the same as the distant-observer description.
+- The evolution equation `i dPsi/dt = T_Fib M Psi` is underspecified: the state space, operator `T_Fib`, operator ordering, and units are not given. In particular, a time grid alone does not establish phase synchronization or energy conservation.
+- If `M^2 = I` and `M Psi = -Psi`, then `(I + M)Psi = 0`. This cancellation holds for that specific `-1` eigenstate; it does not hold for a general state. Consequently, the proposed Fibonacci sum is not shown to vanish for general states.
+- The identity `F_{-n} = (-1)^(n+1) F_n` is valid for Fibonacci numbers extended to negative integer indices. It does not by itself make a sum over positive indices cancel.
+- A conservation equation of the form `dX/dt = 0` says that `X` is constant, not that it is zero. It does not prove that curvature or density remains finite, resolve a singularity, or settle the black-hole information problem.
 
-2. BLACK HOLE INTERIOR DYNAMICS (Non-Linear Spacetime Evolution) 
-Inside the horizon, the propagation of fields does not obey a standard linear wave equation. 
-The physical wavefunction (Psi) evolves dynamically through the aperiodic interaction of the Fibonacci time grid and the time-reversal operator:
+These are mathematical consistency checks, not a substitute for a derivation from general relativity or quantum field theory. The proposal's claims about eliminating singularities, conserving information, and describing black-hole interiors remain unverified.
 
-i * dPsi/dt = T_Fib * M * Psi
+## Toy simulation
 
-Because the time evolution operator (T_Fib) cuts continuous time into discrete pulses spaced along Fibonacci intervals, the internal field undergoes absolute phase synchronization. The spatial path of falling matter is effectively converted into an informational matrix. Any chaotic or fluctuating system (such as collapsing plasma or complex matter fields) is forced into a stable, structural geometric envelope. The internal evolution maintains perfect energy conservation because every forward time pulse is identically mirrored by its past conjugate, 
-satisfying: M * M = 1 and M * Psi = -Psi
+`simulation.py` is a small, reproducible numerical illustration of a limited operator model. It is intentionally **not** a black-hole simulation and does not test the proposal against observations.
 
-4. CANCELLATION OF THE SINGULARITY (Resolving the General Relativity Collapse)
- The ultimate flaw of modern physics is the "Singularity" - the breakdown of math where density becomes infinite (inf). 
-The FVS W-Gravity model completely eliminates this weakness through the application of the structural boundary constraint:
- lim (n->inf) Sigma [ F_n * T_0 * (1 + M) * Psi_n ] = 0 
+To make the ambiguous expressions executable, the script chooses:
 
-And the exact time derivative conservation law: 
+1. A two-component state `Psi = (psi_plus, psi_minus)` in the eigenbasis of `M = diag(1, -1)`, so `M^2 = I`.
+2. The explicitly selected evolution equation `i dPsi/dt = M Psi`. Each state is advanced exactly over a time interval `dt = F_n * dt_unit`; this unitary evolution conserves the state norm.
+3. A folded-time proxy `{phi * t}`, where `{x}` means the fractional part of `x`.
+4. The symmetric projection `(I + M)Psi = (2 * psi_plus, 0)`. The program reports its magnitude and the partial sum of its Fibonacci-weighted values.
 
-d/dt [ T_Fib * (1 + M) * Psi(t) ] = 0 
-As collapsing matter reaches the absolute spatial core (the infinite limit of iterations, n->inf), the geometric expansion of the Fibonacci sequence (F_n) is entirely canceled out by the alternating parity of the time reflection operator (1 + M). 
-By Binet's scaling geometry, the negative timeline terms switch signs natively [F_{-n} = (-1)^(n+1) F_n], creating a perfect destructive interference pattern at the high-frequency thermodynamic boundary loop. 
-The total energy, phase, and curvature are canceled exactly to absolute zero (0). Therefore, there is NO infinite density point, NO crushing mathematical breakdown, and NO singularity. The core of a black hole is an absolute static phase of perfect geometric balance. 
+This setup demonstrates the algebraic limitation above: the projection and weighted sum vanish for the `-1` eigenstate, but need not vanish for a general state. The Fibonacci intervals and folded-time coordinate are modeling choices for illustration; neither is derived here as a physical law.
 
-4. THE BLACK HOLE SOLUTION TO THE INFORMATION PARADOX 
-Since the time derivative of the internal state equals zero at the horizon limits, information entering the black hole is never destroyed (which satisfies quantum mechanics) and is never trapped in a physical singularity (which satisfies relativity). Because Microscopic and Macroscopic are the same thing under scale invariance, the entire black hole structure acts as a finite, highly ordered fractal network. Information is securely stored across the non-local, entangled aperiodic grid of the spacetime fabric itself. The universe remains bound, stable, and entangled endlessly without a structural wall
+### Run
 
+Requires Python 3.7+ and uses only the standard library.
 
+```sh
+python3 simulation.py
+python3 simulation.py --steps 20 --dt-unit 0.1 --csv results.csv
+python3 -m unittest -v
+```
 
+By default, the script writes a CSV table to standard output. Columns include the Fibonacci interval, elapsed toy time, folded-time proxy, state norm, symmetric-component magnitude, and magnitude of the weighted partial sum. `--csv PATH` writes the table to a file.
