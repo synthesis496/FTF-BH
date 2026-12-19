@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+from gwpy.segments import DataQualityFlag
 from gwpy.timeseries import TimeSeries
 from scipy.stats import chi2
 
@@ -92,13 +93,30 @@ class MultiEventStackTests(unittest.TestCase):
 
         def fake_load(detector, path, start, end, skip_dq=False):
             self.assertEqual(end - start, 128)
-            return TimeSeries(rng.normal(size=128 * 4096), t0=start, sample_rate=4096)
+            gps = next(gps for _, _, gps in multi.EVENTS.values()
+                       if int(gps["H1"]) - 112 == start)
+            gap_index = 3 if detector == "H1" else 7
+            gap = (gps[detector] + warp.BACKGROUND_START
+                   + gap_index * warp.BACKGROUND_STEP + warp.TIME_START + 0.05)
+            split = DataQualityFlag(active=[(start, gap), (gap + 0.01, end)]).active
+            clean = DataQualityFlag(active=[(start, end)]).active
+            flags = {detector + ":DATA": split, detector + ":NO_CBC_HW_INJ": clean}
+            return TimeSeries(rng.normal(size=128 * 4096), t0=start, sample_rate=4096), flags
 
         with tempfile.TemporaryDirectory() as directory:
             figure = Path(directory) / "comparison.png"
             summary = Path(directory) / "summary.csv"
+            original_compare = warp.spectrum_comparison
+            comparisons = []
+
+            def capture_comparison(*args):
+                result = original_compare(*args)
+                comparisons.append(result)
+                return result
+
             with patch.object(warp, "load_strain", side_effect=fake_load), \
                     patch.object(warp, "warp_windows", wraps=warp.warp_windows) as windows, \
+                    patch.object(warp, "spectrum_comparison", side_effect=capture_comparison), \
                     patch.object(multi, "FIGURE_PATH", figure), \
                     patch.object(multi, "SUMMARY_PATH", summary), \
                     patch("sys.argv", ["multi_event_stack.py"]), \
@@ -112,6 +130,11 @@ class MultiEventStackTests(unittest.TestCase):
                                      side_effect=lambda e, s: original_summary(e, s, summary)):
                     multi.main()
             self.assertEqual(windows.call_count, 8)
+            self.assertEqual(len(comparisons), len(multi.EVENTS))
+            for _, _, results in comparisons:
+                indices = results["H1+L1"]["background_indices"]
+                self.assertNotIn(3, indices)
+                self.assertNotIn(7, indices)
             for call, (mass, spin, gps), detector in zip(
                     windows.call_args_list,
                     (event for event in multi.EVENTS.values() for _ in multi.DETECTORS),

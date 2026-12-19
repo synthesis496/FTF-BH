@@ -138,8 +138,13 @@ offset. Thus the last window ends about 4.05 s before merger. Windows are
 aligned across detectors using the same 6.9 ms delay, and their spectra define
 the mean and pointwise 95th- and 99th-percentile backgrounds after a paired
 five-sigma RMS/peak-amplitude veto. When fetching open data, both the
-detector's `DATA` and `NO_CBC_HW_INJ` flags must be active over the requested
-segment; `--skip-dq` bypasses these online checks for offline workflows.
+detector's `DATA` and `NO_CBC_HW_INJ` flags must cover the entire on-source
+gate. Each off-source window must be covered by both flags in both detectors;
+otherwise its paired trial is excluded before the glitch veto. Strain must
+cover the full requested segment without nonfinite values or gaps.
+`--skip-dq` bypasses online flag checks; local files are not checked against
+GWOSC flags. Filtering the whole segment can still spread nearby bad data
+into an otherwise clean gate.
 
 The coordinate is an exact piecewise-linear ruler, not a logarithm:
 distinct physical arrivals $F_n\tau_0=(1,2,3,5,8,13,\ldots)\tau_0$ map to

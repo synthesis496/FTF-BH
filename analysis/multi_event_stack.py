@@ -44,12 +44,15 @@ def analyze_event(name, mass, spin, merger_gps, data_dir=None, skip_dq=False):
     tau_kerr = kerr_timescale(mass, spin)
     data_start = math.floor(merger_gps["H1"]) - 112
     data_end = data_start + 128
-    on_source, background = {}, {}
+    on_source, background, quality_masks = {}, {}, {}
     reference_grid = None
     for detector in DETECTORS:
         path = None if data_dir is None else data_dir / f"{name}_{detector}.hdf5"
-        strain = warp.load_strain(
+        strain, quality_segments = warp.load_strain(
             detector, path, data_start, data_end, skip_dq=skip_dq
+        )
+        quality_masks[detector] = warp.quality_window_mask(
+            quality_segments, merger_gps[detector]
         )
         filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, warp.PASSBAND_HIGH)
         filtered = warp.subtract_ringdown(filtered, merger_gps[detector])
@@ -59,7 +62,7 @@ def analyze_event(name, mass, spin, merger_gps, data_dir=None, skip_dq=False):
         if reference_grid is not None and not np.array_equal(reference_grid, u):
             raise ValueError(f"{name}: detectors must use the same warped grid")
         reference_grid = u
-    frequencies, index, results = warp.spectrum_comparison(on_source, background)
+    frequencies, index, results = warp.spectrum_comparison(on_source, background, quality_masks)
     return {
         "name": name, "mass": mass, "spin": spin, "tau_kerr": tau_kerr, "gps": merger_gps,
         "start": data_start, "end": data_end,

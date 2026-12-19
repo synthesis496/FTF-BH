@@ -168,8 +168,10 @@ interior map is not implemented by the simulations or GW150914 analyses.
    fixed-bin tests. Both analyses whiten and bandpass before gating. The
    warp analysis additionally fits and subtracts a bounded damped sinusoid
    over 3–25 ms after merger, checks GWOSC `DATA` and `NO_CBC_HW_INJ` flags
-   unless explicitly skipped, and vetoes paired background windows with
-   five-sigma RMS or peak-amplitude outliers. Its joint statistic is the
+   per on-source and paired off-source window unless explicitly skipped,
+   and vetoes paired background windows with five-sigma RMS or peak-amplitude
+   outliers. Filtering uses the entire strain segment, so nearby flagged
+   data may still influence an otherwise clean gate. Its joint statistic is the
    sign-corrected real H1–L1 cross spectrum, normalized by the paired
    off-source standard deviation. These controls address the previously
    identified ringdown, data-quality, background-glitch and phase-coherence

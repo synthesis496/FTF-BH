@@ -104,31 +104,20 @@ def inverse_exact_fibonacci_coordinate(coordinates, tau_0=TAU_0):
 def load_strain(
     detector, path=None, data_start=DATA_START, data_end=DATA_END, skip_dq=False
 ):
-    """Load a sufficiently long GWOSC HDF5/text file or fetch 128 seconds."""
+    """Load strain and, for fetched data, the open-data quality segments."""
     if detector not in MERGER_GPS:
         raise ValueError("detector must be H1 or L1")
+    quality_segments = None
     if path is None:
         print("Fetching {} open data from GWOSC.".format(detector))
         strain = TimeSeries.fetch_open_data(detector, data_start, data_end)
         if not skip_dq:
-            for flag_name in ("{}:DATA".format(detector),
-                              "{}:NO_CBC_HW_INJ".format(detector)):
-                flag = DataQualityFlag.fetch_open_data(flag_name, data_start, data_end)
-                cursor = data_start
-                for segment in flag.active.coalesce():
-                    start = max(data_start, float(segment[0]))
-                    end = min(data_end, float(segment[1]))
-                    if start > cursor:
-                        break
-                    cursor = max(cursor, end)
-                    if cursor >= data_end:
-                        break
-                if cursor < data_end:
-                    raise RuntimeError(
-                        "{} is not continuously active over GPS [{}, {}]".format(
-                            flag_name, data_start, data_end
-                        )
-                    )
+            quality_segments = {}
+            for name in ("DATA", "NO_CBC_HW_INJ"):
+                flag = DataQualityFlag.fetch_open_data(
+                    "{}_{}".format(detector, name), data_start, data_end
+                )
+                quality_segments["{}:{}".format(detector, name)] = flag.active.coalesce()
     else:
         path = Path(path)
         print("Loading {} strain from {}".format(detector, path))
@@ -161,9 +150,45 @@ def load_strain(
                 if file_detector != detector:
                     raise ValueError("strain HDF5 metadata does not match detector")
             strain = TimeSeries.read(str(path), format="hdf5.gwosc")
+    try:
+        dt = float(strain.dt.value)
+    except AttributeError as exc:
+        raise ValueError("{} strain has gaps or irregular sample times".format(detector)) from exc
+    if not np.isfinite(dt) or dt <= 0:
+        raise ValueError("{} strain has an invalid sample interval".format(detector))
     if float(strain.t0.value) > data_start or float(strain.span[1]) < data_end:
         raise ValueError("{} data must cover the full 128-second segment".format(detector))
-    return strain.crop(data_start, data_end)
+    strain = strain.crop(data_start, data_end)
+    values = np.asarray(strain.value)
+    if (values.ndim != 1 or values.size == 0
+            or not np.all(np.isfinite(values))):
+        raise ValueError("{} strain contains nonfinite or missing samples".format(detector))
+    expected_count = (data_end - data_start) / dt
+    if not np.isclose(values.size, expected_count, rtol=0, atol=1e-6):
+        raise ValueError("{} strain has gaps or incomplete sample coverage".format(detector))
+    return strain, quality_segments
+
+
+def quality_window_mask(quality_segments, merger_gps):
+    """Validate the on-source gate and return the clean off-source window mask."""
+    mask = np.ones(BACKGROUND_COUNT, dtype=bool)
+    if quality_segments is None:
+        return mask
+    starts = BACKGROUND_START + np.arange(BACKGROUND_COUNT) * BACKGROUND_STEP
+    on_start = merger_gps + TIME_START
+    on_end = merger_gps + TIME_END
+    background_starts = merger_gps + starts + TIME_START
+    background_ends = merger_gps + starts + TIME_END
+    for flag_name, segments in quality_segments.items():
+        on_clean = False
+        flag_mask = np.zeros(BACKGROUND_COUNT, dtype=bool)
+        for start, end in segments:
+            on_clean |= start <= on_start and end >= on_end
+            flag_mask |= (start <= background_starts) & (end >= background_ends)
+        if not on_clean:
+            raise RuntimeError("{} is not active over the on-source window".format(flag_name))
+        mask &= flag_mask
+    return mask
 
 
 def subtract_ringdown(strain, merger_gps):
@@ -315,7 +340,7 @@ def _negative_cross_spectrum(first, second):
     return np.fft.rfftfreq(first.shape[-1], d=DU), cross
 
 
-def spectrum_comparison(on_source, background):
+def spectrum_comparison(on_source, background, quality_masks=None):
     """Compare detector powers and a background-normalized coherent CSD."""
     powers, backgrounds, means = {}, {}, {}
     samples, windows = {}, {}
@@ -329,7 +354,19 @@ def spectrum_comparison(on_source, background):
         if (not np.all(np.isfinite(samples[detector]))
                 or not np.all(np.isfinite(windows[detector]))):
             raise ValueError("on-source and background strain must be finite")
-    keep = _background_veto_mask(windows["H1"]) & _background_veto_mask(windows["L1"])
+    keep = np.ones(BACKGROUND_COUNT, dtype=bool)
+    if quality_masks is not None:
+        for detector in ("H1", "L1"):
+            mask = np.asarray(quality_masks[detector])
+            if mask.shape != (BACKGROUND_COUNT,) or mask.dtype != np.bool_:
+                raise ValueError("each detector must have a boolean quality mask of 500 windows")
+            keep &= mask
+    if np.count_nonzero(keep) < 2:
+        raise ValueError("fewer than two paired background windows pass data-quality checks")
+    clean_indices = np.flatnonzero(keep)
+    glitch_keep = (_background_veto_mask(windows["H1"][keep])
+                   & _background_veto_mask(windows["L1"][keep]))
+    keep[clean_indices] = glitch_keep
     background_count = int(np.count_nonzero(keep))
     if background_count < 2:
         raise ValueError("fewer than two clean paired background windows remain after veto")
@@ -401,10 +438,11 @@ def main():
         help="skip GWOSC data-quality and hardware-injection flag checks",
     )
     args = parser.parse_args()
-    on_source, background = {}, {}
+    on_source, background, quality_masks = {}, {}, {}
     reference_grid = None
     for detector, path in (("H1", args.h1_data), ("L1", args.l1_data)):
-        strain = load_strain(detector, path, skip_dq=args.skip_dq)
+        strain, quality_segments = load_strain(detector, path, skip_dq=args.skip_dq)
+        quality_masks[detector] = quality_window_mask(quality_segments, MERGER_GPS[detector])
         filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, PASSBAND_HIGH)
         filtered = subtract_ringdown(filtered, MERGER_GPS[detector])
         u, coordinate_times, on_source[detector], background[detector] = warp_windows(
@@ -413,7 +451,7 @@ def main():
         if reference_grid is not None and not np.array_equal(reference_grid, u):
             raise ValueError("detectors must use the same warped grid")
         reference_grid = u
-    frequencies, index, results = spectrum_comparison(on_source, background)
+    frequencies, index, results = spectrum_comparison(on_source, background, quality_masks)
 
     fig, (ax_time, ax_power, ax_joint) = plt.subplots(3, 1, figsize=(11, 12))
     ax_time.plot(u, on_source["H1"], linewidth=1, label="H1")
@@ -474,7 +512,7 @@ def main():
           "sign-corrected coherent CSD in off-source standard deviations.")
     print("Empirical p = (1 + off-source values >= on-source) / (clean windows + 1) "
           "at the fixed bin.")
-    print("Background glitch veto retained {} of {} paired windows.".format(
+    print("Data-quality checks and glitch veto retained {} of {} paired windows.".format(
         results["H1+L1"]["background_count"], BACKGROUND_COUNT))
     print("GWOSC DATA and NO_CBC_HW_INJ flags are checked for fetched data unless "
           "--skip-dq is used; local files are not queried.")

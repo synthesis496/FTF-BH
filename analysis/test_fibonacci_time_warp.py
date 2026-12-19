@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import h5py
 import numpy as np
+from gwpy.segments import DataQualityFlag
 from gwpy.timeseries import TimeSeries
 
 import fibonacci_time_warp as warp
@@ -140,38 +141,100 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         self.assertNotEqual(paired["H1+L1"]["p95"][index],
                             reversed_pairs["H1+L1"]["p95"][index])
 
+    def test_quality_checks_on_source_and_each_background_window(self):
+        merger = warp.MERGER_GPS["H1"]
+        first = merger + warp.BACKGROUND_START + warp.TIME_START
+        gap = first + 10 * warp.BACKGROUND_STEP + 0.05
+        clean = DataQualityFlag(active=[(warp.DATA_START, warp.DATA_END)]).active
+        split = DataQualityFlag(active=[
+            (warp.DATA_START, gap), (gap + 0.01, warp.DATA_END)
+        ]).active
+        for bad_flag in ("H1:DATA", "H1:NO_CBC_HW_INJ"):
+            flags = {"H1:DATA": clean, "H1:NO_CBC_HW_INJ": clean}
+            flags[bad_flag] = split
+            mask = warp.quality_window_mask(flags, merger)
+            self.assertEqual(np.flatnonzero(~mask).tolist(), [10])
+            on_gap = merger + warp.TIME_START + 0.05
+            flags[bad_flag] = DataQualityFlag(active=[
+                (warp.DATA_START, on_gap), (on_gap + 0.001, warp.DATA_END)
+            ]).active
+            with self.assertRaisesRegex(RuntimeError, bad_flag):
+                warp.quality_window_mask(flags, merger)
+        on_start = merger + warp.TIME_START
+        on_end = merger + warp.TIME_END
+        exact = DataQualityFlag(active=[(on_start, on_end)]).active
+        self.assertFalse(np.any(warp.quality_window_mask({"H1:DATA": exact}, merger)))
+        incomplete = DataQualityFlag(active=[(on_start, on_end - 0.001)]).active
+        with self.assertRaisesRegex(RuntimeError, "H1:DATA"):
+            warp.quality_window_mask({"H1:DATA": incomplete}, merger)
+        self.assertTrue(np.all(warp.quality_window_mask(None, merger)))
+
+    def test_quality_veto_is_paired_and_precedes_glitch_statistics(self):
+        rng = np.random.default_rng(42)
+        background = {d: rng.normal(size=(500, 400)) for d in ("H1", "L1")}
+        signal = {"H1": np.cos(2 * np.pi * np.arange(400) * warp.DU)}
+        signal["L1"] = -signal["H1"]
+        masks = {d: np.ones(500, dtype=bool) for d in ("H1", "L1")}
+        masks["H1"][3] = False
+        masks["L1"][7] = False
+        _, index, baseline = warp.spectrum_comparison(signal, background, masks)
+        background["H1"][7] *= 10000
+        background["L1"][3] *= 10000
+        _, index, results = warp.spectrum_comparison(signal, background, masks)
+        result = results["H1+L1"]
+        np.testing.assert_array_equal(result["background_indices"],
+                                      baseline["H1+L1"]["background_indices"])
+        np.testing.assert_array_equal(result["background"], baseline["H1+L1"]["background"])
+        self.assertNotIn(3, result["background_indices"])
+        self.assertNotIn(7, result["background_indices"])
+        self.assertLessEqual(result["background_count"], 498)
+        self.assertEqual(result["background"].shape[0], result["background_count"])
+        self.assertEqual(result["exceedances"],
+                         np.count_nonzero(result["background"][:, index] >= result["on"][index]))
+        self.assertAlmostEqual(result["p"], (1 + result["exceedances"])
+                               / (result["background_count"] + 1))
+        masks["H1"][:] = False
+        with self.assertRaisesRegex(ValueError, "fewer than two"):
+            warp.spectrum_comparison(signal, background, masks)
+
     def test_load_fetches_and_rejects_insufficient_coverage(self):
         series = TimeSeries(np.zeros(128 * 64), t0=warp.DATA_START, sample_rate=64)
-        active = unittest.mock.MagicMock()
-        active.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END)]
+        active = DataQualityFlag(active=[(warp.DATA_START, warp.DATA_END)])
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series) as fetch, \
                 patch.object(warp.DataQualityFlag, "fetch_open_data", return_value=active) as query:
-            self.assertEqual(len(warp.load_strain("L1")), len(series))
+            loaded, flags = warp.load_strain("L1")
+            self.assertEqual(len(loaded), len(series))
+            self.assertEqual(set(flags), {"L1:DATA", "L1:NO_CBC_HW_INJ"})
             fetch.assert_called_once_with("L1", warp.DATA_START, warp.DATA_END)
-            self.assertEqual(query.call_count, 2)
             self.assertEqual(
-                [call.args[0] for call in query.call_args_list],
-                ["L1:DATA", "L1:NO_CBC_HW_INJ"],
+                [call.args for call in query.call_args_list],
+                [("L1_DATA", warp.DATA_START, warp.DATA_END),
+                 ("L1_NO_CBC_HW_INJ", warp.DATA_START, warp.DATA_END)],
             )
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
                 patch.object(warp.DataQualityFlag, "fetch_open_data") as query:
-            warp.load_strain("L1", skip_dq=True)
+            _, flags = warp.load_strain("L1", skip_dq=True)
+            self.assertIsNone(flags)
             query.assert_not_called()
-        inactive = unittest.mock.MagicMock()
-        inactive.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
-        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
-                patch.object(warp.DataQualityFlag, "fetch_open_data", return_value=inactive), \
-                self.assertRaisesRegex(RuntimeError, "L1:DATA"):
-            warp.load_strain("L1")
-        clean = unittest.mock.MagicMock()
-        clean.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END)]
-        injected = unittest.mock.MagicMock()
-        injected.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
+        merger = warp.MERGER_GPS["L1"]
+        gap = merger + warp.BACKGROUND_START + 12 * warp.BACKGROUND_STEP + 0.05
+        fragmented = DataQualityFlag(active=[
+            (warp.DATA_START, gap), (gap + 0.01, warp.DATA_END)
+        ])
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
                 patch.object(warp.DataQualityFlag, "fetch_open_data",
-                             side_effect=[clean, injected]), \
-                self.assertRaisesRegex(RuntimeError, "L1:NO_CBC_HW_INJ"):
-            warp.load_strain("L1")
+                             side_effect=[fragmented, active]):
+            _, flags = warp.load_strain("L1")
+            self.assertEqual(np.flatnonzero(~warp.quality_window_mask(flags, merger)).tolist(),
+                             [12])
+        for invalid in (
+            TimeSeries(np.full(128 * 64, np.nan), t0=warp.DATA_START, sample_rate=64),
+            TimeSeries(np.zeros(128), times=warp.DATA_START + np.r_[np.arange(64),
+                                                                   np.arange(65, 129)]),
+        ):
+            with patch.object(warp.TimeSeries, "fetch_open_data", return_value=invalid), \
+                    self.assertRaisesRegex(ValueError, "nonfinite|gaps|irregular"):
+                warp.load_strain("L1", skip_dq=True)
         short = TimeSeries(np.zeros(32 * 64), t0=1126259446, sample_rate=64)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "short.hdf5"
@@ -192,7 +255,8 @@ class FibonacciTimeWarpTests(unittest.TestCase):
                 stream.write("# This file has 1 samples per second\n")
                 stream.write("# starting GPS {} duration 128\n".format(warp.DATA_START))
                 stream.writelines("{}\n".format(x) for x in range(128))
-            series = warp.load_strain("H1", path)
+            series, flags = warp.load_strain("H1", path)
+            self.assertIsNone(flags)
             np.testing.assert_array_equal(series.value, np.arange(128))
             with self.assertRaisesRegex(ValueError, "detector"):
                 warp.load_strain("L1", path)
@@ -208,7 +272,7 @@ class FibonacciTimeWarpTests(unittest.TestCase):
             stdout = io.StringIO()
             mock_strain = unittest.mock.MagicMock()
             with patch("sys.argv", ["fibonacci_time_warp.py"]), \
-                    patch.object(warp, "load_strain", return_value=mock_strain), \
+                    patch.object(warp, "load_strain", return_value=(mock_strain, None)), \
                     patch.object(warp, "warp_windows", side_effect=[
                         (u, times, tone, background["H1"]),
                         (u, times, -tone, background["L1"]),
