@@ -339,25 +339,50 @@ so the signature requires geometric corrections, a joint solar/sidereal
 periodogram, and independent replication; $23.9344$ hours should not be
 used to discard the annual modulation or a non-sidereal background.
 
-**Asymptotic galaxy rotation scaling (exploratory Track C prediction):**
-At sufficiently large radius, a phenomenological geometric-scaling ansatz
-is
+**Fibonacci-time soliton halo (exploratory Track C hypothesis):**
+The earlier fixed scaling,
 
 $$
-v_{\rm asymptotic}
-=\sqrt{G\,\eta_{\rm geom}\frac{M_{\rm baryon}}{r}},
+v_{\rm old}(r)=\sqrt{\frac{G\eta_{\rm geom}M_{\rm baryon}(r)}{r}},
+\qquad \eta_{\rm geom}=\frac{212}{248\varphi}\approx0.5283,
+$$
+
+declines as $r^{-1/2}$ for finite baryonic mass. Multiplying the Newtonian
+enclosed-mass estimate by a constant does not change that radial dependence;
+Fibonacci time alone does not alter it either.
+
+As a new phenomenological hypothesis, wave interference on a
+$t_n\propto F_n\tau_0$ hierarchy might support a cored soliton field with
+an approximately $r^{-2}$ outer density and $M_{\rm sol}(r)\propto r$.
+For example, the following spherical cored-isothermal profile gives
+
+$$
+\rho_{\rm sol}(r)=\frac{v_{\rm sol,\infty}^2}
+{4\pi G(r^2+r_c^2)},\qquad
+v_{\rm FVS}^2(r)=\frac{G M_{\rm baryon}(r)}{r}
++v_{\rm sol,\infty}^2
+\left(1-\frac{r_c}{r}\arctan\frac{r}{r_c}\right),
 \qquad
-\eta_{\rm geom}=\frac{212}{248\varphi}\approx0.5283.
+v_{\rm sol,\infty}^2=\eta_{\rm geom}\frac{G M_{\rm baryon,tot}}{r_d}.
 $$
 
-Relative to the Newtonian enclosed-mass estimate, the corresponding velocity
-factor is $\sqrt{\eta_{\rm geom}}\approx0.7269$. For finite total baryonic
-mass this formula declines as $r^{-1/2}$; the fixed factor alone cannot
-produce an asymptotically flat rotation curve. It is an exploratory ansatz,
-not a derivation of modified gravity or a replacement for particle halos.
-Compare its fixed normalization against SPARC, JWST high-$z$, and independent
-catalogs while accounting for baryonic uncertainties, inclination, stellar
-mass-to-light ratios and gas distributions.
+Here $r_c>0$ is a core radius and $r_d$ a baryonic disk scale. For finite
+$M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
+$r\to\infty$. This infinite-radius idealization has divergent total soliton
+mass and needs an outer cutoff or cosmological completion in a physical
+model. The field profile, core radius and baryonic coupling are assumptions,
+not derived consequences of Fibonacci time or proof that particle dark matter
+is unnecessary.
+
+An optional phenomenological ripple multiplies the soliton contribution to
+$v^2$ by $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$, with small
+$|\epsilon|<1$. Its phase repeats under $r\mapsto\varphi r$, but an
+undamped nonzero ripple oscillates indefinitely and does not have a strict
+velocity limit. Neither the ripple nor the smooth profile is derived from
+the field equations; a consistent positive-density field solution and its
+stability remain to be established. Compare both against SPARC, JWST
+high-$z$ data and particle-halo models with uncertainties and selection
+effects accounted for.
 
 **Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
 $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
@@ -402,10 +427,11 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 
 ### Track C — Galactic rotation curves
 
-1. `track_c_galaxies/galaxy_rotation_test.py` compares the fixed geometric
-   factor with synthetic exponential baryonic profiles and NFW halos, using
-   a spherical enclosed-mass approximation rather than an exact disk
-   potential. Its high-redshift parameters are illustrative, not fits.
+1. `track_c_galaxies/galaxy_rotation_test.py` compares the assumed cored
+   soliton halo, with and without a log-periodic ripple, against synthetic
+   exponential baryonic profiles and NFW halos. It uses a spherical
+   enclosed-mass approximation rather than an exact disk potential; its
+   high-redshift parameters are illustrative, not fits.
 2. Test SPARC and JWST high-$z$ rotation catalogs using inclination,
    mass-to-light, beam-smearing, radial-range and baryonic-uncertainty
    treatments. Do not fit each galaxy's normalization independently when

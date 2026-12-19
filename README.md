@@ -49,8 +49,14 @@ Track C writes `results/track_c_galaxy_summary.csv` and
 and NFW halos are synthetic; the baryonic velocity uses the spherical
 enclosed-mass approximation to an exponential disk, not the exact disk
 potential. The fixed FVS factor scales down that estimate and cannot produce
-an asymptotically flat curve for finite baryonic mass. Neither track analyzes
-real observations or establishes the proposed physical mechanisms.
+an asymptotically flat curve for finite baryonic mass. The revised toy model
+instead adds an assumed cored soliton halo whose smooth curve approaches a
+flat asymptote; an optional undamped log-periodic ripple oscillates around it.
+This halo is not derived from Fibonacci-time dynamics and has divergent mass
+without an outer cutoff. The NFW comparison is synthetic and extrapolated
+beyond its virial radius; it need not match the soliton curve or remain flat.
+Neither track analyzes real observations or establishes the proposed physical
+mechanisms.
 
 The GitHub Actions workflow caches GWpy strain downloads, but GWOSC metadata
 and data-quality requests still need network access. The workflow reports
