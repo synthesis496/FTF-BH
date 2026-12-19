@@ -8,6 +8,8 @@ on:
     paths:
       - 'simulation.py'
       - 'analysis/**'
+      - 'track_b_detectors/**'
+      - 'track_c_galaxies/**'
       - 'requirements.txt'
       - '.github/workflows/run_analysis.yml'
 
@@ -37,12 +39,20 @@ jobs:
         run: |
           python3 -m unittest discover
           python3 -m unittest discover -s analysis
+          python3 -m unittest discover -s track_b_detectors
+          python3 -m unittest discover -s track_c_galaxies
 
       - name: Generate simulation CSV results
         run: |
           mkdir -p results
           python simulation.py --mode operator --csv results/operator_results.csv
           python simulation.py --mode waveform --csv results/waveform_results.csv
+
+      - name: Generate and verify Track B and C outputs
+        run: |
+          python3 track_b_detectors/fvs_detector_predictions.py
+          python3 track_c_galaxies/galaxy_rotation_test.py
+          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; files = ['results/track_b_detector_summary.csv', 'results/track_c_galaxy_summary.csv']; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png', 'track_c_galaxies/galaxy_rotation_comparison.png']; assert all(image.imread(f).size > 0 for f in plots)"
 
       - name: Generate GW150914 comparison
         run: python analysis/compare_gw150914.py
@@ -60,7 +70,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/catalog_comparison.png analysis/injection_test_results.png results/
+          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/catalog_comparison.png analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png results/
           if ! git diff --cached --quiet; then
             git commit -m "chore: update analysis plots and catalog results [skip ci]" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
             git push

@@ -20,6 +20,38 @@ python3 simulation.py --mode waveform
 python3 -m unittest discover
 ```
 
+## Cross-scale tracks
+
+The tracks are isolated: `analysis/` contains the existing Track A
+gravitational-wave analyses; `track_b_detectors/` contains synthetic detector
+spectra and timing templates; and `track_c_galaxies/` contains synthetic
+rotation-curve comparisons. Install `requirements.txt` for these analyses;
+the root simulation and its tests remain standard-library-only.
+
+```sh
+python3 -m unittest discover -s track_b_detectors
+python3 -m unittest discover -s track_c_galaxies
+python3 track_b_detectors/fvs_detector_predictions.py
+python3 track_c_galaxies/galaxy_rotation_test.py
+```
+
+Track B writes `results/track_b_detector_summary.csv` and
+`track_b_detectors/fvs_detector_predictions.png`. Its 30-day combined
+sidereal/solar signal does **not** resolve the two periods: their frequency
+separation is about 0.00274 cycles/day versus a 1/30 cycles/day window
+resolution. The separate three-year noiseless example demonstrates spectral
+separation, not experimental significance. Its Gaussian responses and
+exponential background are illustrative, not detector calibrations or a
+complete WIMP model.
+
+Track C writes `results/track_c_galaxy_summary.csv` and
+`track_c_galaxies/galaxy_rotation_comparison.png`. Its high-redshift galaxies
+and NFW halos are synthetic; the baryonic velocity uses the spherical
+enclosed-mass approximation to an exponential disk, not the exact disk
+potential. The fixed FVS factor scales down that estimate and cannot produce
+an asymptotically flat curve for finite baryonic mass. Neither track analyzes
+real observations or establishes the proposed physical mechanisms.
+
 ## Simulation results
 
 The checked-in CSV files contain illustrative, dimensionless toy-model

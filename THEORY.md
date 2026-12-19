@@ -309,9 +309,8 @@ E_{\rm recoil}(A)
 $$
 
 The proposed values are approximately
-$248.28$ keV$_{\rm nr}$ for Xenon-131, $140.21$ keV$_{\rm nr}$ for
-Germanium-74 (the formula gives $140.25$ keV$_{\rm nr}$ with
-$m_ec^2=510.999$ keV), and $75.82$ keV$_{\rm nr}$ for Argon-40. These
+$248.28$ keV$_{\rm nr}$ for Xenon-131, $140.25$ keV$_{\rm nr}$ for
+Germanium-74, and $75.81$ keV$_{\rm nr}$ for Argon-40. These
 benchmarks are discrete, target-mass-dependent resonance scales. They should
 not be interpreted as derivations of nuclear-recoil kinematics or as
 predictions of fixed WIMP masses. Standard WIMP scattering generally yields
@@ -351,13 +350,14 @@ v_{\rm asymptotic}
 \eta_{\rm geom}=\frac{212}{248\varphi}\approx0.5283.
 $$
 
-Relative to the Newtonian baryonic factor, the corresponding velocity factor
-is $\sqrt{\eta_{\rm geom}}\approx0.7268$. This relation is a parameter-free
-hypothesis for a testable flattening trend, not a derivation of modified
-gravity or a replacement for particle halos. It must be calibrated and
-compared without fitting core-by-core velocity normalization against SPARC,
-JWST high-$z$, and independent catalogs; baryonic uncertainties, inclination,
-stellar mass-to-light ratios and gas distributions must be included.
+Relative to the Newtonian enclosed-mass estimate, the corresponding velocity
+factor is $\sqrt{\eta_{\rm geom}}\approx0.7269$. For finite total baryonic
+mass this formula declines as $r^{-1/2}$; the fixed factor alone cannot
+produce an asymptotically flat rotation curve. It is an exploratory ansatz,
+not a derivation of modified gravity or a replacement for particle halos.
+Compare its fixed normalization against SPARC, JWST high-$z$, and independent
+catalogs while accounting for baryonic uncertainties, inclination, stellar
+mass-to-light ratios and gas distributions.
 
 **Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
 $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
@@ -389,23 +389,23 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 
 ### Track B — Quantum and direct-detection benchmarks
 
-1. Create `analysis/fvs_detector_predictions.py` to synthesize a target-mass
-   ladder at $75.82$, $140.21$, and $248.28$ keV$_{\rm nr}$, fold it through
-   target response and detector resolution, and report model-agnostic
-   uncertainty bands.
-2. Generate a sidereal periodogram template at $23.9344$ h and test solar,
-   sidereal and annual periods jointly, retaining explicit diagnostics for
-   detector systematics and efficiency modulation.
-3. Compare preregistered predictions against public LZ, SuperCDMS and
-   DarkSide-20k datasets. Compare likelihoods and predictive coverage against
-   continuous classical WIMP recoil models and background-only fits.
+1. `track_b_detectors/fvs_detector_predictions.py` generates the formula's
+   $75.81$, $140.25$, and $248.28$ keV$_{\rm nr}$ benchmarks with illustrative
+   Gaussian resolution and an exponential background; it does not fit data.
+2. Its joint-signal periodogram shows that the 30-day solar and sidereal
+   components are not resolved; a three-year noiseless synthetic control
+   resolves the two peaks. Future tests must model annual periods, detector
+   systematics, observing windows and efficiency modulation.
+3. Preregister comparisons against public LZ, SuperCDMS and DarkSide-20k
+   data when suitable datasets and detector responses are available. Compare
+   likelihoods with particle-interaction and background-only models.
 
 ### Track C — Galactic rotation curves
 
-1. Create `analysis/galaxy_rotation_test.py` to benchmark the parameter-free
-   geometric factors $\eta_{\rm geom}=212/(248\varphi)$ and
-   $\sqrt{\eta_{\rm geom}}\approx0.7268$ against baryonic and gas-mass
-   models.
+1. `track_c_galaxies/galaxy_rotation_test.py` compares the fixed geometric
+   factor with synthetic exponential baryonic profiles and NFW halos, using
+   a spherical enclosed-mass approximation rather than an exact disk
+   potential. Its high-redshift parameters are illustrative, not fits.
 2. Test SPARC and JWST high-$z$ rotation catalogs using inclination,
    mass-to-light, beam-smearing, radial-range and baryonic-uncertainty
    treatments. Do not fit each galaxy's normalization independently when
