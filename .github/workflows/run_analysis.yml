@@ -19,6 +19,8 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    env:
+      GWPY_CACHE: '1'
 
     steps:
       - name: Checkout repository
@@ -54,23 +56,69 @@ jobs:
           python3 track_c_galaxies/galaxy_rotation_test.py
           python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; files = ['results/track_b_detector_summary.csv', 'results/track_c_galaxy_summary.csv']; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png', 'track_c_galaxies/galaxy_rotation_comparison.png']; assert all(image.imread(f).size > 0 for f in plots)"
 
+      # GWpy uses Astropy's download cache; GWOSC metadata/quality queries
+      # still require network access even when strain files are cached.
+      - name: Cache GWOSC strain downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/astropy/download
+            ~/.cache/gwpy
+            ~/.gwosc
+          key: gwosc-strain-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gwosc-strain-${{ runner.os }}-
+
       - name: Generate GW150914 comparison
+        id: gw150914
+        continue-on-error: true
         run: python analysis/compare_gw150914.py
 
       - name: Generate Fibonacci time-warp test
+        id: fibonacci_warp
+        continue-on-error: true
         run: python analysis/fibonacci_time_warp.py
 
       - name: Generate unified catalog analysis
+        id: catalog
+        continue-on-error: true
         run: python3 analysis/catalog_scanner.py
 
       - name: Run injection validation
         run: python3 analysis/injection_test.py
 
+      - name: Report GWOSC analysis outcomes
+        env:
+          GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
+          WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
+          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
+        run: |
+          {
+            echo "### GWOSC-dependent analyses"
+            echo "- GW150914 comparison: ${GW150914_OUTCOME}"
+            echo "- Fibonacci time-warp: ${WARP_OUTCOME}"
+            echo "- Catalog analysis: ${CATALOG_OUTCOME}"
+            echo "Failed analyses may reflect network errors or analysis defects; inspect their logs."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Commit and push results
+        env:
+          GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
+          WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
+          CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/catalog_comparison.png analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png results/
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png results/operator_results.csv results/waveform_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv
+          if [ "$GW150914_OUTCOME" = success ]; then
+            git add analysis/gw150914_comparison.png
+          fi
+          if [ "$WARP_OUTCOME" = success ]; then
+            git add analysis/gw150914_fib_warp.png
+          fi
+          if [ "$CATALOG_OUTCOME" = success ]; then
+            git add analysis/catalog_comparison.png results/catalog_summary.csv
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "chore: update analysis plots and catalog results [skip ci]" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
             git push

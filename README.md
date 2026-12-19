@@ -52,6 +52,11 @@ potential. The fixed FVS factor scales down that estimate and cannot produce
 an asymptotically flat curve for finite baryonic mass. Neither track analyzes
 real observations or establishes the proposed physical mechanisms.
 
+The GitHub Actions workflow caches GWpy strain downloads, but GWOSC metadata
+and data-quality requests still need network access. The workflow reports
+online-analysis failures in its job summary without failing the offline
+checks; inspect those step logs for network errors or analysis defects.
+
 ## Simulation results
 
 The checked-in CSV files contain illustrative, dimensionless toy-model
