@@ -44,6 +44,16 @@ separation, not experimental significance. Its Gaussian responses and
 exponential background are illustrative, not detector calibrations or a
 complete WIMP model.
 
+![Synthetic Track B recoil spectra, timing signal, and solar/sidereal periodograms](track_b_detectors/fvs_detector_predictions.png)
+
+The current [detector summary](results/track_b_detector_summary.csv) gives:
+
+| Synthetic target | Recoil energy (keVnr) | Gaussian $\sigma$ (keV) |
+| --- | ---: | ---: |
+| Argon-40 | 75.810 | 5 |
+| Germanium-74 | 140.249 | 5 |
+| Xenon-131 | 248.278 | 5 |
+
 Track C writes `results/track_c_galaxy_summary.csv` and
 `track_c_galaxies/galaxy_rotation_comparison.png`. Its high-redshift galaxies
 and NFW halos are synthetic; the baryonic velocity uses the spherical
@@ -57,6 +67,27 @@ without an outer cutoff. The NFW comparison is synthetic and extrapolated
 beyond its virial radius; it need not match the soliton curve or remain flat.
 Neither track analyzes real observations or establishes the proposed physical
 mechanisms.
+
+![Synthetic Track C baryonic, soliton, and NFW rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
+
+The current [galaxy summary](results/track_c_galaxy_summary.csv) reports these
+values at the outermost plotted radii:
+
+| Synthetic galaxy | Radius (kpc) | Baryons (km/s) | Smooth FVS (km/s) | Baryons + NFW (km/s) | FVS asymptote (km/s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| $z=6$ | 400 | 20.74 | 213.35 | 148.59 | 213.18 |
+| $z=11$ | 200 | 14.66 | 150.86 | 109.05 | 150.74 |
+
+These outer radii exceed the synthetic NFW virial radii, and the curves are
+not fitted to each other or to observed galaxies.
+
+The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
+completed all test, generation, and GWOSC analysis steps successfully. Its
+outputs are checked in; subsequent runs can refresh them. The current
+[injection summary](results/injection_summary.csv) records 3/50 null and
+4/50 echo trials at $p\le0.05$, which does not demonstrate echo recovery.
+The [catalog summary](results/catalog_summary.csv) contains exploratory
+fixed-bin results, not calibrated detection significances.
 
 The GitHub Actions workflow caches GWpy strain downloads, but GWOSC metadata
 and data-quality requests still need network access. The workflow reports
