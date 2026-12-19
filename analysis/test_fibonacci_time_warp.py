@@ -14,6 +14,109 @@ import fibonacci_time_warp as warp
 
 
 class FibonacciTimeWarpTests(unittest.TestCase):
+    def test_adaptive_gate_nonoverlapping_scan_and_quality(self):
+        tau = warp.kerr_timescale(230, 0.62)
+        gate = warp.adaptive_gate(tau)
+        u = warp.exact_fibonacci_coordinate(gate, tau)
+        self.assertAlmostEqual(u[1] - u[0], 5.0)
+        offsets = warp.background_offsets(gate)
+        self.assertLess(len(offsets), 500)
+        self.assertGreaterEqual(np.min(np.diff(offsets)), gate[1] - gate[0] + 0.02)
+        merger = 1126259462.4
+        gap = merger + offsets[2] + gate[0] - 0.005
+        flags = {"H1:DATA": DataQualityFlag(active=[
+            (merger - 110, gap), (gap + 0.001, merger + 10)
+        ]).active}
+        mask = warp.quality_window_mask(flags, merger, gate, offsets, (-0.01, 0.01))
+        self.assertEqual(np.flatnonzero(~mask).tolist(), [2])
+        on_gap = merger + gate[0] - 0.005
+        flags["H1:DATA"] = DataQualityFlag(active=[
+            (merger - 110, on_gap), (on_gap + 0.001, merger + 10)
+        ]).active
+        with self.assertRaisesRegex(RuntimeError, "on-source"):
+            warp.quality_window_mask(flags, merger, gate, offsets, (-0.01, 0.01))
+        fit = warp.ringdown_fit_window(230, 0.62)
+        fit_gap = merger + fit[0] + .001
+        flags["H1:DATA"] = DataQualityFlag(active=[
+            (merger - 110, fit_gap), (fit_gap + .001, merger + 10)
+        ]).active
+        with self.assertRaisesRegex(RuntimeError, "on-source"):
+            warp.quality_window_mask(flags, merger, gate, offsets, (0, 0), fit)
+
+    def test_delay_scan_uses_same_phase_sensitive_statistic_for_background(self):
+        rng = np.random.default_rng(42)
+        n = 400
+        u = np.arange(n) * warp.DU
+        tone = np.cos(2 * np.pi * u)
+        quadrature = np.sin(2 * np.pi * u)
+        null_h1 = rng.normal(size=(30, n))
+        null_l1 = rng.normal(size=(2, 30, n))
+        keep = np.ones(30, dtype=bool)
+        freq, index, single = warp.scanned_spectrum_comparison(
+            tone, quadrature[None, :], null_h1, null_l1[:1], keep, keep
+        )
+        _, _, in_phase = warp.scanned_spectrum_comparison(
+            tone, tone[None, :], null_h1, null_l1[:1], keep, keep
+        )
+        _, _, scanned = warp.scanned_spectrum_comparison(
+            tone, np.stack((quadrature, tone)), null_h1, null_l1, keep, keep
+        )
+        self.assertEqual(freq[index], 1)
+        np.testing.assert_array_equal(single["background"], in_phase["background"])
+        self.assertGreater(in_phase["on"][index], single["on"][index])
+        self.assertGreater(scanned["on"][index], single["on"][index])
+        self.assertEqual(scanned["exceedances"], np.count_nonzero(
+            scanned["background"][:, index] >= scanned["on"][index]
+        ))
+        self.assertEqual(scanned["p"], (1 + scanned["exceedances"])
+                         / (1 + scanned["background_count"]))
+
+    def test_scanning_shifts_physical_time_before_warping(self):
+        sample_rate = 4096
+        reference = 1000.0
+        t0 = 888.0
+        times = t0 - reference + np.arange(128 * sample_rate) / sample_rate
+        delay = -0.007
+        h1 = TimeSeries(np.cos(2 * np.pi * 37 * times), t0=t0, sample_rate=sample_rate)
+        l1 = TimeSeries(np.cos(2 * np.pi * 37 * (times - delay)),
+                        t0=t0, sample_rate=sample_rate)
+        tau = warp.kerr_timescale(62, .67)
+        offsets = warp.background_offsets(warp.adaptive_gate(tau))[:3]
+        u, times, on_h1, background_h1 = warp.scan_windows(
+            h1, reference, tau, offsets, [0.0]
+        )
+        _, _, on_l1, background_l1 = warp.scan_windows(
+            l1, reference, tau, offsets, [delay, 0.0]
+        )
+        self.assertAlmostEqual(u[-1] - u[0], 5.0)
+        self.assertAlmostEqual(times[0], warp.adaptive_gate(tau)[0])
+        np.testing.assert_allclose(on_h1[0], on_l1[0], atol=.002)
+        np.testing.assert_allclose(background_h1[0], background_l1[0], atol=.002)
+        self.assertGreater(np.linalg.norm(on_h1[0] - on_l1[1]), 1)
+
+    def test_detector_frame_qnm_prediction_and_scaled_ringdown_fit(self):
+        sample_rate = 4096
+        merger = 1000.0
+        for mass, spin in ((62.0, 0.67), (230.0, 0.62), (22.8, 0.75)):
+            with self.subTest(mass=mass, spin=spin):
+                scale = (warp.kerr_timescale(mass, spin)
+                         / warp.kerr_timescale(62.0, 0.67))
+                frequency = warp.qnm_frequency(mass, spin)
+                relative = np.arange(-0.02, 0.15, 1 / sample_rate)
+                post = relative >= 0
+                values = np.zeros_like(relative)
+                values[post] = (2 * np.exp(-relative[post] / (0.004 * scale))
+                                * np.cos(2 * np.pi * frequency * relative[post] + 0.2))
+                strain = TimeSeries(values, t0=merger - 0.02, sample_rate=sample_rate)
+                residual = warp.subtract_ringdown(strain, merger, mass, spin)
+                np.testing.assert_array_equal(residual.value[~post], values[~post])
+                self.assertLess(np.max(np.abs(residual.value[post])), 1e-8)
+        self.assertAlmostEqual(warp.qnm_frequency(230.0, 0.62), 70.7, delta=0.5)
+        with self.assertRaisesRegex(ValueError, "mass"):
+            warp.qnm_frequency(0, 0.5)
+        with self.assertRaisesRegex(ValueError, "spin"):
+            warp.qnm_frequency(62, 1)
+
     def test_warp_grid_and_background_windows_use_same_interpolation(self):
         sample_rate = 4096
         values = np.arange(128 * sample_rate, dtype=float)
@@ -262,27 +365,20 @@ class FibonacciTimeWarpTests(unittest.TestCase):
                 warp.load_strain("L1", path)
 
     def test_main_saves_figure_and_reports_fixed_bin(self):
-        u = np.arange(239) * warp.DU + 8.8
-        times = warp.inverse_exact_fibonacci_coordinate(u)
-        tone = np.cos(2 * np.pi * u)
         rng = np.random.default_rng(4)
-        background = {d: rng.normal(scale=0.1, size=(500, len(u))) for d in ("H1", "L1")}
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "warp.png"
             stdout = io.StringIO()
-            mock_strain = unittest.mock.MagicMock()
+            strains = [TimeSeries(rng.normal(size=128 * 4096), t0=warp.DATA_START,
+                                  sample_rate=4096) for _ in range(2)]
             with patch("sys.argv", ["fibonacci_time_warp.py"]), \
-                    patch.object(warp, "load_strain", return_value=(mock_strain, None)), \
-                    patch.object(warp, "warp_windows", side_effect=[
-                        (u, times, tone, background["H1"]),
-                        (u, times, -tone, background["L1"]),
-                    ]), \
-                    patch.object(warp, "subtract_ringdown", side_effect=lambda strain, gps: strain), \
+                    patch.object(warp, "load_strain",
+                                 side_effect=[(strain, None) for strain in strains]), \
                     patch.object(warp, "OUTPUT_PATH", output), contextlib.redirect_stdout(stdout):
                 warp.main()
             self.assertTrue(output.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
             self.assertIn("H1+L1", stdout.getvalue())
-            self.assertIn("empirical p = 0.001996", stdout.getvalue())
+            self.assertIn("empirical p =", stdout.getvalue())
 
 
 if __name__ == "__main__":

@@ -104,11 +104,15 @@ different release version.
 
 ## Fibonacci time-warp test
 
+> Historical tables below use the earlier fixed gate and sign-corrected
+> statistic. They are **not** results from the adaptive delay-scanned pipeline.
+
 ![Detector-aligned GW150914 H1 and L1 warped strains, individual power spectra and paired coincidence spectrum](analysis/gw150914_fib_warp.png)
 
-The figure and results below are from the
+The table below is from the historical
 [19 December 2026 analysis workflow](https://github.com/synthesis496/FTF-BH/actions/runs/50452716972),
-using GWOSC open data and the current per-window data-quality checks.
+using GWOSC open data and per-window data-quality checks. The figure is
+refreshed by the workflow and may reflect a later analysis.
 
 Run the independent analysis after installing `requirements.txt`:
 
@@ -124,26 +128,35 @@ python3 -m unittest discover -s analysis
 
 For each detector the script fetches GWOSC data unless a local file is
 specified, then uses the common 128-second GPS interval 1126259350–1126259478.
-The 32-second files used for the earlier H1 comparison are too short. H1 is
-aligned to GPS 1126259462.4000 and L1 to GPS 1126259462.3931, 6.9 ms earlier.
-L1 is sign-inverted in the strain plot; the joint spectrum applies the
-corresponding sign correction.
-Each detector is whitened and bandpassed at 35–350 Hz, gated at 0.015–0.150 s
-relative to its own merger time, Tukey-tapered ($\alpha=0.1$), and upsampled
-8x before interpolation onto a uniform $\Delta u=0.005$ grid. A bounded
-damped sinusoid is fit over 3–25 ms after merger (with frequency 200–300 Hz
-and damping time 1–20 ms) and subtracted from all post-merger samples before
-warping.
+The 32-second files used for the earlier H1 comparison are too short. Both
+detectors are referenced to GPS 1126259462.4000; the joint analysis
+scans the L1 delay relative to H1. The strain panel shows zero delay.
+Each detector is whitened, a damped sinusoid is subtracted, and the residual
+is bandpassed at 35–350 Hz. The fit precedes the bandpass so that high-QNM
+events such as GW151226 are not fitted after their ringdown frequency has
+been filtered away. The predictor uses detector-frame mass and spin:
 
-The same processing is applied to 500 paired, non-overlapping pre-merger
-windows using offsets $-104.0,-103.8,\ldots,-4.2$ s relative to each
-detector's merger time, with the same 0.015–0.150 s gate applied at each
-offset. Thus the last window ends about 4.05 s before merger. Windows are
-aligned across detectors using the same 6.9 ms delay, and their spectra define
+$$f_{\rm qnm}={c^3\over2\pi GM_{\rm det}}
+ [1.5251-1.1568(1-\chi)^{0.1292}], \qquad
+ M_{\rm det}=M_{\rm source}(1+z).$$
+
+The frequency bounds are $0.65$–$1.35\,f_{\rm qnm}$; the 3–25 ms fit
+window and 1–20 ms damping bounds are scaled by the event's Kerr timescale
+relative to the 62-solar-mass, spin-0.67 reference. The gate starts at
+$0.015\,\tau_{\rm Kerr}/\tau_{\rm ref}$ seconds and spans five exact
+Fibonacci coordinates. It is Tukey-tapered ($\alpha=0.1$) and upsampled
+eightfold; a denser warped grid is low-pass filtered before decimation to
+$\Delta u=0.005$. Frequencies above the final 100 cycles/$u$ Nyquist are
+therefore suppressed, not recovered.
+
+Up to 500 paired pre-merger windows start at $-104$ s. Their spacing is at
+least 0.2 s and increases to prevent overlapping the entire $\pm10$ ms
+delay-scanned gate; high-mass events therefore use fewer windows. Their spectra define
 the mean and pointwise 95th- and 99th-percentile backgrounds after a paired
 five-sigma RMS/peak-amplitude veto. When fetching open data, both the
-detector's `DATA` and `NO_CBC_HW_INJ` flags must cover the entire on-source
-gate. Each off-source window must be covered by both flags in both detectors;
+detector's `DATA` and `NO_CBC_HW_INJ` flags must cover the on-source fit
+interval and the entire scanned gate. Each off-source window must be covered
+by both flags in both detectors over the full scan range;
 otherwise its paired trial is excluded before the glitch veto. Strain must
 cover the full requested segment without nonfinite values or gaps.
 `--skip-dq` bypasses online flag checks; local files are not checked against
@@ -151,16 +164,16 @@ GWOSC flags. Filtering the whole segment can still spread nearby bad data
 into an otherwise clean gate.
 
 The coordinate is an exact piecewise-linear ruler, not a logarithm:
-distinct physical arrivals $F_n\tau_0=(1,2,3,5,8,13,\ldots)\tau_0$ map to
+distinct physical arrivals $F_n\tau_{\rm Kerr}=(1,2,3,5,8,13,\ldots)\tau_{\rm Kerr}$ map to
 integer coordinates $u_{\rm exact}=1,2,3,4,5,6,\ldots$. The physical arrival
 sequence itself remains $F_n=(1,1,2,3,5,8,\ldots)$; $F_1=F_2=1$ is retained
 as two coincident contributions at the first arrival. Only the interpolation
 knots are deduplicated because a monotonic coordinate cannot assign two
 different positions to the same physical time. The plot marks arrivals in
 the gated interval as $F_{10}=55$, $F_{11}=89$, $F_{12}=144$, $F_{13}=233$,
-and $F_{14}=377$.
+and $F_{14}=377$ in the historical fixed-gate figure.
 
-The latest run has 955 warped samples spanning 0.015000–0.149991 s.
+The historical run had 955 warped samples spanning 0.015000–0.149991 s.
 The nearest Fourier bin to $k_u=1$ is 1.047120 cycles/$u$ (bin spacing
 0.209424); all 500 paired background windows survived the quality and
 glitch vetoes.
@@ -174,15 +187,21 @@ glitch vetoes.
 Each detector's power is a mean-subtracted, Hann-windowed one-sided PSD
 divided by its off-source mean. The joint value is in off-source standard
 deviations.
-The current joint statistic is the sign-corrected cross spectrum
+The historical joint statistic was the sign-corrected cross spectrum
 $-\operatorname{Re}[F_{\rm H1}(k_u)F_{\rm L1}^*(k_u)]$, centered on and
 divided by its paired off-source standard deviation. H1/L1 power is still
-normalized by the corresponding off-source mean. The fixed-bin empirical
+normalized by the corresponding off-source mean. The current pipeline
+instead maximizes $|\operatorname{Re}[F_{\rm H1}F_{\rm L1}^{*}]|$ over
+21 physical L1 time shifts from $-10$ to $+10$ ms, separately at each
+frequency. The same scan and normalization are used for each paired
+background trial. This is phase-sensitive and allows either relative
+polarity, but it does not fit the detectors' full sky-dependent antenna
+responses or arbitrary phase offsets. The fixed-bin empirical
 p-value is $(1+k)/(N_{\rm clean}+1)$, where $k$ is the number of retained
 paired windows at least as large as on-source and $N_{\rm clean}$ is the
 number left after the background glitch veto.
 
-**Methodological controls and limits:** The 15 ms start gate, fitted
+**Methodological controls and limits:** The adaptive start gate, fitted
 ringdown subtraction, and Tukey taper reduce direct merger contamination and
 edge transients; imperfect fitting and leakage introduced by
 whitening/bandpass filtering can still leave residuals. The piecewise ruler places every *distinct*
@@ -191,14 +210,12 @@ the first knot, avoiding the asymptotic error of the logarithmic
 approximation. The coincident $F_1=F_2$ physical contributions remain intact.
 Eightfold resampling improves interpolation before nonlinear warping but
 does not add measured information. At $\Delta u=0.005$, the uniform-grid
-Nyquist is 100 cycles/$u$, above the approximately 26.82 cycles/$u$ mapped
-350 Hz edge for the GW150914 Kerr-scale stack (the single-event
-$\tau_0=GM/c^3$ mapping is approximately 24.90 cycles/$u$), addressing the
-previous passband aliasing concern.
+Nyquist is 100 cycles/$u$; the adaptive warp is low-pass filtered before
+decimation, which suppresses higher warped frequencies rather than retaining
+them.
 Data-quality/hardware-injection flags and a paired five-sigma RMS/peak veto
 are now applied, although the finite clean-window background may still be
-non-representative. The H1–L1 statistic is phase-coherent and uses the
-opposite sign expected for this event's detector orientation. Finite window
+non-representative. The H1–L1 statistic scans a bounded relative delay and either sign. Finite window
 resolution, residual filtering/ringdown leakage, imperfect data-quality
 coverage for supplied local files, and uncorrected searches over frequencies,
 windows, parameters, or tests remain limitations. This is an exploratory
@@ -208,14 +225,14 @@ diagnostic, not evidence for echoes or a calibrated detection significance.
 
 ![Individual event H1+L1 warped spectra, four-event stack and 95th/99th percentile background thresholds](analysis/multi_event_comparison.png)
 
-The fixed four-event catalog uses published remnant masses, remnant
-dimensionless spins and detector merger times, with no parameter fitting. The
+The unified scanner below uses approximations derived from GWTC-2.1
+source-frame remnant masses and redshifts, together with remnant spins. The
 timescale is the Kerr value
 $\tau_{\rm Kerr}=\frac{GM}{c^3}\left(1+\sqrt{1-\chi^2}\right)$
 (see [THEORY.md](./THEORY.md)); $\chi=0$ recovers a Schwarzschild scale of
 $2GM/c^3$, i.e. twice the earlier $\tau_0=GM/c^3$ convention.
 
-The figure and table show the same
+The **historical** figure and table show the same
 [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50452716972);
 the full-precision values are in
 [`results/multi_event_summary.csv`](results/multi_event_summary.csv). Each
@@ -239,42 +256,46 @@ The stack includes GW150914, the event that motivated the test, so the
 other-event results are the relevant generalization check. This fixed-bin
 test is exploratory and does not account for prior choices or searches.
 
-Run the analysis with access to GWOSC, or provide local GWOSC-format HDF5
-files named `GW150914_H1.hdf5`, `GW150914_L1.hdf5`, and so on for all four
-events. Each file must cover the 128-second interval starting 112 seconds
-before the integer part of that event's H1 merger GPS time.
+The unified scanner analyzes the initial four events and GW190521,
+GW190519_153544, GW190706_222641 and GW190828_063405. It reports separate
+initial, O3 and combined stacks in
+[`results/catalog_summary.csv`](results/catalog_summary.csv) and
+[`analysis/catalog_comparison.png`](analysis/catalog_comparison.png) after
+the first successful run. Supply local GWOSC-format HDF5 files named
+`EVENT_H1.hdf5` and `EVENT_L1.hdf5` if desired; each must cover the 128-second
+interval starting 112 seconds before the integer part of the reference GPS.
+The O3 catalog GPS lookup still requires network access.
 
 ```sh
 python3 -m pip install -r requirements.txt
-python3 analysis/multi_event_stack.py
-# Or: python3 analysis/multi_event_stack.py --data-dir /path/to/strain
+python3 analysis/catalog_scanner.py
+# Or: python3 analysis/catalog_scanner.py --data-dir /path/to/strain
 # Skip online GWOSC flag queries for offline workflows:
-python3 analysis/multi_event_stack.py --skip-dq
+python3 analysis/catalog_scanner.py --skip-dq
 python3 -m unittest discover -s analysis
 ```
 
-After a successful run the script writes
-`analysis/multi_event_comparison.png` and `results/multi_event_summary.csv`.
-The CSV reports each event's detector times, data interval, mass, spin, $\tau_{\rm Kerr}$,
+The CSV reports each event's reference times, data interval, mass, spin, $\tau_{\rm Kerr}$,
 test bin, statistic, background percentiles, exceedances and empirical
 p-value, plus the stacked and Fisher results. GWOSC's default release may
 change; retain the exact input files and software versions for reproduction.
 
-Each event uses the preceding single-event procedure, including 500 paired
+Each event uses the preceding single-event procedure, including up to 500 paired
 pre-merger windows, data-quality flags for fetched data, ringdown subtraction,
-the same whitening and bandpass, 15–150 ms gate, Tukey taper, eightfold
+the same whitening and bandpass, adaptive gate, Tukey taper, eightfold
 upsampling and $\Delta u=0.005$. Its on-source H1+L1 statistic is the
-sign-corrected coherent cross-spectrum normalized by its paired background
+delay-scanned absolute real cross-spectrum normalized by its paired background
 standard deviation. Each individual p-value uses the nearest native FFT bin
 to $k_u=1$ and $(1+\text{exceedances})/(N_{\rm clean}+1)$.
 The differing masses produce slightly different native frequency grids:
-for the stack, on-source spectra and every paired trial are linearly
-interpolated onto the GW150914 FFT grid within their shared frequency range.
-The stack averages the four event statistics, pairing clean background
-windows by their shared offset indices across events; its p-value uses the
-same exceedance formula at the GW150914 grid bin nearest $k_u=1$. The Fisher statistic
-$-2\sum\log p_i$ combines the four individual native-bin p-values, with
-an eight-degree-of-freedom chi-square tail reported separately.
+for each stack, on-source spectra and every paired trial are linearly
+interpolated onto its first event's FFT grid within their shared frequency range.
+The stack averages the event statistics, pairing clean background
+windows by their window indices across events (the physical offsets can
+differ); its p-value uses the same exceedance formula at the first event's
+grid bin nearest $k_u=1$. The Fisher statistic
+$-2\sum\log p_i$ combines the individual native-bin p-values, with
+a chi-square tail with twice the number of events reported separately.
 
 The Fisher tail is approximate: it assumes independent continuous uniform
 null p-values, whereas these empirical p-values are discrete and their
@@ -284,7 +305,7 @@ and glitch veto. GW150914 motivated the test, so
 including it in the combined statistics is not an independent replication,
 and these results do not account for prior choices or other searches.
 Residuals from imperfect ringdown fitting and filtering can still leak power
-into the gate. The revised 100 cycles/$u$ Nyquist is above the estimated
+into the gate. In the historical fixed-gate runs the 100 cycles/$u$ Nyquist was above the estimated
 mapped 350 Hz band edges (about 26.82 cycles/$u$ for the GW150914 Kerr-scale
 analysis and 21.38 for GW170104), addressing the previous grid-aliasing limitation. The analysis is
 exploratory, not a calibrated detection claim.
@@ -297,8 +318,9 @@ python3 analysis/injection_test.py
 
 The deterministic study uses 50 paired noise realizations per condition
 (seed 496), independent Gaussian H1/L1 noise, a 6.9 ms detector delay and
-opposite sign. A 250 Hz, 4 ms ringdown is added before the same 35–350 Hz
-bandpass, ringdown fit, warp, glitch veto and fixed-bin coherent statistic.
+opposite sign. A 250 Hz, 4 ms ringdown is added before the ringdown fit,
+35–350 Hz bandpass, adaptive warp, glitch veto and delay-scanned fixed-bin
+statistic.
 The injected peak ringdown amplitude is 5 times the pre-bandpass noise
 standard deviation (optimal white-noise SNR approximately 10.85 per
 detector). The echo condition adds Gaussian packets at $F_n\tau_{\rm Kerr}$
@@ -307,46 +329,49 @@ This tests one phenomenological waveform, not all GR ringdowns or echoes.
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
-The current fixed-seed run yielded **0/50 null** and **1/50 echo** trials
-with empirical $p\le0.05$. The corresponding exact binomial 95% intervals
-are [0, 0.071] and [0.0005, 0.106]. These results do **not** establish
-sensitivity to this weak echo train or prove the absence of false positives;
-50 trials provide limited statistical precision. The full summary is in
+The fixed-seed adaptive, delay-scanned run yielded **3/50 null** and
+**4/50 echo** trials with empirical $p\le0.05$. The corresponding exact
+binomial 95% intervals are [0.013, 0.165] and [0.022, 0.192]. These results
+do **not** establish improved sensitivity to this weak echo train or prove
+the absence of false positives; 50 trials provide limited statistical
+precision. The full summary is in
 [`results/injection_summary.csv`](results/injection_summary.csv).
 
 ## Out-of-sample O3 catalog diagnostic
 
-```sh
-python3 analysis/blind_gwtc3_test.py
-# Or: python3 analysis/blind_gwtc3_test.py --data-dir /path/to/strain
-# Skip online quality flags: add --skip-dq
-```
+The O3 stack is produced by `analysis/catalog_scanner.py` alongside the
+initial and combined stacks. Inputs below are GWTC-2.1 source-frame remnant
+mass and redshift point estimates, multiplied to approximate detector-frame
+mass, with the published final-spin point estimate. Products of marginal
+medians need not equal detector-frame posterior medians; uncertainties and
+correlations are not propagated. See the
+[GWTC-2.1 event pages](https://gwosc.org/eventapi/html/GWTC-2.1-confident/).
 
-The fixed catalog excludes the initial four events and uses GW190521,
-GW190519_153544, GW190706_222641 and GW190828_063405 with the requested
-mass/spin inputs (142/0.72, 106/0.79, 99/0.78, 54.9/0.75). These are
-fixed approximate inputs, not verified detector-frame remnant estimates;
-redshift and catalog uncertainties are not propagated. For example, the
-[GWTC-2.1 event page](https://gwosc.org/eventapi/html/GWTC-2.1-confident/GW190519_153544/v2/)
-lists a source-frame final mass of approximately 100 solar masses for
-GW190519_153544, not the requested 106. Each 128-second
-segment begins 112 seconds before the integer part of the catalog GPS time
-to preserve the locked off-source windows. `--data-dir` expects files named
-`EVENT_H1.hdf5` and `EVENT_L1.hdf5`; catalog GPS lookup still requires
-network access.
+| Event | Source remnant mass ($M_\odot$) | Redshift | Spin |
+| --- | ---: | ---: | ---: |
+| GW150914 | 61.5 | 0.10 | 0.68 |
+| GW151226 | 20.7 | 0.10 | 0.75 |
+| GW170104 | 47.5 | 0.22 | 0.67 |
+| GW170814 | 53.2 | 0.13 | 0.72 |
+| GW190521 | 147.4 | 0.56 | 0.62 |
+| GW190519_153544 | 100.0 | 0.45 | 0.79 |
+| GW190706_222641 | 107.3 | 0.60 | 0.78 |
+| GW190828_063405 | 54.3 | 0.38 | 0.74 |
 
 GWOSC `event_gps` supplies one catalog reference time, **not** individual
 detector arrival times. This diagnostic uses that same time for both
-detectors and the GW150914 opposite-sign convention without event-specific
-sky delays or antenna responses. It is therefore not a calibrated coherent
-replication; timing precision, phase response, 250 Hz ringdown fit and mass
-frame can affect the outcome. The events and results are publicly known, so
+detectors as the starting point and scans their relative delay, without
+fitting a common geocentric-to-detector offset or event-specific antenna
+responses. The ringdown fit itself is anchored to that common reference,
+not refitted per trial delay; residual merger leakage remains possible.
+Timing precision, response, ringdown modeling and mass uncertainties can
+affect the outcome. The events and results are publicly known, so
 this is an out-of-sample check, **not a genuinely blinded study**. As above,
 background representativeness, trials and Fisher's independence assumptions
 limit interpretation.
 
-The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50456019711)
-generated the following exploratory output. **The reported p-values are not
+The **historical** [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50456019711)
+generated the following pre-scan exploratory output. **The reported p-values are not
 calibrated detection significances** given the timing, phase, waveform and
 selection limitations above.
 

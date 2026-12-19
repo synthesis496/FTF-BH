@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test the fixed Fibonacci warp in four binary black hole mergers."""
+"""Scan two fixed four-event catalogs with a common Fibonacci-warp pipeline."""
 
 import argparse
 import csv
@@ -13,30 +13,34 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.constants import G, c
 from scipy.stats import chi2
+from gwosc.datasets import event_gps
 
 import fibonacci_time_warp as warp
 
 
 ROOT = Path(__file__).resolve().parents[1]
-# name: (remnant mass in solar masses, remnant dimensionless spin, merger GPS times)
+# GWTC-2.1 source-frame remnant mass multiplied by (1 + median redshift).
+# These products are approximations, not detector-frame posterior medians.
 EVENTS = {
-    "GW150914": (62.0, 0.67, {"H1": 1126259462.4000, "L1": 1126259462.3931}),
-    "GW151226": (20.8, 0.74, {"H1": 1135136350.6480, "L1": 1135136350.6469}),
-    "GW170104": (48.7, 0.64, {"H1": 1167559936.6000, "L1": 1167559936.5970}),
-    "GW170814": (53.2, 0.70, {"H1": 1186741861.5270, "L1": 1186741861.5350}),
+    "GW150914": (61.5 * 1.10, 0.68, {"H1": 1126259462.4000, "L1": 1126259462.3931}),
+    "GW151226": (20.7 * 1.10, 0.75, {"H1": 1135136350.6480, "L1": 1135136350.6469}),
+    "GW170104": (47.5 * 1.22, 0.67, {"H1": 1167559936.6000, "L1": 1167559936.5970}),
+    "GW170814": (53.2 * 1.13, 0.72, {"H1": 1186741861.5270, "L1": 1186741861.5350}),
+}
+O3_EVENTS = {
+    "GW190521": (147.4 * 1.56, 0.62),
+    "GW190519_153544": (100.0 * 1.45, 0.79),
+    "GW190706_222641": (107.3 * 1.60, 0.78),
+    "GW190828_063405": (54.3 * 1.38, 0.74),
 }
 DETECTORS = ("H1", "L1")
-FIGURE_PATH = ROOT / "analysis" / "multi_event_comparison.png"
-SUMMARY_PATH = ROOT / "results" / "multi_event_summary.csv"
+FIGURE_PATH = ROOT / "analysis" / "catalog_comparison.png"
+SUMMARY_PATH = ROOT / "results" / "catalog_summary.csv"
 
 
 def kerr_timescale(mass, spin):
     """Return G M / c^3 * (1 + sqrt(1 - chi^2)) in seconds."""
-    if not (np.isfinite(mass) and mass > 0):
-        raise ValueError("mass must be finite and positive")
-    if not (np.isfinite(spin) and 0 <= spin < 1):
-        raise ValueError("spin must satisfy 0 <= chi < 1")
-    return G * mass * warp.SOLAR_MASS_KG / c**3 * (1 + math.sqrt(1 - spin**2))
+    return warp.kerr_timescale(mass, spin)
 
 
 def analyze_event(name, mass, spin, merger_gps, data_dir=None, skip_dq=False):
@@ -45,29 +49,41 @@ def analyze_event(name, mass, spin, merger_gps, data_dir=None, skip_dq=False):
     data_start = math.floor(merger_gps["H1"]) - 112
     data_end = data_start + 128
     on_source, background, quality_masks = {}, {}, {}
+    gate = warp.adaptive_gate(tau_kerr)
+    offsets = warp.background_offsets(gate)
+    delays = np.linspace(-warp.DELAY_LIMIT, warp.DELAY_LIMIT,
+                         round(2 * warp.DELAY_LIMIT / warp.DELAY_STEP) + 1)
     reference_grid = None
     for detector in DETECTORS:
         path = None if data_dir is None else data_dir / f"{name}_{detector}.hdf5"
         strain, quality_segments = warp.load_strain(
             detector, path, data_start, data_end, skip_dq=skip_dq
         )
+        delay_range = (0, 0) if detector == "H1" else (-warp.DELAY_LIMIT, warp.DELAY_LIMIT)
         quality_masks[detector] = warp.quality_window_mask(
-            quality_segments, merger_gps[detector]
+            quality_segments, merger_gps[detector], gate, offsets, delay_range,
+            warp.ringdown_fit_window(mass, spin)
         )
-        filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, warp.PASSBAND_HIGH)
-        filtered = warp.subtract_ringdown(filtered, merger_gps[detector])
-        u, _, on_source[detector], background[detector] = warp.warp_windows(
-            filtered, merger_gps[detector], tau_kerr
+        whitened = strain.whiten(fftlength=4, overlap=2)
+        residual = warp.subtract_ringdown(whitened, merger_gps[detector], mass, spin)
+        filtered = residual.bandpass(35, warp.PASSBAND_HIGH)
+        scan_delays = [0.0] if detector == "H1" else delays
+        u, _, on_source[detector], background[detector] = warp.scan_windows(
+            filtered, merger_gps[detector], tau_kerr, offsets, scan_delays
         )
         if reference_grid is not None and not np.array_equal(reference_grid, u):
             raise ValueError(f"{name}: detectors must use the same warped grid")
         reference_grid = u
-    frequencies, index, results = warp.spectrum_comparison(on_source, background, quality_masks)
+    frequencies, index, result = warp.scanned_spectrum_comparison(
+        on_source["H1"][0], on_source["L1"], background["H1"][0], background["L1"],
+        quality_masks["H1"], quality_masks["L1"],
+    )
     return {
         "name": name, "mass": mass, "spin": spin, "tau_kerr": tau_kerr, "gps": merger_gps,
         "start": data_start, "end": data_end,
         "frequencies": frequencies, "index": index,
-        "coincidence": results["H1+L1"],
+        "coincidence": result,
+        "gate": gate, "background_offsets": offsets,
     }
 
 
@@ -132,10 +148,11 @@ def stack_events(events, catalog_names=None):
     }
 
 
-def save_summary(events, stack, path=SUMMARY_PATH):
+def save_summary(events, stacks, path=SUMMARY_PATH):
     fields = [
-        "event", "remnant_mass_solar", "remnant_spin", "tau_kerr_seconds", "h1_merger_gps",
-        "l1_merger_gps", "data_start_gps", "data_end_gps", "k_u_bin",
+        "event", "detector_frame_mass_solar", "remnant_spin", "tau_kerr_seconds",
+        "qnm_frequency_hz", "gate_start_seconds", "gate_end_seconds", "h1_reference_gps",
+        "l1_reference_gps", "data_start_gps", "data_end_gps", "k_u_bin",
         "on_source", "background_mean", "background_p95", "background_p99",
         "background_count", "exceedances", "empirical_p", "fisher_statistic", "fisher_p",
     ]
@@ -143,39 +160,44 @@ def save_summary(events, stack, path=SUMMARY_PATH):
     for event in events:
         result, i = event["coincidence"], event["index"]
         rows.append({
-            "event": event["name"], "remnant_mass_solar": event["mass"],
-            "remnant_spin": event["spin"], "tau_kerr_seconds": event["tau_kerr"], "h1_merger_gps": event["gps"]["H1"],
-            "l1_merger_gps": event["gps"]["L1"], "data_start_gps": event["start"],
+            "event": event["name"], "detector_frame_mass_solar": event["mass"],
+            "remnant_spin": event["spin"], "tau_kerr_seconds": event["tau_kerr"],
+            "qnm_frequency_hz": warp.qnm_frequency(event["mass"], event["spin"]),
+            "gate_start_seconds": event["gate"][0], "gate_end_seconds": event["gate"][1],
+            "h1_reference_gps": event["gps"]["H1"],
+            "l1_reference_gps": event["gps"]["L1"], "data_start_gps": event["start"],
             "data_end_gps": event["end"], "k_u_bin": event["frequencies"][i],
             "on_source": result["on"][i], "background_mean": result["mean"][i],
             "background_p95": result["p95"][i], "background_p99": result["p99"][i],
             "background_count": result["background_count"],
             "exceedances": result["exceedances"], "empirical_p": result["p"],
         })
-    i = stack["index"]
-    rows.append({
-        "event": "stack", "k_u_bin": stack["frequencies"][i],
-        "on_source": stack["on"][i], "background_mean": np.mean(stack["background"][:, i]),
-        "background_p95": stack["p95"][i], "background_p99": stack["p99"][i],
-        "background_count": stack["background_count"],
-        "exceedances": stack["exceedances"], "empirical_p": stack["p"],
-        "fisher_statistic": stack["fisher_statistic"], "fisher_p": stack["fisher_p"],
-    })
+    for label, stack in stacks.items():
+        i = stack["index"]
+        rows.append({
+            "event": label, "k_u_bin": stack["frequencies"][i],
+            "on_source": stack["on"][i], "background_mean": np.mean(stack["background"][:, i]),
+            "background_p95": stack["p95"][i], "background_p99": stack["p99"][i],
+            "background_count": stack["background_count"],
+            "exceedances": stack["exceedances"], "empirical_p": stack["p"],
+            "fisher_statistic": stack["fisher_statistic"], "fisher_p": stack["fisher_p"],
+        })
     with path.open("w", newline="", encoding="utf-8") as output:
         writer = csv.DictWriter(output, fieldnames=fields)
         writer.writeheader()
         writer.writerows(rows)
 
 
-def save_figure(events, stack, path=FIGURE_PATH):
-    fig, axes = plt.subplots(3, 2, figsize=(13, 12), constrained_layout=True)
+def save_figure(events, stacks, path=FIGURE_PATH):
+    fig, axes = plt.subplots(4, 3, figsize=(16, 16), constrained_layout=True)
     for axis, event in zip(axes.flat, events):
         result = event["coincidence"]
         plot_spectrum(axis, event["frequencies"], result, event["name"], event["index"])
-    plot_spectrum(axes.flat[4], stack["frequencies"], stack, "Four-event stack", stack["index"])
-    axes.flat[5].axis("off")
-    handles, labels = axes.flat[4].get_legend_handles_labels()
-    axes.flat[5].legend(handles, labels, loc="center")
+    for axis, (label, stack) in zip(axes.flat[8:11], stacks.items()):
+        plot_spectrum(axis, stack["frequencies"], stack, label, stack["index"])
+    axes.flat[11].axis("off")
+    handles, labels = axes.flat[8].get_legend_handles_labels()
+    axes.flat[11].legend(handles, labels, loc="center")
     fig.savefig(path, dpi=150)
     plt.close(fig)
 
@@ -187,7 +209,7 @@ def plot_spectrum(axis, frequencies, result, title, index):
     axis.axvline(frequencies[index], color="black", linestyle="-.", label="Test bin")
     axis.set_xlim(0, 5)
     axis.set_xlabel(r"$k_u$ (cycles/$u$)")
-    axis.set_ylabel("Coherent CSD (off-source z-score)")
+    axis.set_ylabel("Delay-scanned absolute real CSD (z-score)")
     axis.set_title(f"{title}: k={frequencies[index]:.4f}, p={result['p']:.4f}")
 
 
@@ -202,22 +224,35 @@ def main():
         help="skip GWOSC data-quality and hardware-injection flag checks",
     )
     args = parser.parse_args()
-    events = [analyze_event(name, mass, spin, gps, args.data_dir, args.skip_dq)
-              for name, (mass, spin, gps) in EVENTS.items()]
-    stack = stack_events(events)
-    save_summary(events, stack)
-    save_figure(events, stack)
+    if set(EVENTS) & set(O3_EVENTS):
+        raise ValueError("the out-of-sample catalog overlaps the initial catalog")
+    catalog = []
+    for name, (mass, spin, gps) in EVENTS.items():
+        catalog.append((name, mass, spin, gps["H1"]))
+    for name, (mass, spin) in O3_EVENTS.items():
+        catalog.append((name, mass, spin, float(event_gps(name))))
+    events = [analyze_event(name, mass, spin, {"H1": gps, "L1": gps},
+                            args.data_dir, args.skip_dq)
+              for name, mass, spin, gps in catalog]
+    stacks = {
+        "Initial four": stack_events(events[:4], tuple(EVENTS)),
+        "O3 four": stack_events(events[4:], tuple(O3_EVENTS)),
+        "Combined eight": stack_events(events, tuple(EVENTS) + tuple(O3_EVENTS)),
+    }
+    save_summary(events, stacks)
+    save_figure(events, stacks)
     for event in events:
         result, i = event["coincidence"], event["index"]
         print(f"{event['name']}: chi={event['spin']}, tau_Kerr={event['tau_kerr']:.9g} s, "
               f"k={event['frequencies'][i]:.6f}, on={result['on'][i]:.6g}, "
               f"p={result['p']:.6g} ({result['exceedances']}/"
               f"{result['background_count']} exceedances)")
-    print(f"Stack: k={stack['frequencies'][stack['index']]:.6f}, "
-          f"on={stack['on'][stack['index']]:.6g}, p={stack['p']:.6g} "
-          f"({stack['exceedances']}/{stack['background_count']} exceedances); "
-          f"Fisher X2={stack['fisher_statistic']:.6g}, p={stack['fisher_p']:.6g}")
-    print("H1+L1 statistics are sign-corrected coherent CSD z-scores.")
+    for name, stack in stacks.items():
+        print(f"{name}: k={stack['frequencies'][stack['index']]:.6f}, "
+              f"on={stack['on'][stack['index']]:.6g}, p={stack['p']:.6g} "
+              f"({stack['exceedances']}/{stack['background_count']} exceedances); "
+              f"Fisher X2={stack['fisher_statistic']:.6g}, p={stack['fisher_p']:.6g}")
+    print("H1+L1 statistics scan the absolute real CSD over +/-10 ms.")
     print("GWOSC DATA and NO_CBC_HW_INJ flags are checked for fetched data unless "
           "--skip-dq is used; local files are not queried.")
     print(f"Saved {SUMMARY_PATH} and {FIGURE_PATH}")

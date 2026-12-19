@@ -13,7 +13,7 @@ from gwpy.timeseries import TimeSeries
 from scipy.stats import beta
 
 import fibonacci_time_warp as warp
-import multi_event_stack as multi
+import catalog_scanner as catalog
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ SAMPLE_RATE = 4096
 RINGDOWN_AMPLITUDE = 5.0
 ECHO_AMPLITUDE = 5.0
 GAMMA = 0.7
-TAU_KERR = multi.kerr_timescale(62.0, 0.67)
+TAU_KERR = catalog.kerr_timescale(62.0, 0.67)
 ECHO_SIGMA = 2 * TAU_KERR
 
 
@@ -38,7 +38,9 @@ def injection_waveform(relative_times, with_echo):
     signal[post] = RINGDOWN_AMPLITUDE * np.exp(-t / 0.004) * np.cos(2 * np.pi * 250 * t)
     if with_echo:
         for n, arrival in enumerate(
-                warp.fibonacci_sequence_until((warp.TIME_END + 5 * ECHO_SIGMA) / TAU_KERR),
+                warp.fibonacci_sequence_until(
+                    (warp.adaptive_gate(TAU_KERR)[1] + 5 * ECHO_SIGMA) / TAU_KERR
+                ),
                 start=1):
             delta = t - arrival * TAU_KERR
             signal[post] += (ECHO_AMPLITUDE * GAMMA**n * np.exp(-(delta / ECHO_SIGMA)**2)
@@ -49,19 +51,27 @@ def injection_waveform(relative_times, with_echo):
 def run_trial(noise, with_echo):
     """Apply the same filtering, subtraction, warping and statistic as the data."""
     on_source, background = {}, {}
+    gps_reference = warp.MERGER_GPS["H1"]
+    offsets = warp.background_offsets(warp.adaptive_gate(TAU_KERR))
+    delays = np.linspace(-warp.DELAY_LIMIT, warp.DELAY_LIMIT,
+                         round(2 * warp.DELAY_LIMIT / warp.DELAY_STEP) + 1)
     for detector in ("H1", "L1"):
         gps = warp.MERGER_GPS[detector]
         relative = warp.DATA_START - gps + np.arange(noise[detector].size) / SAMPLE_RATE
         sign = 1 if detector == "H1" else -1
         values = noise[detector] + sign * injection_waveform(relative, with_echo)
         strain = TimeSeries(values, t0=warp.DATA_START, sample_rate=SAMPLE_RATE)
-        filtered = strain.bandpass(35, warp.PASSBAND_HIGH)
-        residual = warp.subtract_ringdown(filtered, gps)
-        _, _, on_source[detector], background[detector] = warp.warp_windows(
-            residual, gps, TAU_KERR
+        residual = warp.subtract_ringdown(strain, gps_reference)
+        filtered = residual.bandpass(35, warp.PASSBAND_HIGH)
+        _, _, on_source[detector], background[detector] = warp.scan_windows(
+            filtered, gps_reference, TAU_KERR, offsets,
+            [0.0] if detector == "H1" else delays
         )
-    frequencies, index, results = warp.spectrum_comparison(on_source, background)
-    return frequencies, index, results["H1+L1"]
+    keep = np.ones(len(offsets), dtype=bool)
+    return warp.scanned_spectrum_comparison(
+        on_source["H1"][0], on_source["L1"], background["H1"][0],
+        background["L1"], keep, keep,
+    )
 
 
 def run_suite(trials=TRIALS, seed=SEED):
@@ -102,6 +112,10 @@ def save_results(frequencies, index, output, figure_path=FIGURE_PATH, summary_pa
             "ringdown_frequency_hz": 250.0, "ringdown_damping_seconds": 0.004,
             "ringdown_amplitude": RINGDOWN_AMPLITUDE, "echo_amplitude": ECHO_AMPLITUDE,
             "echo_gamma": GAMMA, "echo_width_seconds": ECHO_SIGMA,
+            "gate_start_seconds": warp.adaptive_gate(TAU_KERR)[0],
+            "gate_end_seconds": warp.adaptive_gate(TAU_KERR)[1],
+            "delay_limit_seconds": warp.DELAY_LIMIT,
+            "delay_step_seconds": warp.DELAY_STEP,
         })
     with Path(summary_path).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
@@ -116,13 +130,13 @@ def save_results(frequencies, index, output, figure_path=FIGURE_PATH, summary_pa
         spectra = np.stack([trial["spectrum"] for trial in trials])
         ax_hist.hist(z, bins=edges, alpha=0.5, label=condition)
         ax_spectrum.plot(frequencies, np.mean(spectra, axis=0), label=condition)
-    ax_hist.set_xlabel("Coherent CSD z-score at fixed bin")
+    ax_hist.set_xlabel("Delay-scanned absolute real CSD z-score at fixed bin")
     ax_hist.set_ylabel("Trials")
     ax_hist.legend()
     ax_spectrum.axvline(frequencies[index], color="black", linestyle="--", label="Test bin")
     ax_spectrum.set_xlim(0, 5)
     ax_spectrum.set_xlabel(r"$k_u$ (cycles/$u$)")
-    ax_spectrum.set_ylabel("Mean coherent CSD z-score")
+    ax_spectrum.set_ylabel("Mean delay-scanned CSD z-score")
     ax_spectrum.legend()
     fig.tight_layout()
     fig.savefig(figure_path, dpi=150)

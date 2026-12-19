@@ -163,23 +163,24 @@ interior map is not implemented by the simulations or GW150914 analyses.
 2. **GW150914 comparison:** `analysis/compare_gw150914.py` analyzes the
    H1 15–115 ms post-merger gate and compares both templates with 50
    pre-merger off-source windows. `analysis/fibonacci_time_warp.py` analyzes
-   15–150 ms in time-aligned H1 and L1 data using the exact ruler and 500
-   paired off-source windows for individual power and joint phase-coherent
-   fixed-bin tests. Both analyses whiten and bandpass before gating. The
-   warp analysis additionally fits and subtracts a bounded damped sinusoid
-   over 3–25 ms after merger, checks GWOSC `DATA` and `NO_CBC_HW_INJ` flags
+   an adaptive five-coordinate gate in H1 and L1 data using the exact ruler
+   and up to 500 non-overlapping paired off-source windows. It subtracts a
+   mass- and spin-scaled bounded damped sinusoid from whitened data before
+   the 35–350 Hz bandpass. The reference fit window is 3–25 ms and scales
+   with the Kerr timescale. It checks GWOSC `DATA` and `NO_CBC_HW_INJ` flags
    per on-source and paired off-source window unless explicitly skipped,
    and vetoes paired background windows with five-sigma RMS or peak-amplitude
    outliers. Filtering uses the entire strain segment, so nearby flagged
    data may still influence an otherwise clean gate. Its joint statistic is the
-   sign-corrected real H1–L1 cross spectrum, normalized by the paired
-   off-source standard deviation. These controls address the previously
-   identified ringdown, data-quality, background-glitch and phase-coherence
-   limitations, but imperfect subtraction, filtering leakage, local-file
-   data quality, finite backgrounds, and trials remain limitations. The
-   denser grid places Nyquist above the mapped 350 Hz passband edge for
-   GW150914. These exploratory statistics are not calibrated detection
-   significances.
+   absolute real H1–L1 cross spectrum maximized over physical L1 shifts of
+   ±10 ms, normalized by the similarly scanned paired off-source standard
+   deviation. This is phase-sensitive but does not model arbitrary
+   detector phase response. Imperfect subtraction, the common fit-time
+   reference, filtering leakage, local-file data quality, finite backgrounds,
+   parameter uncertainties, and trials remain limitations. The warped grid
+   is oversampled and low-pass filtered before decimation to 100 cycles/u
+   Nyquist; content above that cutoff is suppressed. These exploratory
+   statistics are not calibrated detection significances.
 3. **Further validation:** Compare the finite waveform spectrum with the
    proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
    public data, improve ringdown and detector-response modeling, and apply

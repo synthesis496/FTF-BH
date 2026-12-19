@@ -50,22 +50,19 @@ jobs:
       - name: Generate Fibonacci time-warp test
         run: python analysis/fibonacci_time_warp.py
 
-      - name: Generate Multi-Event Stacking analysis
-        run: python analysis/multi_event_stack.py
+      - name: Generate unified catalog analysis
+        run: python3 analysis/catalog_scanner.py
 
       - name: Run injection validation
         run: python3 analysis/injection_test.py
-
-      - name: Run out-of-sample catalog analysis
-        run: python3 analysis/blind_gwtc3_test.py
 
       - name: Commit and push results
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/multi_event_comparison.png analysis/injection_test_results.png analysis/blind_gwtc3_comparison.png results/
+          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/catalog_comparison.png analysis/injection_test_results.png results/
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update analysis plots and multi-event results [skip ci]"
+            git commit -m "chore: update analysis plots and catalog results [skip ci]" -m "Co-authored-by: copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>"
             git push
           else
             echo "No changes to commit."
