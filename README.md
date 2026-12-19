@@ -260,8 +260,32 @@ The unified scanner analyzes the initial four events and GW190521,
 GW190519_153544, GW190706_222641 and GW190828_063405. It reports separate
 initial, O3 and combined stacks in
 [`results/catalog_summary.csv`](results/catalog_summary.csv) and
-[`analysis/catalog_comparison.png`](analysis/catalog_comparison.png) after
-the first successful run. Supply local GWOSC-format HDF5 files named
+[`analysis/catalog_comparison.png`](analysis/catalog_comparison.png).
+
+![Adaptive delay-scanned event spectra and three catalog stacks](analysis/catalog_comparison.png)
+
+The [validation workflow](https://github.com/synthesis496/FTF-BH/actions/runs/50463059441)
+produced the following results at $k_u=0.999001$:
+
+| Event or stack | z-score | Clean windows | Empirical p |
+| --- | ---: | ---: | ---: |
+| GW150914 | 1.915 | 500 | 0.0359 |
+| GW151226 | -1.024 | 500 | 0.8802 |
+| GW170104 | 0.286 | 500 | 0.3014 |
+| GW170814 | -1.149 | 499 | 0.9240 |
+| GW190521 | 0.815 | 171 | 0.2326 |
+| GW190519_153544 | -1.225 | 292 | 0.9693 |
+| GW190706_222641 | -1.177 | 245 | 0.9593 |
+| GW190828_063405 | 7.654 | 498 | 0.0020 |
+| Initial four | 0.007 | 499 | 0.4800 |
+| O3 four | 1.517 | 169 | 0.0176 |
+| Combined eight | 0.762 | 169 | 0.0353 |
+
+These are exploratory fixed-bin results, not detection significances. The
+approximate Fisher p-values are 0.3047, 0.0503 and 0.0707 for the three
+stacks respectively.
+
+Supply local GWOSC-format HDF5 files named
 `EVENT_H1.hdf5` and `EVENT_L1.hdf5` if desired; each must cover the 128-second
 interval starting 112 seconds before the integer part of the reference GPS.
 The O3 catalog GPS lookup still requires network access.
