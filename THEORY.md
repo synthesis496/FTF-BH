@@ -83,7 +83,8 @@ This strictly increasing ruler maps $t_k$ to $k$, giving exactly one unit
 between successive **distinct** arrivals. The physical sequence still begins
 $1,1,2,\ldots$: both $F_1$ and $F_2$ map to $u_{\rm exact}=1$, rather than
 being assigned different coordinates. The script constructs a finite ruler
-covering its analysis window and samples it at $\Delta u=0.02$.
+covering its analysis window and samples it at $\Delta u=0.005$, giving a
+100 cycles/$u$ uniform-grid Nyquist frequency.
 
 The conjugate Fibonacci frequency $k_u$ is measured in cycles per unit
 $u_{\rm exact}$. An ideal, sufficiently long and suitably weighted train of
@@ -163,14 +164,21 @@ interior map is not implemented by the simulations or GW150914 analyses.
    H1 15–115 ms post-merger gate and compares both templates with 50
    pre-merger off-source windows. `analysis/fibonacci_time_warp.py` analyzes
    15–150 ms in time-aligned H1 and L1 data using the exact ruler and 500
-   paired off-source windows for individual and joint fixed-bin power tests.
-   Both analyses whiten and bandpass before gating. Gating and tapering do
-   not guarantee isolation from merger signal or filtering leakage; the
-   merger is not subtracted. The warp analysis does not check data-quality
-   or hardware-injection flags. These exploratory statistics are not
-   calibrated detection significances.
+   paired off-source windows for individual power and joint phase-coherent
+   fixed-bin tests. Both analyses whiten and bandpass before gating. The
+   warp analysis additionally fits and subtracts a bounded damped sinusoid
+   over 3–25 ms after merger, checks GWOSC `DATA` and `NO_CBC_HW_INJ` flags
+   unless explicitly skipped, and vetoes paired background windows with
+   five-sigma RMS or peak-amplitude outliers. Its joint statistic is the
+   sign-corrected real H1–L1 cross spectrum, normalized by the paired
+   off-source standard deviation. These controls address the previously
+   identified ringdown, data-quality, background-glitch and phase-coherence
+   limitations, but imperfect subtraction, filtering leakage, local-file
+   data quality, finite backgrounds, and trials remain limitations. The
+   denser grid places Nyquist above the mapped 350 Hz passband edge for
+   GW150914. These exploratory statistics are not calibrated detection
+   significances.
 3. **Further validation:** Compare the finite waveform spectrum with the
    proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
-   public data, check data-quality and injection flags, and extend
-   multi-detector coincidence tests with coherent signal modeling,
-   appropriate backgrounds and trials corrections.
+   public data, improve ringdown and detector-response modeling, and apply
+   appropriate background and trials corrections.

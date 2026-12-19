@@ -64,10 +64,33 @@ class MultiEventStackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             multi.stack_events(events[:-1])
 
+    def test_stack_pairs_only_background_indices_clean_in_every_event(self):
+        events = []
+        indices = (
+            np.arange(500),
+            np.delete(np.arange(500), 4),
+            np.delete(np.arange(500), 7),
+            np.delete(np.arange(500), [4, 7]),
+        )
+        for j, (name, kept) in enumerate(zip(multi.EVENTS, indices)):
+            frequencies = np.array([0.0, 0.5, 1.0, 1.5])
+            null = np.tile(frequencies + j + 1, (len(kept), 1))
+            events.append({
+                "name": name, "frequencies": frequencies,
+                "coincidence": {
+                    "on": frequencies + 5, "background": null,
+                    "background_indices": kept, "p": (j + 1) / 501,
+                },
+            })
+        result = multi.stack_events(events)
+        self.assertEqual(result["background_count"], 498)
+        np.testing.assert_array_equal(result["background_indices"], np.delete(np.arange(500), [4, 7]))
+        self.assertEqual(result["background"].shape, (498, 4))
+
     def test_complete_pipeline_with_synthetic_data(self):
         rng = np.random.default_rng(42)
 
-        def fake_load(detector, path, start, end):
+        def fake_load(detector, path, start, end, skip_dq=False):
             self.assertEqual(end - start, 128)
             return TimeSeries(rng.normal(size=128 * 4096), t0=start, sample_rate=4096)
 

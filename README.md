@@ -112,6 +112,8 @@ Run the independent analysis after installing `requirements.txt`:
 python3 analysis/fibonacci_time_warp.py
 # Or use local GWOSC-format HDF5 or text.gz files with at least 128 seconds:
 python3 analysis/fibonacci_time_warp.py --h1-data /path/to/H1.hdf5 --l1-data /path/to/L1.hdf5
+# Skip online GWOSC flag queries for offline workflows:
+python3 analysis/fibonacci_time_warp.py --skip-dq
 # Run the analysis tests:
 python3 -m unittest discover -s analysis
 ```
@@ -120,19 +122,24 @@ For each detector the script fetches GWOSC data unless a local file is
 specified, then uses the common 128-second GPS interval 1126259350–1126259478.
 The 32-second files used for the earlier H1 comparison are too short. H1 is
 aligned to GPS 1126259462.4000 and L1 to GPS 1126259462.3931, 6.9 ms earlier.
-L1 is sign-inverted in the strain plot; its power is unchanged by sign.
+L1 is sign-inverted in the strain plot; the joint spectrum applies the
+corresponding sign correction.
 Each detector is whitened and bandpassed at 35–350 Hz, gated at 0.015–0.150 s
 relative to its own merger time, Tukey-tapered ($\alpha=0.1$), and upsampled
-4x before interpolation onto a uniform $\Delta u=0.02$ grid.
+8x before interpolation onto a uniform $\Delta u=0.005$ grid. A bounded
+damped sinusoid is fit over 3–25 ms after merger (with frequency 200–300 Hz
+and damping time 1–20 ms) and subtracted from all post-merger samples before
+warping.
 
 The same processing is applied to 500 paired, non-overlapping pre-merger
 windows using offsets $-104.0,-103.8,\ldots,-4.2$ s relative to each
 detector's merger time, with the same 0.015–0.150 s gate applied at each
 offset. Thus the last window ends about 4.05 s before merger. Windows are
 aligned across detectors using the same 6.9 ms delay, and their spectra define
-the mean and pointwise 95th- and 99th-percentile backgrounds. The analysis
-checks finite strain but **does not check data-quality or hardware-injection
-flags**; these windows should not be assumed independently verified clean.
+the mean and pointwise 95th- and 99th-percentile backgrounds after a paired
+five-sigma RMS/peak-amplitude veto. When fetching open data, both the
+detector's `DATA` and `NO_CBC_HW_INJ` flags must be active over the requested
+segment; `--skip-dq` bypasses these online checks for offline workflows.
 
 The coordinate is an exact piecewise-linear ruler, not a logarithm:
 distinct physical arrivals $F_n\tau_0=(1,2,3,5,8,13,\ldots)\tau_0$ map to
@@ -144,17 +151,18 @@ different positions to the same physical time. The plot marks arrivals in
 the gated interval as $F_{10}=55$, $F_{11}=89$, $F_{12}=144$, $F_{13}=233$,
 and $F_{14}=377$.
 
-The plotted result uses the 4,096 Hz, 4,096-second LOSC V2 text files
+The previously checked-in plot and numerical table below are from the
+earlier power-only analysis; the current workflow regenerates them with the
+ringdown subtraction and coherent statistic described here. The plotted
+legacy result uses the 4,096 Hz, 4,096-second LOSC V2 text files
 [`H1`](https://github.com/rangib/gwosc/blob/main/H-H1_LOSC_4_V2-1126257414-4096.txt.gz)
 and [`L1`](https://github.com/rangib/gwosc/blob/main/L-L1_LOSC_4_V2-1126257414-4096.txt.gz).
 Their compressed-file SHA-256 hashes are respectively
 `cc3804a20a3824f08143be9bbbf06f73428d9abe88332e7352296873152f0cc8` and
 `73b1797f63a4dda485b23a04c82c8acd614c78bfccfd8ba02cb7292b9871ae5c`.
 The 32-second overlapping samples agree with the corresponding LOSC V2 HDF5
-files to within $1.6\times10^{-29}$ strain. The gated warp has 239 samples
-spanning $u_{\rm exact}=8.719955$ to 13.479955 (physical time
-0.015–0.149279 s). The nearest Fourier bin to $k_u=1$ is 1.046025
-cycles/$u$ (bin spacing 0.209205).
+files to within $1.6\times10^{-29}$ strain. The legacy gated warp had 239 samples spanning
+$u_{\rm exact}=8.719955$ to 13.479955 (physical time 0.015–0.149279 s).
 
 | Statistic | On-source | Background mean | 95th percentile | 99th percentile | Empirical p |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -163,37 +171,35 @@ cycles/$u$ (bin spacing 0.209205).
 | H1+L1 coincidence | 5.09467 | 0.793786 | 1.89027 | 2.65514 | 2/501 = 0.003992 |
 
 Each detector's power is a mean-subtracted, Hann-windowed one-sided PSD.
-The dimensionless joint statistic at each frequency is
-$\sqrt{(P_{\rm H1}/\bar P_{\rm H1})(P_{\rm L1}/\bar P_{\rm L1})}$, where
-each $\bar P$ is that detector's mean over all 500 off-source windows at
-that frequency. The same normalizations and geometric mean are used for each
-paired background trial; this is a power coincidence, not a phase-coherent
-statistic. The upper spectrum panel divides the individual PSDs and their
-thresholds by those same background means; the table reports unnormalized
-individual PSDs and the dimensionless joint statistic. Each fixed-bin
-empirical p-value is $(1+\#\{\text{paired off-source values}\geq
-\text{on-source value}\})/501$, whose minimum is 1/501.
+The current joint statistic is the sign-corrected cross spectrum
+$-\operatorname{Re}[F_{\rm H1}(k_u)F_{\rm L1}^*(k_u)]$, centered on and
+divided by its paired off-source standard deviation. H1/L1 power is still
+normalized by the corresponding off-source mean. The fixed-bin empirical
+p-value is $(1+k)/(N_{\rm clean}+1)$, where $k$ is the number of retained
+paired windows at least as large as on-source and $N_{\rm clean}$ is the
+number left after the background glitch veto.
 
-**Methodological controls and limits:** The 15 ms start gate and Tukey taper
-reduce direct merger contamination and edge transients, but cannot undo
-leakage introduced by whitening/bandpass filtering or remove merger ringdown;
-the merger is not subtracted. The piecewise ruler places every *distinct*
+**Methodological controls and limits:** The 15 ms start gate, fitted
+ringdown subtraction, and Tukey taper reduce direct merger contamination and
+edge transients; imperfect fitting and leakage introduced by
+whitening/bandpass filtering can still leave residuals. The piecewise ruler places every *distinct*
 Fibonacci arrival exactly one coordinate unit after the previous one from
 the first knot, avoiding the asymptotic error of the logarithmic
 approximation. The coincident $F_1=F_2$ physical contributions remain intact.
-Fourfold resampling improves interpolation of the band-limited sampled
-series before nonlinear warping; it does not add measured information. At
-$\Delta u=0.02$, the uniform-grid Nyquist is 25 cycles/$u$; the 350 Hz
-passband maps to at most approximately 24.904 cycles/$u$ over this gate
-under the piecewise-linear map. This leaves little margin for the real
-filter's finite transition band and spectral leakage at slope changes, so
-aliasing is reduced but cannot be ruled out. The Tukey taper controls
-window-edge leakage. Residual aliasing, finite window resolution, and the
-500-window background remain limitations; its interpretation depends on the
-background being representative and on the chosen data-quality cuts. The
-fixed-bin test does not correct for searching other frequencies, windows,
-parameters, or tests. This is an exploratory diagnostic, not evidence for
-echoes or a calibrated detection significance.
+Eightfold resampling improves interpolation before nonlinear warping but
+does not add measured information. At $\Delta u=0.005$, the uniform-grid
+Nyquist is 100 cycles/$u$, above the approximately 26.82 cycles/$u mapped
+350 Hz edge for the GW150914 Kerr-scale stack (the single-event
+$\tau_0=GM/c^3$ mapping is approximately 24.90 cycles/$u$), addressing the
+previous passband aliasing concern.
+Data-quality/hardware-injection flags and a paired five-sigma RMS/peak veto
+are now applied, although the finite clean-window background may still be
+non-representative. The H1–L1 statistic is phase-coherent and uses the
+opposite sign expected for this event's detector orientation. Finite window
+resolution, residual filtering/ringdown leakage, imperfect data-quality
+coverage for supplied local files, and uncorrected searches over frequencies,
+windows, parameters, or tests remain limitations. This is an exploratory
+diagnostic, not evidence for echoes or a calibrated detection significance.
 
 ## Multi-Event Stacking Test
 
@@ -206,10 +212,14 @@ $\tau_{\rm Kerr}=\frac{GM}{c^3}\left(1+\sqrt{1-\chi^2}\right)$
 (see [THEORY.md](./THEORY.md)); $\chi=0$ recovers a Schwarzschild scale of
 $2GM/c^3$, i.e. twice the earlier $\tau_0=GM/c^3$ convention.
 
-The latest Kerr run was generated by GitHub Actions and is also recorded in
+The checked-in Kerr run below predates the processing updates and is retained
+as a historical baseline; the workflow regenerates it with the coherent
+statistic and revised grid. The latest historical Kerr run was generated by
+GitHub Actions and is also recorded in
 [`results/multi_event_summary.csv`](results/multi_event_summary.csv). The
 table reports the fixed-bin statistic and its 500-window background;
-empirical p-values use $(1+\text{exceedances})/501$.
+empirical p-values use $(1+\text{exceedances})/501$. New runs report the
+post-veto background count and use it in the empirical p-value denominator.
 
 | Event | Remnant mass ($M_\odot$) | Spin $\chi$ | $\tau_{\rm Kerr}$ (s) | $k_u$ bin | On-source | Background mean | 95th pct. | 99th pct. | Exceedances | Empirical p |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -248,6 +258,8 @@ before the integer part of that event's H1 merger GPS time.
 python3 -m pip install -r requirements.txt
 python3 analysis/multi_event_stack.py
 # Or: python3 analysis/multi_event_stack.py --data-dir /path/to/strain
+# Skip online GWOSC flag queries for offline workflows:
+python3 analysis/multi_event_stack.py --skip-dq
 python3 -m unittest discover -s analysis
 ```
 
@@ -259,30 +271,30 @@ p-value, plus the stacked and Fisher results. GWOSC's default release may
 change; retain the exact input files and software versions for reproduction.
 
 Each event uses the preceding single-event procedure, including 500 paired
-pre-merger windows, the same whitening and bandpass, 15–150 ms gate, Tukey
-taper, fourfold upsampling and $\Delta u=0.02$. Its on-source H1+L1 statistic
-is the geometric mean of the two detector powers normalized by their
-respective background means. Each individual p-value uses the nearest
-native FFT bin to $k_u=1$ and $(1+\text{exceedances})/501$.
+pre-merger windows, data-quality flags for fetched data, ringdown subtraction,
+the same whitening and bandpass, 15–150 ms gate, Tukey taper, eightfold
+upsampling and $\Delta u=0.005$. Its on-source H1+L1 statistic is the
+sign-corrected coherent cross-spectrum normalized by its paired background
+standard deviation. Each individual p-value uses the nearest native FFT bin
+to $k_u=1$ and $(1+\text{exceedances})/(N_{\rm clean}+1)$.
 The differing masses produce slightly different native frequency grids:
 for the stack, on-source spectra and every paired trial are linearly
 interpolated onto the GW150914 FFT grid within their shared frequency range.
-The stack averages the four event statistics, pairing background windows by
-their fixed offset index across events; its p-value uses the same exceedance
-formula at the GW150914 grid bin nearest $k_u=1$. The Fisher statistic
+The stack averages the four event statistics, pairing clean background
+windows by their shared offset indices across events; its p-value uses the
+same exceedance formula at the GW150914 grid bin nearest $k_u=1$. The Fisher statistic
 $-2\sum\log p_i$ combines the four individual native-bin p-values, with
 an eight-degree-of-freedom chi-square tail reported separately.
 
 The Fisher tail is approximate: it assumes independent continuous uniform
 null p-values, whereas these empirical p-values are discrete and their
 independence is not established. The stack likewise assumes the chosen
-background windows represent on-source noise; data-quality and
-hardware-injection flags are not checked. GW150914 motivated the test, so
+background windows represent on-source noise despite the data-quality checks
+and glitch veto. GW150914 motivated the test, so
 including it in the combined statistics is not an independent replication,
 and these results do not account for prior choices or other searches.
-Filtering can leak merger/ringdown power into the gate. At the fixed grid's
-25 cycles/$u$ Nyquist frequency, the estimated mapped 350 Hz band edge is
-about 26.82 cycles/$u$ for GW150914 and about 21.38 cycles/$u$ for GW170104.
-The GW150914 mapped passband exceeds the grid Nyquist, so aliasing is a
-particular concern; upsampling does not remove it. The analysis is
+Residuals from imperfect ringdown fitting and filtering can still leak power
+into the gate. The revised 100 cycles/$u$ Nyquist is above the estimated
+mapped 350 Hz band edges (about 26.82 cycles/$u$ for the GW150914 Kerr-scale
+analysis and 21.38 for GW170104), addressing the previous grid-aliasing limitation. The analysis is
 exploratory, not a calibrated detection claim.

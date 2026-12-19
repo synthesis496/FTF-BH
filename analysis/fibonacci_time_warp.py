@@ -13,8 +13,10 @@ matplotlib.use("Agg")
 import h5py
 import matplotlib.pyplot as plt
 import numpy as np
+from gwpy.segments import DataQualityFlag
 from gwpy.timeseries import TimeSeries
 from scipy.constants import G, c
+from scipy.optimize import curve_fit
 from scipy.signal import resample
 from scipy.signal.windows import tukey
 
@@ -26,10 +28,14 @@ SOLAR_MASS_KG = 1.988409870698051e30
 TAU_0 = G * (62 * SOLAR_MASS_KG) / c**3
 TIME_START = 0.015
 TIME_END = 0.150
-DU = 0.02
-UPSAMPLE_FACTOR = 4
+DU = 0.005
+UPSAMPLE_FACTOR = 8
 TUKEY_ALPHA = 0.1
 PASSBAND_HIGH = 350.0
+RINGDOWN_FIT_START = 0.003
+RINGDOWN_FIT_END = 0.025
+RINGDOWN_TAU_BOUNDS = (0.001, 0.020)
+RINGDOWN_FREQUENCY_BOUNDS = (200.0, 300.0)
 BACKGROUND_START = -104.0
 BACKGROUND_END = -2.0
 BACKGROUND_STEP = 0.2
@@ -95,16 +101,38 @@ def inverse_exact_fibonacci_coordinate(coordinates, tau_0=TAU_0):
     return np.interp(coordinates, knot_coordinates, arrivals * tau_0)
 
 
-def load_strain(detector, path=None, data_start=DATA_START, data_end=DATA_END):
+def load_strain(
+    detector, path=None, data_start=DATA_START, data_end=DATA_END, skip_dq=False
+):
     """Load a sufficiently long GWOSC HDF5/text file or fetch 128 seconds."""
     if detector not in MERGER_GPS:
         raise ValueError("detector must be H1 or L1")
     if path is None:
         print("Fetching {} open data from GWOSC.".format(detector))
         strain = TimeSeries.fetch_open_data(detector, data_start, data_end)
+        if not skip_dq:
+            for flag_name in ("{}:DATA".format(detector),
+                              "{}:NO_CBC_HW_INJ".format(detector)):
+                flag = DataQualityFlag.query(flag_name, data_start, data_end)
+                cursor = data_start
+                for segment in flag.active.coalesce():
+                    start = max(data_start, float(segment[0]))
+                    end = min(data_end, float(segment[1]))
+                    if start > cursor:
+                        break
+                    cursor = max(cursor, end)
+                    if cursor >= data_end:
+                        break
+                if cursor < data_end:
+                    raise RuntimeError(
+                        "{} is not continuously active over GPS [{}, {}]".format(
+                            flag_name, data_start, data_end
+                        )
+                    )
     else:
         path = Path(path)
         print("Loading {} strain from {}".format(detector, path))
+        print("Local data supplied; GWOSC data-quality flags are not queried.")
         if path.name.endswith(".txt.gz"):
             with gzip.open(path, "rt", encoding="ascii") as stream:
                 header = [next(stream).strip() for _ in range(3)]
@@ -138,8 +166,62 @@ def load_strain(detector, path=None, data_start=DATA_START, data_end=DATA_END):
     return strain.crop(data_start, data_end)
 
 
+def subtract_ringdown(strain, merger_gps):
+    """Fit and subtract a bounded damped sinusoid from post-merger samples."""
+    dt = float(strain.dt.value)
+    values = np.asarray(strain.value, dtype=float)
+    if (not np.isfinite(dt) or dt <= 0 or values.ndim != 1
+            or values.size < 2 or not np.all(np.isfinite(values))):
+        raise ValueError("strain must be a finite sampled one-dimensional time series")
+    relative_times = float(strain.t0.value) - merger_gps + np.arange(values.size) * dt
+    fit_mask = (relative_times >= RINGDOWN_FIT_START) & (relative_times <= RINGDOWN_FIT_END)
+    if np.count_nonzero(fit_mask) < 8:
+        raise ValueError("strain does not contain enough samples in the ringdown fit window")
+    fit_times = relative_times[fit_mask]
+    fit_values = values[fit_mask]
+
+    def damped_sinusoid(times, cosine_amplitude, sine_amplitude, tau, frequency):
+        envelope = np.exp(-times / tau)
+        phase = 2 * np.pi * frequency * times
+        return envelope * (cosine_amplitude * np.cos(phase) + sine_amplitude * np.sin(phase))
+
+    initial_tau = 0.004
+    initial_frequency = 250.0
+    phase = 2 * np.pi * initial_frequency * fit_times
+    envelope = np.exp(-fit_times / initial_tau)
+    initial_amplitudes = np.linalg.lstsq(
+        np.column_stack((envelope * np.cos(phase), envelope * np.sin(phase))),
+        fit_values,
+        rcond=None,
+    )[0]
+    parameters, _ = curve_fit(
+        damped_sinusoid,
+        fit_times,
+        fit_values,
+        p0=(*initial_amplitudes, initial_tau, initial_frequency),
+        bounds=(
+            (-np.inf, -np.inf, RINGDOWN_TAU_BOUNDS[0],
+             RINGDOWN_FREQUENCY_BOUNDS[0]),
+            (np.inf, np.inf, RINGDOWN_TAU_BOUNDS[1],
+             RINGDOWN_FREQUENCY_BOUNDS[1]),
+        ),
+        maxfev=10000,
+    )
+    post_merger = relative_times >= 0
+    residual_values = values.copy()
+    residual_values[post_merger] -= damped_sinusoid(relative_times[post_merger], *parameters)
+    return TimeSeries(
+        residual_values,
+        t0=strain.t0,
+        dt=strain.dt,
+        unit=strain.unit,
+        channel=strain.channel,
+        name=strain.name,
+    )
+
+
 def warp_windows(filtered, merger_gps, tau_0=TAU_0):
-    """Taper, 4x upsample, then warp equal on- and off-source segments."""
+    """Taper, 8x upsample, then warp equal on- and off-source segments."""
     dt = float(filtered.dt.value)
     values = np.asarray(filtered.value, dtype=float)
     if not np.isfinite(dt) or dt <= 0 or values.ndim != 1 or values.size < 2:
@@ -152,7 +234,7 @@ def warp_windows(filtered, merger_gps, tau_0=TAU_0):
     coordinate_times = inverse_exact_fibonacci_coordinate(u, tau_0)
     source_start = np.searchsorted(relative_times, TIME_START)
     source_end = np.searchsorted(relative_times, TIME_END)
-    source_count = source_end - source_start
+    source_count = source_end - source_start + 1
     if source_count < 4:
         raise ValueError("gated strain must contain at least four samples")
     starts = BACKGROUND_START + np.arange(BACKGROUND_COUNT) * BACKGROUND_STEP
@@ -197,31 +279,87 @@ def power_spectrum(series):
     return np.fft.rfftfreq(series.shape[-1], d=DU), power
 
 
+def _background_veto_mask(background):
+    """Reject windows with robust five-sigma RMS or peak-amplitude outliers."""
+    keep = np.ones(background.shape[0], dtype=bool)
+    for metric in (np.sqrt(np.mean(background**2, axis=1)),
+                   np.max(np.abs(background), axis=1)):
+        center = np.median(metric)
+        sigma = 1.4826 * np.median(np.abs(metric - center))
+        if sigma == 0:
+            sigma = np.std(metric, ddof=1)
+        if sigma > 0:
+            keep &= metric <= center + 5 * sigma
+        else:
+            keep &= metric <= center
+    return keep
+
+
+def _negative_cross_spectrum(first, second):
+    """Return -Re[FFT(first) FFT(second)*] as a one-sided cross spectrum."""
+    first = np.asarray(first, dtype=float)
+    second = np.asarray(second, dtype=float)
+    if (first.shape != second.shape or first.ndim < 1 or first.shape[-1] < 4
+            or not np.all(np.isfinite(first)) or not np.all(np.isfinite(second))):
+        raise ValueError("cross-spectrum inputs must be equal-length finite series")
+    window = np.hanning(first.shape[-1])
+    first_fft = np.fft.rfft(
+        (first - np.mean(first, axis=-1, keepdims=True)) * window, axis=-1
+    )
+    second_fft = np.fft.rfft(
+        (second - np.mean(second, axis=-1, keepdims=True)) * window, axis=-1
+    )
+    cross = -np.real(first_fft * np.conj(second_fft))
+    cross /= (1 / DU) * np.sum(window**2)
+    cross[..., 1:-1 if first.shape[-1] % 2 == 0 else None] *= 2
+    return np.fft.rfftfreq(first.shape[-1], d=DU), cross
+
+
 def spectrum_comparison(on_source, background):
-    """Compare both detectors and paired normalized geometric-mean powers."""
+    """Compare detector powers and a background-normalized coherent CSD."""
     powers, backgrounds, means = {}, {}, {}
+    samples, windows = {}, {}
     frequencies = None
     for detector in ("H1", "L1"):
-        samples = np.asarray(on_source[detector])
-        windows = np.asarray(background[detector])
-        if windows.ndim != 2 or windows.shape != (BACKGROUND_COUNT, len(samples)):
+        samples[detector] = np.asarray(on_source[detector])
+        windows[detector] = np.asarray(background[detector])
+        if (windows[detector].ndim != 2
+                or windows[detector].shape != (BACKGROUND_COUNT, len(samples[detector]))):
             raise ValueError("each detector must have 500 equal-length background windows")
-        bins, powers[detector] = power_spectrum(samples)
-        _, backgrounds[detector] = power_spectrum(windows)
+        if (not np.all(np.isfinite(samples[detector]))
+                or not np.all(np.isfinite(windows[detector]))):
+            raise ValueError("on-source and background strain must be finite")
+    keep = _background_veto_mask(windows["H1"]) & _background_veto_mask(windows["L1"])
+    background_count = int(np.count_nonzero(keep))
+    if background_count < 2:
+        raise ValueError("fewer than two clean paired background windows remain after veto")
+    for detector in ("H1", "L1"):
+        bins, powers[detector] = power_spectrum(samples[detector])
+        _, backgrounds[detector] = power_spectrum(windows[detector][keep])
         if frequencies is not None and not np.array_equal(frequencies, bins):
             raise ValueError("detectors must use the same warped grid")
         frequencies = bins
         means[detector] = np.mean(backgrounds[detector], axis=0)
         if np.any(~np.isfinite(means[detector])) or np.any(means[detector] <= 0):
             raise ValueError("background mean power must be finite and positive in every bin")
-
-    normalized = {detector: powers[detector] / means[detector] for detector in powers}
+    _, cross_on = _negative_cross_spectrum(on_source["H1"], on_source["L1"])
+    _, cross_background = _negative_cross_spectrum(
+        background["H1"][keep], background["L1"][keep]
+    )
+    cross_mean = np.mean(cross_background, axis=0)
+    cross_std = np.std(cross_background, axis=0, ddof=1)
+    if np.any(~np.isfinite(cross_std)) or np.any(cross_std <= 0):
+        raise ValueError("coherent background standard deviation must be finite and positive")
+    powers["H1+L1"] = (cross_on - cross_mean) / cross_std
+    backgrounds["H1+L1"] = (cross_background - cross_mean) / cross_std
+    normalized = {detector: powers[detector] / means[detector]
+                  for detector in ("H1", "L1")}
     normalized_background = {
-        detector: backgrounds[detector] / means[detector] for detector in backgrounds
+        detector: backgrounds[detector] / means[detector] for detector in ("H1", "L1")
     }
-    powers["H1+L1"] = np.sqrt(normalized["H1"] * normalized["L1"])
-    backgrounds["H1+L1"] = np.sqrt(
-        normalized_background["H1"] * normalized_background["L1"]
+    powers["H1"], powers["L1"] = normalized["H1"], normalized["L1"]
+    backgrounds["H1"], backgrounds["L1"] = (
+        normalized_background["H1"], normalized_background["L1"]
     )
     index = np.argmin(np.abs(frequencies - 1.0))
     results = {}
@@ -235,7 +373,9 @@ def spectrum_comparison(on_source, background):
             "p95": np.percentile(null, 95, axis=0),
             "p99": np.percentile(null, 99, axis=0),
             "exceedances": exceedances,
-            "p": (1 + exceedances) / (BACKGROUND_COUNT + 1),
+            "p": (1 + exceedances) / (background_count + 1),
+            "background_count": background_count,
+            "background_indices": np.flatnonzero(keep),
         }
     return frequencies, index, results
 
@@ -256,12 +396,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--h1-data", type=Path, help="local 128s+ GWOSC H1 HDF5 or text.gz")
     parser.add_argument("--l1-data", type=Path, help="local 128s+ GWOSC L1 HDF5 or text.gz")
+    parser.add_argument(
+        "--skip-dq", action="store_true",
+        help="skip GWOSC data-quality and hardware-injection flag checks",
+    )
     args = parser.parse_args()
     on_source, background = {}, {}
     reference_grid = None
     for detector, path in (("H1", args.h1_data), ("L1", args.l1_data)):
-        strain = load_strain(detector, path)
+        strain = load_strain(detector, path, skip_dq=args.skip_dq)
         filtered = strain.whiten(fftlength=4, overlap=2).bandpass(35, PASSBAND_HIGH)
+        filtered = subtract_ringdown(filtered, MERGER_GPS[detector])
         u, coordinate_times, on_source[detector], background[detector] = warp_windows(
             filtered, MERGER_GPS[detector]
         )
@@ -291,19 +436,24 @@ def main():
         ax_power.plot(frequencies, result["p99"] / result["mean"], linestyle=":",
                       color=line.get_color(), alpha=0.8, label=detector + " 99%")
     ax_power.set_ylabel("Power / off-source mean")
-    ax_power.set_title("Detector spectra (500 off-source windows)")
+    ax_power.set_title(
+        "Detector spectra ({} clean off-source windows)".format(
+            results["H1+L1"]["background_count"]
+        )
+    )
     result = results["H1+L1"]
     ax_joint.plot(frequencies, result["on"], label="Coincident statistic")
     ax_joint.plot(frequencies, result["mean"], label="Off-source mean")
     ax_joint.plot(frequencies, result["p95"], linestyle="--", label="95th percentile")
     ax_joint.plot(frequencies, result["p99"], linestyle=":", label="99th percentile")
-    ax_joint.set_ylabel("Geometric-mean normalized power")
-    ax_joint.set_title("Paired H1–L1 background")
+    ax_joint.set_ylabel("Coherent CSD (off-source z-score)")
+    ax_joint.set_title("Phase-coherent H1–L1 background")
+    ax_joint.axhline(0, color="gray", linewidth=0.8, alpha=0.7)
     for axis in (ax_power, ax_joint):
         axis.axvline(1.0, color="black", linestyle="-.", label=r"$k_u=1$")
-        axis.set_yscale("log")
         axis.set_xlim(0, 5)
         axis.set_xlabel(r"Fibonacci frequency $k_u$ (cycles per unit $u$)")
+    ax_power.set_yscale("log")
     ax_power.legend(ncol=3, fontsize=8)
     ax_joint.legend(ncol=2, fontsize=8)
     fig.tight_layout()
@@ -316,12 +466,18 @@ def main():
         frequencies[index], frequencies[1] - frequencies[0]))
     for detector, result in results.items():
         print("{}: on-source = {:.6g}; background mean = {:.6g}; 95th = {:.6g}; "
-              "99th = {:.6g}; empirical p = {:.6f} ({} of 500 exceedances)".format(
+              "99th = {:.6g}; empirical p = {:.6f} ({} of {} exceedances)".format(
                   detector, result["on"][index], result["mean"][index], result["p95"][index],
-                  result["p99"][index], result["p"], result["exceedances"]))
-    print("H1 and L1 statistics are one-sided PSD; H1+L1 is dimensionless.")
-    print("Empirical p = (1 + off-source values >= on-source) / 501 at the fixed bin.")
-    print("Off-source data-quality and hardware-injection flags are not checked.")
+                  result["p99"][index], result["p"], result["exceedances"],
+                  result["background_count"]))
+    print("H1 and L1 statistics are normalized one-sided PSD; H1+L1 is the "
+          "sign-corrected coherent CSD in off-source standard deviations.")
+    print("Empirical p = (1 + off-source values >= on-source) / (clean windows + 1) "
+          "at the fixed bin.")
+    print("Background glitch veto retained {} of {} paired windows.".format(
+        results["H1+L1"]["background_count"], BACKGROUND_COUNT))
+    print("GWOSC DATA and NO_CBC_HW_INJ flags are checked for fetched data unless "
+          "--skip-dq is used; local files are not queried.")
     print("Tukey alpha = {:.2f}; upsample factor = {}.".format(TUKEY_ALPHA, UPSAMPLE_FACTOR))
     print("Approximate mapped 350 Hz band edge = {:.3f} cycles/u; "
           "uniform-grid Nyquist = {:.3f} cycles/u.".format(

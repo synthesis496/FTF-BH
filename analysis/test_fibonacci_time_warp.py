@@ -19,7 +19,9 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         strain = TimeSeries(values, t0=warp.DATA_START, sample_rate=sample_rate)
         u, times, on_source, background = warp.warp_windows(strain, warp.MERGER_GPS["H1"])
 
-        self.assertTrue(np.allclose(np.diff(u), 0.02))
+        self.assertTrue(np.allclose(np.diff(u), 0.005))
+        self.assertEqual(0.5 / warp.DU, 100)
+        self.assertGreater(0.5 / warp.DU, warp.maximum_warped_band_frequency())
         np.testing.assert_allclose(times, warp.inverse_exact_fibonacci_coordinate(u))
         self.assertAlmostEqual(times[0], 0.015)
         self.assertLessEqual(times[-1], 0.150)
@@ -33,7 +35,7 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         self.assertGreaterEqual(np.min(np.diff(starts)), warp.TIME_END - warp.TIME_START)
         self.assertLessEqual(starts[-1] + warp.TIME_END, -2)
 
-    def test_tapered_segments_are_upsampled_fourfold(self):
+    def test_tapered_segments_are_upsampled_eightfold(self):
         sample_rate = 4096
         strain = TimeSeries(np.random.default_rng(42).normal(size=128 * sample_rate),
                             t0=warp.DATA_START, sample_rate=sample_rate)
@@ -69,6 +71,21 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         # Detector gates fall at different sub-sample phases, including within the taper.
         np.testing.assert_allclose(output["H1"], output["L1"], rtol=0, atol=0.02)
 
+    def test_subtract_ringdown_recovers_post_merger_damped_sinusoid(self):
+        sample_rate = 4096
+        merger = warp.MERGER_GPS["H1"]
+        relative = np.arange(-0.02, 0.04, 1 / sample_rate)
+        ringdown = np.where(
+            relative >= 0,
+            2.5 * np.exp(-relative / 0.004)
+            * np.cos(2 * np.pi * 250 * relative + 0.3),
+            0,
+        )
+        strain = TimeSeries(ringdown, t0=merger - 0.02, sample_rate=sample_rate)
+        residual = warp.subtract_ringdown(strain, merger)
+        np.testing.assert_array_equal(residual.value[relative < 0], strain.value[relative < 0])
+        self.assertLess(np.max(np.abs(residual.value[relative >= 0])), 1e-8)
+
     def test_fibonacci_markers_use_actual_sequence(self):
         self.assertEqual(warp.fibonacci_sequence_until(13), [1, 1, 2, 3, 5, 8, 13])
         arrivals, coordinates = warp.distinct_fibonacci_knots(13)
@@ -98,15 +115,14 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         for result in results.values():
             self.assertAlmostEqual(result["p"], 1 / 501)
             self.assertGreaterEqual(result["p99"][index], result["p95"][index])
-        expected = np.sqrt(
-            results["H1"]["on"][index] / results["H1"]["mean"][index]
-            * results["L1"]["on"][index] / results["L1"]["mean"][index]
-        )
-        self.assertAlmostEqual(results["H1+L1"]["on"][index], expected)
+        self.assertGreater(results["H1+L1"]["on"][index], 0)
+        self.assertAlmostEqual(results["H1+L1"]["mean"][index], 0, places=12)
         background["H1"][0] = tone
         background["L1"][0] = -tone
         _, _, results = warp.spectrum_comparison(signal, background)
-        self.assertAlmostEqual(results["H1+L1"]["p"], 2 / 501)
+        self.assertEqual(results["H1+L1"]["background_count"], 499)
+        self.assertNotIn(0, results["H1+L1"]["background_indices"])
+        self.assertAlmostEqual(results["H1+L1"]["p"], 1 / 500)
         with self.assertRaises(ValueError):
             warp.spectrum_comparison(signal, {"H1": background["H1"][:499], "L1": background["L1"]})
 
@@ -121,13 +137,40 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         _, _, reversed_pairs = warp.spectrum_comparison(signal, {"H1": windows, "L1": windows[::-1]})
         self.assertAlmostEqual(paired["H1"]["p95"][index], reversed_pairs["H1"]["p95"][index])
         self.assertAlmostEqual(paired["L1"]["p95"][index], reversed_pairs["L1"]["p95"][index])
-        self.assertGreater(paired["H1+L1"]["p95"][index], reversed_pairs["H1+L1"]["p95"][index])
+        self.assertNotEqual(paired["H1+L1"]["p95"][index],
+                            reversed_pairs["H1+L1"]["p95"][index])
 
     def test_load_fetches_and_rejects_insufficient_coverage(self):
         series = TimeSeries(np.zeros(128 * 64), t0=warp.DATA_START, sample_rate=64)
-        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series) as fetch:
+        active = unittest.mock.MagicMock()
+        active.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END)]
+        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series) as fetch, \
+                patch.object(warp.DataQualityFlag, "query", return_value=active) as query:
             self.assertEqual(len(warp.load_strain("L1")), len(series))
             fetch.assert_called_once_with("L1", warp.DATA_START, warp.DATA_END)
+            self.assertEqual(query.call_count, 2)
+            self.assertEqual(
+                [call.args[0] for call in query.call_args_list],
+                ["L1:DATA", "L1:NO_CBC_HW_INJ"],
+            )
+        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
+                patch.object(warp.DataQualityFlag, "query") as query:
+            warp.load_strain("L1", skip_dq=True)
+            query.assert_not_called()
+        inactive = unittest.mock.MagicMock()
+        inactive.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
+        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
+                patch.object(warp.DataQualityFlag, "query", return_value=inactive), \
+                self.assertRaisesRegex(RuntimeError, "L1:DATA"):
+            warp.load_strain("L1")
+        clean = unittest.mock.MagicMock()
+        clean.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END)]
+        injected = unittest.mock.MagicMock()
+        injected.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
+        with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
+                patch.object(warp.DataQualityFlag, "query", side_effect=[clean, injected]), \
+                self.assertRaisesRegex(RuntimeError, "L1:NO_CBC_HW_INJ"):
+            warp.load_strain("L1")
         short = TimeSeries(np.zeros(32 * 64), t0=1126259446, sample_rate=64)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "short.hdf5"
@@ -169,6 +212,7 @@ class FibonacciTimeWarpTests(unittest.TestCase):
                         (u, times, tone, background["H1"]),
                         (u, times, -tone, background["L1"]),
                     ]), \
+                    patch.object(warp, "subtract_ringdown", side_effect=lambda strain, gps: strain), \
                     patch.object(warp, "OUTPUT_PATH", output), contextlib.redirect_stdout(stdout):
                 warp.main()
             self.assertTrue(output.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
