@@ -20,6 +20,25 @@ python3 simulation.py --mode waveform
 python3 -m unittest discover
 ```
 
+## Repository structure
+
+```text
+THEORY.md                 Mathematical framework and exploratory hypotheses
+data/                     Local observational data conventions (no datasets)
+simulation.py             Track A standard-library toy simulation
+analysis/                 Track A gravitational-wave analyses and plots
+track_b_detectors/        Track B detector simulations, tests, and plot
+track_c_galaxies/         Track C galaxy simulations, tests, and plot
+results/                  Checked-in numerical summaries for all tracks
+.github/workflows/        GitHub Actions validation and output generation
+```
+
+See [data/README.md](data/README.md) for the proposed local dataset layout
+and data-hygiene rules. The plots remain alongside their existing scripts;
+no imports or CI paths have been moved. `results/` contains Track A toy,
+catalog, and injection summaries, historical analysis summaries, and the
+synthetic Track B and C CSVs described below.
+
 ## Cross-scale tracks
 
 The tracks are isolated: `analysis/` contains the existing Track A

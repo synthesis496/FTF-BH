@@ -1,0 +1,25 @@
+# Python caches and local virtual environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Local test and coverage artifacts
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+tmp/
+*.tmp
+
+# Operating-system artifacts
+.DS_Store
+Thumbs.db
+
+# Raw observational data; keep data/README.md tracked
+*.hdf5
+*.h5
+*.fits
+*.tar.gz
