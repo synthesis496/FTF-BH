@@ -113,7 +113,7 @@ def load_strain(
         if not skip_dq:
             for flag_name in ("{}:DATA".format(detector),
                               "{}:NO_CBC_HW_INJ".format(detector)):
-                flag = DataQualityFlag.query(flag_name, data_start, data_end)
+                flag = DataQualityFlag.fetch_open_data(flag_name, data_start, data_end)
                 cursor = data_start
                 for segment in flag.active.coalesce():
                     start = max(data_start, float(segment[0]))

@@ -145,7 +145,7 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         active = unittest.mock.MagicMock()
         active.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END)]
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series) as fetch, \
-                patch.object(warp.DataQualityFlag, "query", return_value=active) as query:
+                patch.object(warp.DataQualityFlag, "fetch_open_data", return_value=active) as query:
             self.assertEqual(len(warp.load_strain("L1")), len(series))
             fetch.assert_called_once_with("L1", warp.DATA_START, warp.DATA_END)
             self.assertEqual(query.call_count, 2)
@@ -154,13 +154,13 @@ class FibonacciTimeWarpTests(unittest.TestCase):
                 ["L1:DATA", "L1:NO_CBC_HW_INJ"],
             )
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
-                patch.object(warp.DataQualityFlag, "query") as query:
+                patch.object(warp.DataQualityFlag, "fetch_open_data") as query:
             warp.load_strain("L1", skip_dq=True)
             query.assert_not_called()
         inactive = unittest.mock.MagicMock()
         inactive.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
-                patch.object(warp.DataQualityFlag, "query", return_value=inactive), \
+                patch.object(warp.DataQualityFlag, "fetch_open_data", return_value=inactive), \
                 self.assertRaisesRegex(RuntimeError, "L1:DATA"):
             warp.load_strain("L1")
         clean = unittest.mock.MagicMock()
@@ -168,7 +168,8 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         injected = unittest.mock.MagicMock()
         injected.active.coalesce.return_value = [(warp.DATA_START, warp.DATA_END - 1)]
         with patch.object(warp.TimeSeries, "fetch_open_data", return_value=series), \
-                patch.object(warp.DataQualityFlag, "query", side_effect=[clean, injected]), \
+                patch.object(warp.DataQualityFlag, "fetch_open_data",
+                             side_effect=[clean, injected]), \
                 self.assertRaisesRegex(RuntimeError, "L1:NO_CBC_HW_INJ"):
             warp.load_strain("L1")
         short = TimeSeries(np.zeros(32 * 64), t0=1126259446, sample_rate=64)
