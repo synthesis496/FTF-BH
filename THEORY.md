@@ -8,17 +8,17 @@ This document outlines the core mathematical framework selected and refined for 
 
 ## 1. Fundamental Constants & Units
 
-Unless stated otherwise, equations use natural units ($\\hbar = c = G = 1$) or are scaled to a characteristic black-hole timescale $\\tau_0$:
+Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or are scaled to a characteristic black-hole timescale $\tau_0$:
 
-* **Golden Ratio ($\\varphi$):**
-  $$\\varphi = \\frac{1 + \\sqrt{5}}{2} \\approx 1.6180339887$$
+* **Golden Ratio ($\varphi$):**
+  $$\varphi = \frac{1 + \sqrt{5}}{2} \approx 1.6180339887$$
 * **Fibonacci Sequence ($F_n$):**
-  $$F_n = \\frac{\\varphi^n - (1 - \\varphi)^n}{\\sqrt{5}}, \\quad n = 1, 2, 3, \\dots$$
-  Thus $F_n = 1, 1, 2, 3, 5, 8, 13, \\dots$.
-* **Characteristic Timescale ($\\tau_0$):** The fundamental time interval proportional to the black hole mass $M_{\\text{BH}}$ (e.g., $\\tau_0 \\propto \\frac{G M_{\\text{BH}}}{c^3}$ in SI units).
-* **Kerr Characteristic Timescale ($\\tau_{\\text{Kerr}}$):** For a remnant of mass $M$ and dimensionless spin $\\chi=cJ/(GM^2)$,
-  $$\\tau_{\\text{Kerr}}(M, \\chi) = \\frac{GM}{c^3} \\left( 1 + \\sqrt{1 - \\chi^2} \\right).$$
-  The choice $\\tau_0 = GM/c^3$ models a non-rotating Schwarzschild black hole ($\\chi = 0$; here $\\tau_{\\text{Kerr}}=2GM/c^3$, so the two conventions differ by a fixed factor of 2). Astrophysical merger remnants have $\\chi \\in [0, 1)$, which shifts the horizon scale ($r_+ = \\frac{GM}{c^2}(1+\\sqrt{1-\\chi^2})$) and the frame-dragging period. The multi-event analysis uses $\\tau_{\\text{Kerr}}$ with published remnant masses and spins, without tuning; $\\tau_0$ in later sections may be replaced by $\\tau_{\\text{Kerr}}$.
+  $$F_n = \frac{\varphi^n - (1 - \varphi)^n}{\sqrt{5}}, \quad n = 1, 2, 3, \dots$$
+  Thus $F_n = 1, 1, 2, 3, 5, 8, 13, \dots$.
+* **Characteristic Timescale ($\tau_0$):** The fundamental time interval proportional to the black hole mass $M_{\text{BH}}$ (e.g., $\tau_0 \propto \frac{G M_{\text{BH}}}{c^3}$ in SI units).
+* **Kerr Characteristic Timescale ($\tau_{\text{Kerr}}$):** For a remnant of mass $M$ and dimensionless spin $\chi=cJ/(GM^2)$,
+  $$\tau_{\text{Kerr}}(M, \chi) = \frac{GM}{c^3} \left( 1 + \sqrt{1 - \chi^2} \right).$$
+  The choice $\tau_0 = GM/c^3$ models a non-rotating Schwarzschild black hole ($\chi = 0$; here $\tau_{\text{Kerr}}=2GM/c^3$, so the two conventions differ by a fixed factor of 2). Astrophysical merger remnants have $\chi \in [0, 1)$, which shifts the horizon scale ($r_+ = \frac{GM}{c^2}(1+\sqrt{1-\chi^2})$) and the frame-dragging period. The multi-event analysis uses $\tau_{\text{Kerr}}$ with published remnant masses and spins, without tuning; $\tau_0$ in later sections may be replaced by $\tau_{\text{Kerr}}$.
 
 ---
 
@@ -26,67 +26,67 @@ Unless stated otherwise, equations use natural units ($\\hbar = c = G = 1$) or a
 
 To model physical signals rather than idealized mathematical impulses, the discrete Dirac delta comb is regularized into a **Gaussian Smooth Envelope**:
 
-$$T_{\\text{Fib}}(t) = \\sum_{n=1}^{\\infty} \\exp\\left( - \\frac{(t - F_n \\tau_0)^2}{\\sigma^2} \\right)$$
+$$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}{\sigma^2} \right)$$
 
 * **Physical Interpretation:** Represents a quasi-periodic train of wave packets (e.g., post-merger gravitational wave echoes) spaced by Fibonacci intervals.
 * **Parameters:**
-  * $\\sigma$: Pulse width parameter. A Dirac delta train is obtained in the
-    $\\sigma\\to 0$ limit only after normalizing each Gaussian by
-    $1/(\\sqrt{\\pi}\\sigma)$; the unnormalized pulses have vanishing area.
+  * $\sigma$: Pulse width parameter. A Dirac delta train is obtained in the
+    $\sigma\to 0$ limit only after normalizing each Gaussian by
+    $1/(\sqrt{\pi}\sigma)$; the unnormalized pulses have vanishing area.
 * **Folded Time Coordinate:**
-  $$T_{\\text{Fib\\_fold}}(t) = T_{\\text{Fib}}\\left(\\{\\varphi \\cdot t\\}\\right)$$
-  where $\\{x\\} = x - \\lfloor x \\rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
+  $$T_{\text{Fib\_fold}}(t) = T_{\text{Fib}}\left(\{\varphi \cdot t\}\right)$$
+  where $\{x\} = x - \lfloor x \rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
 
 `compute_t_fib_smooth` uses a finite number $N$ of terms, and
 `compute_t_fib_fold` applies that same finite sum to the folded coordinate.
 
 For an illustrative oscillating echo strain, use a finite, damped sum:
 
-$$h_{\\text{echo}}(t) = \\sum_{n=1}^{N} \\gamma^n
-\\exp\\left(-\\frac{(t-t_n)^2}{\\sigma^2}\\right)
-\\cos\\left(2\\pi f_{\\text{qnm}}(t-t_n)+\\phi_0\\right),
-\\qquad t_n = F_n\\tau_0.$$
+$$h_{\text{echo}}(t) = \sum_{n=1}^{N} \gamma^n
+\exp\left(-\frac{(t-t_n)^2}{\sigma^2}\right)
+\cos\left(2\pi f_{\text{qnm}}(t-t_n)+\phi_0\right),
+\qquad t_n = F_n\tau_0.$$
 
 Equivalently, the Fibonacci-spaced waveform is
 
-$$h_{\\text{echo}}(t) = \\sum_{n=1}^{N} \\gamma^n
-\\exp\\left(-\\frac{(t-F_n\\tau_0)^2}{\\sigma^2}\\right)
-\\cos\\left(2\\pi f_{\\text{qnm}}(t-F_n\\tau_0)+\\phi_0\\right).$$
+$$h_{\text{echo}}(t) = \sum_{n=1}^{N} \gamma^n
+\exp\left(-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right)
+\cos\left(2\pi f_{\text{qnm}}(t-F_n\tau_0)+\phi_0\right).$$
 
-Here $0 < \\gamma < 1$ is the per-echo amplitude reflection/damping factor,
-$f_{\\text{qnm}}$ is the dominant quasinormal-mode ringdown frequency
-(approximately 250 Hz for the GW150914 remnant), $\\phi_0$ is a common phase
-offset, and $\\sigma$ sets the Gaussian pulse width. `compute_echo_waveform`
-implements the special case $\\phi_0=0$. Since $F_1=F_2=1$, the first two
-terms have identical phase and envelope and add coherently: at $t=\\tau_0$
-their combined contribution is $(\\gamma+\\gamma^2)\\cos\\phi_0$, or
-$\\gamma+\\gamma^2$ in the implementation. Other terms can also contribute
-at that time. For comparison, the periodic option uses $t_n=n\\tau_0$.
+Here $0 < \gamma < 1$ is the per-echo amplitude reflection/damping factor,
+$f_{\text{qnm}}$ is the dominant quasinormal-mode ringdown frequency
+(approximately 250 Hz for the GW150914 remnant), $\phi_0$ is a common phase
+offset, and $\sigma$ sets the Gaussian pulse width. `compute_echo_waveform`
+implements the special case $\phi_0=0$. Since $F_1=F_2=1$, the first two
+terms have identical phase and envelope and add coherently: at $t=\tau_0$
+their combined contribution is $(\gamma+\gamma^2)\cos\phi_0$, or
+$\gamma+\gamma^2$ in the implementation. Other terms can also contribute
+at that time. For comparison, the periodic option uses $t_n=n\tau_0$.
 These Gaussian wave packets are phenomenological templates, not a derivation
 of a specific remnant or echo mechanism.
 
 ### Exact piecewise Fibonacci time-warping
 
-The logarithmic coordinate $u_{\\log}(t)=\\log_\\varphi(t/\\tau_0)$ makes Fibonacci arrivals only asymptotically unit-spaced: by Binet's formula,
-$F_{n+1}/F_n\\to\\varphi$, so
-$u_{\\log}(F_{n+1}\\tau_0)-u_{\\log}(F_n\\tau_0)\\to1$ as $n\\to\\infty$.
+The logarithmic coordinate $u_{\log}(t)=\log_\varphi(t/\tau_0)$ makes Fibonacci arrivals only asymptotically unit-spaced: by Binet's formula,
+$F_{n+1}/F_n\to\varphi$, so
+$u_{\log}(F_{n+1}\tau_0)-u_{\log}(F_n\tau_0)\to1$ as $n\to\infty$.
 In particular, the first two arrivals coincide.
 
 The warp in `analysis/fibonacci_time_warp.py` instead uses the distinct
-sequence $F^{\\rm distinct}_k=1,2,3,5,8,13,\\ldots$ as interpolation knots,
-with $t_k=F^{\\rm distinct}_k\\tau_0$. For $t_k\\le t\\le t_{k+1}$, define
+sequence $F^{\rm distinct}_k=1,2,3,5,8,13,\ldots$ as interpolation knots,
+with $t_k=F^{\rm distinct}_k\tau_0$. For $t_k\le t\le t_{k+1}$, define
 
-$$u_{\\rm exact}(t)=k+\\frac{t-t_k}{t_{k+1}-t_k},\\qquad k=1,2,3,\\ldots.$$
+$$u_{\rm exact}(t)=k+\frac{t-t_k}{t_{k+1}-t_k},\qquad k=1,2,3,\ldots.$$
 
 This strictly increasing ruler maps $t_k$ to $k$, giving exactly one unit
 between successive **distinct** arrivals. The physical sequence still begins
-$1,1,2,\\ldots$: both $F_1$ and $F_2$ map to $u_{\\rm exact}=1$, rather than
+$1,1,2,\ldots$: both $F_1$ and $F_2$ map to $u_{\rm exact}=1$, rather than
 being assigned different coordinates. The script constructs a finite ruler
-covering its analysis window and samples it at $\\Delta u=0.005$, giving a
+covering its analysis window and samples it at $\Delta u=0.005$, giving a
 100 cycles/$u$ uniform-grid Nyquist frequency.
 
 The conjugate Fibonacci frequency $k_u$ is measured in cycles per unit
-$u_{\\rm exact}$. An ideal, sufficiently long and suitably weighted train of
+$u_{\rm exact}$. An ideal, sufficiently long and suitably weighted train of
 identical pulses at every integer coordinate has a fundamental at
 $k_u=1$. Exact spacing alone does not guarantee a distinct peak in a finite,
 damped, oscillating strain waveform: pulse shapes, phases, windowing and
@@ -111,7 +111,7 @@ $$M S(x) = C - S(-x)$$
 ### Integral Conservation (Anti-Cascade Law)
 For a system in equilibrium across the boundary, the net flux vanishes over the symmetric domain:
 
-$$\\int_{-\\infty}^{\\infty} \\left[ S(x) + M S(x) \\right] dx = 0 \\implies S(-x) - S(x) = C$$
+$$\int_{-\infty}^{\infty} \left[ S(x) + M S(x) \right] dx = 0 \implies S(-x) - S(x) = C$$
 
 This proposed implication is not established by the integral condition
 alone, and the integral requires convergence or regularization. The
@@ -121,42 +121,42 @@ simulation and GW150914 scripts do not implement this mirror model.
 
 ## 4. Spectral Density (Frequency Domain)
 
-To compare the model against observational power spectral density (PSD) data, the time-domain signal is transformed via a self-similar **Fibonacci Spectral Density** $\\Psi_\\varphi(\\omega)$:
+To compare the model against observational power spectral density (PSD) data, the time-domain signal is transformed via a self-similar **Fibonacci Spectral Density** $\Psi_\varphi(\omega)$:
 
-$$T_{\\text{Fib}}(t) = \\int_{0}^{\\infty} \\Psi_\\varphi(\\omega) e^{-i\\omega t} \\, d\\omega$$
+$$T_{\text{Fib}}(t) = \int_{0}^{\infty} \Psi_\varphi(\omega) e^{-i\omega t} \, d\omega$$
 
 where the spectral distribution is modeled as:
 
-$$\\Psi_\\varphi(\\omega) = \\sum_{m=1}^{\\infty} \\varphi^{-am} \\cos\\left(\\varphi^m \\omega \\tau_0 + \\theta_m\\right)$$
+$$\Psi_\varphi(\omega) = \sum_{m=1}^{\infty} \varphi^{-am} \cos\left(\varphi^m \omega \tau_0 + \theta_m\right)$$
 
 The displayed Fourier relationship is a proposed ansatz, not an established
 transform pair for the Gaussian envelope. `compute_spectral_density`
 evaluates a finite version of the cosine series; it does not calculate the
 Fourier transform of `compute_t_fib_smooth`.
 
-* **Physical Interpretation:** Because $\\varphi$ is irrational, $\\Psi_\\varphi(\\omega)$ is quasi-periodic rather than strictly periodic. As a phenomenological model, its self-similar peaks can represent internal breather modes (quasi-periodic oscillatory states) of a perturbed soliton together with repeated, phase-dependent scattering through a non-uniform solitonic medium. Such internal modes and breather oscillations occur in some nonlinear-wave models, but their existence and spectra depend on the governing field equations and the soliton's stability; they are not universal properties of gravitational cores. The cosine series is not derived from a soliton solution, and neither its spectral scaling nor Fibonacci-spaced echo arrivals are established by soliton physics. Whether these features prevent resonance runaway or correspond to observable QPOs remains a testable, exploratory hypothesis.
+* **Physical Interpretation:** Because $\varphi$ is irrational, $\Psi_\varphi(\omega)$ is quasi-periodic rather than strictly periodic. As a phenomenological model, its self-similar peaks can represent internal breather modes (quasi-periodic oscillatory states) of a perturbed soliton together with repeated, phase-dependent scattering through a non-uniform solitonic medium. Such internal modes and breather oscillations occur in some nonlinear-wave models, but their existence and spectra depend on the governing field equations and the soliton's stability; they are not universal properties of gravitational cores. The cosine series is not derived from a soliton solution, and neither its spectral scaling nor Fibonacci-spaced echo arrivals are established by soliton physics. Whether these features prevent resonance runaway or correspond to observable QPOs remains a testable, exploratory hypothesis.
 * **Parameters:**
-  * $a > 0$: Spectral damping exponent ensuring convergence as $m \\to \\infty$.
-  * $\\theta_m$: Phase shift at harmonic level $m$.
+  * $a > 0$: Spectral damping exponent ensuring convergence as $m \to \infty$.
+  * $\theta_m$: Phase shift at harmonic level $m$.
 
 ---
 
 ## 5. Interior Core Dynamics (Solitonic Equilibrium)
 
-Replace the conjectural discrete interior map with a field-equilibrium description. As one illustrative non-relativistic model, a stationary self-gravitating condensate with contact self-interaction can be described in units $\\hbar=c=1$ by the Gross--Pitaevskii--Poisson system:
+Replace the conjectural discrete interior map with a field-equilibrium description. As one illustrative non-relativistic model, a stationary self-gravitating condensate with contact self-interaction can be described in units $\hbar=c=1$ by the Gross--Pitaevskii--Poisson system:
 
-$$\\psi(\\mathbf{x},t)=e^{-i\\mu t}\\psi_0(\\mathbf{x}),\\qquad
-\\left[-\\frac{\\nabla^2}{2m}+m\\Phi+g|\\psi_0|^2\\right]\\psi_0=\\mu\\psi_0,\\qquad
-\\nabla^2\\Phi=4\\pi Gm|\\psi_0|^2.$$
+$$\psi(\mathbf{x},t)=e^{-i\mu t}\psi_0(\mathbf{x}),\qquad
+\left[-\frac{\nabla^2}{2m}+m\Phi+g|\psi_0|^2\right]\psi_0=\mu\psi_0,\qquad
+\nabla^2\Phi=4\pi Gm|\psi_0|^2.$$
 
-Here $\\psi_0$ is the stationary wave profile, $m$ is the field mass, $\\mu$ is the chemical potential, $g$ is the nonlinear contact-coupling parameter, and $\\Phi$ is the gravitational potential. With $|\\psi_0|^2$ interpreted as number density, the source $m|\\psi_0|^2$ is the mass density. The gradient term supplies dispersive (wave) pressure, while the self-interaction and gravitational terms modify the balance. A localized equilibrium requires appropriate finite-norm and asymptotic boundary conditions. Relativistic regimes require a nonlinear Klein--Gordon or other relativistic field model rather than this non-relativistic approximation.
+Here $\psi_0$ is the stationary wave profile, $m$ is the field mass, $\mu$ is the chemical potential, $g$ is the nonlinear contact-coupling parameter, and $\Phi$ is the gravitational potential. With $|\psi_0|^2$ interpreted as number density, the source $m|\psi_0|^2$ is the mass density. The gradient term supplies dispersive (wave) pressure, while the self-interaction and gravitational terms modify the balance. A localized equilibrium requires appropriate finite-norm and asymptotic boundary conditions. Relativistic regimes require a nonlinear Klein--Gordon or other relativistic field model rather than this non-relativistic approximation.
 
 **Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. The equations above illustrate a possible equilibrium; they do not establish that a stable soliton forms in a merger remnant or that it replaces a singular interior in astrophysical black holes.
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
 
-**Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
-$r_+=\\frac{GM_{\\rm det}}{c^2}(1+\\sqrt{1-\\chi^2})$, for example when $r_+/R_{\\text{sol}}\\sim\\kappa$ with a model-dependent order-unity factor $\\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\\,M_\\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
+**Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
+$r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
 
 ---
 
@@ -188,8 +188,8 @@ $r_+=\\frac{GM_{\\rm det}}{c^2}(1+\\sqrt{1-\\chi^2})$, for example when $r_+/R_{
    statistics are not calibrated detection significances.
 3. **Current empirical validation:** `analysis/injection_test.py` runs 50
    deterministic null and echo-injection trials per condition through the
-   adaptive, delay-scanned pipeline. At the fixed $k_u\\approx1$ bin and
-   empirical $p\\le0.05$ threshold, 3/50 null trials and 4/50 echo trials
+   adaptive, delay-scanned pipeline. At the fixed $k_u\approx1$ bin and
+   empirical $p\le0.05$ threshold, 3/50 null trials and 4/50 echo trials
    crossed threshold. This small study does not demonstrate useful echo
    recovery or distinguish the injection rate from the null false-positive
    rate; its noise and waveform model are limited.
@@ -197,7 +197,7 @@ $r_+=\\frac{GM_{\\rm det}}{c^2}(1+\\sqrt{1-\\chi^2})$, for example when $r_+/R_{
    calibration, adaptive Fibonacci gate and delay scan to an initial
    four-event set and four O3 events, reporting separate and combined
    stacks. In its eight-event run, GW190521's statistic fell from the
-   historical unsubtracted value $z\\approx16.36$ to $z=0.815$ ($p=0.2326$),
+   historical unsubtracted value $z\approx16.36$ to $z=0.815$ ($p=0.2326$),
    consistent with suppression of the earlier merger/ringdown artifact.
    Positive excesses remained for GW190828_063405 ($z=7.654$, $p=0.0020$)
    and GW150914 ($z=1.915$, $p=0.0359$). The O3 four-event stack had
@@ -209,7 +209,7 @@ $r_+=\\frac{GM_{\\rm det}}{c^2}(1+\\sqrt{1-\\chi^2})$, for example when $r_+/R_{
    mass-window pattern is therefore a hypothesis for future tests, not
    evidence that a solitonic core has been detected.
 4. **Further validation:** Compare the finite waveform spectrum with the
-   proposed $\\Psi_\\varphi(\\omega)$ (Section 4), calibrate parameters against
+   proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
    public data, test the mass-window coupling hypothesis using a preregistered
    soliton field model and an independent catalog, and improve ringdown,
    detector-response, background and trials modeling. In parallel, simulate
