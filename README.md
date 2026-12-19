@@ -505,3 +505,6 @@ selection limitations above.
 Fisher's approximate combination gives $X^2=29.614972$ and $p=0.000247$.
 Full-precision results, background thresholds and GPS references are in
 [`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
+
+
+Chutiphong. (2026). synthesis496/FTF-BH: v1.0.0-baseline: Unified Scale-Covariant Fibonacci-Time Framework (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25419053
