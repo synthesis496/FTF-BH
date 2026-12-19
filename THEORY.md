@@ -37,6 +37,12 @@ changing $\tau_0$ by $\varphi^k$ shifts the scale hierarchy by $k$ levels.
 It is not continuous scale invariance, and by itself does not establish a
 new fundamental clock.
 
+If a response inherits this hierarchy, its spectral features could be
+self-affine and form a quasi-periodic, staircase-like sequence of resonance
+plateaus. This is a proposed analogy to fractal spectra and devil's-staircase
+structures in some quasiperiodic condensed-matter systems, not a result
+established for spacetime dynamics.
+
 The stronger physical conjecture is that coherent wave propagation on such
 a time hierarchy could reinforce amplitudes at selected $\varphi$-related
 scales and, with suitable nonlinear field dynamics, help localize stable
@@ -185,6 +191,38 @@ Thus rescaling shifts the harmonic indices, phases, and overall amplitude;
 with the stated one-sided sum it is not an exact invariant spectrum.
 Discrete scale covariance is a proposed organizing principle, not evidence
 that a single calibrated spectrum already describes both regimes.
+
+With a phase-covariant harmonic reindexing, the intended approximate
+self-affinity can be expressed as
+
+$$
+\Psi_{\varphi;\varphi^k\tau_0}(\omega)
+\sim \varphi^{ak}\Psi_{\varphi;\tau_0}(\varphi^k\omega).
+$$
+
+Here $\sim$ denotes a proposed scaling relation, not an identity of the
+displayed one-sided series: exact equality would require compatible phase
+reindexing and treatment of the omitted low harmonics. This is **discrete
+self-affinity**, an anisotropic scaling in which frequency is rescaled by
+$\varphi^k$ while spectral amplitude is rescaled by $\varphi^{ak}$; it is
+not isotropic self-similarity.
+
+In some quasiperiodic wave systems, interference and mode locking associated
+with an irrational frequency ratio can produce fractal spectral gaps
+(as in Hofstadter-type spectra) or staircase-like plateaus in response
+quantities (devil's-staircase behavior). By analogy, a Fibonacci-time wave
+medium might yield fragmented resonance bands or discrete energy-transfer
+plateaus without requiring each feature to be a fundamental particle state.
+Such a **quasiperiodic energy staircase** could be tested for discrete
+nuclear-recoil resonances in laboratory detectors or discrete characteristic
+core scales in astrophysical systems. These structures are model-dependent:
+the present ansatz does not derive gaps, plateaus, quantized energies, or a
+particle-free explanation of dark matter.
+
+Fractal spectra and staircase structures are established in particular
+condensed-matter quasiperiodic models; their emergence from spacetime or
+gravitational-wave dynamics is an exploratory hypothesis requiring
+mathematical derivation and independent empirical tests.
 
 * **Astrophysical regime:** Taking $\tau_0$ to be of order
   $\tau_{\text{Kerr}}$ motivates tests for solitonic cores around
