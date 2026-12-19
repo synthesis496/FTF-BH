@@ -1,4 +1,4 @@
-# FTF-BH: Mathematical Formulation & Working Equations
+# FTF-BH: Toward a Unified Scale-Covariant Fibonacci-Time Theory
 
 This document outlines the core mathematical framework selected and refined for the **Fibonacci-Time Black Hole (FTF-BH)** proposal. These equations are structured to bridge theoretical postulates with observable astrophysical signals (such as Gravitational Wave Echoes and Quasi-Periodic Oscillations).
 
@@ -19,6 +19,35 @@ Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or ar
 * **Kerr Characteristic Timescale ($\tau_{\text{Kerr}}$):** For a remnant of mass $M$ and dimensionless spin $\chi=cJ/(GM^2)$,
   $$\tau_{\text{Kerr}}(M, \chi) = \frac{GM}{c^3} \left( 1 + \sqrt{1 - \chi^2} \right).$$
   The choice $\tau_0 = GM/c^3$ models a non-rotating Schwarzschild black hole ($\chi = 0$; here $\tau_{\text{Kerr}}=2GM/c^3$, so the two conventions differ by a fixed factor of 2). Astrophysical merger remnants have $\chi \in [0, 1)$, which shifts the horizon scale ($r_+ = \frac{GM}{c^2}(1+\sqrt{1-\chi^2})$) and the frame-dragging period. The multi-event analysis uses $\tau_{\text{Kerr}}$ with published remnant masses and spins, without tuning; $\tau_0$ in later sections may be replaced by $\tau_{\text{Kerr}}$.
+
+### Core postulate: Fibonacci time as a scale-covariant ruler
+
+The exploratory **Fibonacci-time postulate** is that selected physical
+recurrence or arrival times may be organized by
+
+$$t_n = F_n \tau_0,$$
+
+rather than by a uniformly spaced sequence $t_n=n\tau_0$. Here $\tau_0$ is
+the system's characteristic timescale; this postulate concerns a proposed
+structure in recurrences, not a replacement of coordinate time in
+established dynamical laws. Since $F_n\sim\varphi^n/\sqrt{5}$ at large $n$,
+successive distinct Fibonacci times approach a ratio of $\varphi$. A
+candidate cross-scale principle is therefore **discrete scale covariance**:
+changing $\tau_0$ by $\varphi^k$ shifts the scale hierarchy by $k$ levels.
+It is not continuous scale invariance, and by itself does not establish a
+new fundamental clock.
+
+The stronger physical conjecture is that coherent wave propagation on such
+a time hierarchy could reinforce amplitudes at selected $\varphi$-related
+scales and, with suitable nonlinear field dynamics, help localize stable
+wave structures (effective solitons). Fibonacci timing alone does not imply
+constructive interference, localization, nonlinear self-trapping, or
+stability: those require a specified evolution equation, boundary
+conditions, and a stability analysis. In particular, this proposal does not
+show that time-domain geometry generates solitons or accounts for dark
+matter, and it does not rule out particle dark matter. These are hypotheses
+to test against competing models, not established consequences of the
+Fibonacci sequence.
 
 ---
 
@@ -139,11 +168,60 @@ Fourier transform of `compute_t_fib_smooth`.
   * $a > 0$: Spectral damping exponent ensuring convergence as $m \to \infty$.
   * $\theta_m$: Phase shift at harmonic level $m$.
 
+### Cross-scale resonance hypothesis
+
+The same ansatz is proposed as a scale-covariant phenomenology, with the
+characteristic time $\tau_0$ supplied independently for each physical
+system. Writing the dependence on that scale explicitly, under
+$\tau_0\mapsto\varphi^k\tau_0$ its terms obey
+
+$$
+\Psi_{\varphi;\varphi^k\tau_0}(\omega)
+=\varphi^{ak}\sum_{j=k+1}^{\infty}
+\varphi^{-aj}\cos\left(\varphi^j\omega\tau_0+\theta_{j-k}\right).
+$$
+
+Thus rescaling shifts the harmonic indices, phases, and overall amplitude;
+with the stated one-sided sum it is not an exact invariant spectrum.
+Discrete scale covariance is a proposed organizing principle, not evidence
+that a single calibrated spectrum already describes both regimes.
+
+* **Astrophysical regime:** Taking $\tau_0$ to be of order
+  $\tau_{\text{Kerr}}$ motivates tests for solitonic cores around
+  horizonless remnants and Fibonacci-spaced post-merger gravitational-wave
+  echoes in LIGO/GWOSC strain data. Neither the core nor the echo pattern is
+  established by this spectral ansatz.
+* **Quantum/nuclear regime:** For a separately specified nuclear or atomic
+  timescale $\tau_0$, the model could be tested for spectral features at
+  angular frequencies $\omega$ that correspond to energy transfers
+  $E=\hbar\omega$. The formula for $\Psi_\varphi$ alone does not predict
+  discrete recoil energies or a 248 keV feature: a detector-level prediction
+  requires deriving the response spectrum, fixing $\tau_0$ and all
+  couplings in advance, and folding the predicted signal through the target
+  and detector response. LUX-ZEPLIN's [high-energy nuclear-recoil
+  search](https://link.aps.org/doi/10.1103/zh6b-1771) reported one
+  candidate event at $248\pm23_{\rm stat}\pm23_{\rm sys}$ keV$_{\rm nr}$;
+  that single event is not an established narrow excess or evidence for
+  either a particle or a Fibonacci-time explanation. Any proposed
+  non-particle interpretation is speculative and must be compared with
+  particle and background hypotheses using independent data.
+
 ---
 
-## 5. Interior Core Dynamics (Solitonic Equilibrium)
+## 5. Cross-Scale Solitonic Manifestations and Interior Core Dynamics
 
-Replace the conjectural discrete interior map with a field-equilibrium description. As one illustrative non-relativistic model, a stationary self-gravitating condensate with contact self-interaction can be described in units $\hbar=c=1$ by the Gross--Pitaevskii--Poisson system:
+The unified proposal is that a common recurrence/spectral ansatz might be
+tested at different scales by changing $\tau_0$, while the field dynamics
+and detector coupling are specified for each regime. This is a research
+hypothesis, not a demonstrated unification: rescaling a parameter in
+$\Psi_\varphi$ does not itself derive either a gravitational soliton or a
+nuclear recoil spectrum. The astrophysical and quantum/laboratory
+applications require independent models and falsification tests.
+
+The conjectural discrete interior map is replaced here by a
+field-equilibrium description. As one illustrative non-relativistic model,
+a stationary self-gravitating condensate with contact self-interaction can
+be described in units $\hbar=c=1$ by the Gross--Pitaevskii--Poisson system:
 
 $$\psi(\mathbf{x},t)=e^{-i\mu t}\psi_0(\mathbf{x}),\qquad
 \left[-\frac{\nabla^2}{2m}+m\Phi+g|\psi_0|^2\right]\psi_0=\mu\psi_0,\qquad
@@ -160,12 +238,12 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 
 ---
 
-## 6. Roadmap to Observational Comparison
+## 6. Cross-Scale Validation Strategy
 
 1. **Synthetic waveform generation:** `simulation.py` implements the finite
    smooth envelope, folded coordinate, spectral series and damped oscillating
    Fibonacci/periodic echo templates.
-2. **GW150914 comparison:** `analysis/compare_gw150914.py` analyzes the
+2. **Track A — Astrophysical scale:** `analysis/compare_gw150914.py` analyzes the
    H1 15–115 ms post-merger gate and compares both templates with 50
    pre-merger off-source windows. `analysis/fibonacci_time_warp.py` analyzes
    an adaptive five-coordinate gate in H1 and L1 data using the exact ruler
@@ -208,12 +286,30 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
    representativeness and dependence affect interpretation. The apparent
    mass-window pattern is therefore a hypothesis for future tests, not
    evidence that a solitonic core has been detected.
-4. **Further validation:** Compare the finite waveform spectrum with the
-   proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
-   public data, test the mass-window coupling hypothesis using a preregistered
-   soliton field model and an independent catalog, and improve ringdown,
-   detector-response, background and trials modeling. In parallel, simulate
-   one- and three-dimensional nonlinear wave scattering off specified
-   solitonic profiles; measure reflection/transmission, breather-mode spectra
-   and perturbation damping, and test whether any resulting echo-arrival
-   sequence is Fibonacci-spaced rather than assuming that it is.
+4. **Track A — Soliton and echo tests:** Compare the finite waveform
+   spectrum with the proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate
+   parameters against public data, test the mass-window coupling hypothesis
+   using a preregistered soliton field model and an independent catalog, and
+   improve ringdown, detector-response, background and trials modeling.
+   Simulate one- and three-dimensional nonlinear wave scattering off
+   specified solitonic profiles; measure reflection/transmission,
+   breather-mode spectra and perturbation damping, and test whether any
+   resulting echo-arrival sequence is Fibonacci-spaced rather than assuming
+   that it is.
+5. **Track B — Quantum/laboratory scale:** Develop an analytical and
+   detector-response module that specifies a nuclear/atomic $\tau_0$ and
+   derives the predicted $\Psi_\varphi(\omega)$-linked energy-transfer
+   spectrum before examining data. Test whether it predicts a feature
+   compatible with the reported LZ 248 keV$_{\rm nr}$ nuclear-recoil
+   candidate, using
+   the published exposure, target response, resolution, efficiency and
+   background model. Fix the relevant scales, phases, couplings and
+   statistical procedure in advance; compare against particle-interaction
+   and background-only models and seek independent replication. The current
+   series does not predict 248 keV and the one reported event is not an
+   established excess.
+
+The proposed cross-scale unification by Fibonacci time is speculative and
+exploratory. It requires independent empirical falsification in both the
+astrophysical and laboratory regimes; evidence in one regime would not
+establish the mechanism in the other.
