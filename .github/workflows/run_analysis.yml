@@ -35,8 +35,8 @@ jobs:
 
       - name: Run unit tests
         run: |
-          python -m unittest discover
-          python -m unittest discover -s analysis
+          python3 -m unittest discover
+          python3 -m unittest discover -s analysis
 
       - name: Generate simulation CSV results
         run: |
@@ -53,11 +53,17 @@ jobs:
       - name: Generate Multi-Event Stacking analysis
         run: python analysis/multi_event_stack.py
 
+      - name: Run injection validation
+        run: python3 analysis/injection_test.py
+
+      - name: Run out-of-sample catalog analysis
+        run: python3 analysis/blind_gwtc3_test.py
+
       - name: Commit and push results
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/multi_event_comparison.png results/
+          git add analysis/gw150914_comparison.png analysis/gw150914_fib_warp.png analysis/multi_event_comparison.png analysis/injection_test_results.png analysis/blind_gwtc3_comparison.png results/
           if ! git diff --cached --quiet; then
             git commit -m "chore: update analysis plots and multi-event results [skip ci]"
             git push

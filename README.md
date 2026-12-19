@@ -288,3 +288,65 @@ into the gate. The revised 100 cycles/$u$ Nyquist is above the estimated
 mapped 350 Hz band edges (about 26.82 cycles/$u$ for the GW150914 Kerr-scale
 analysis and 21.38 for GW170104), addressing the previous grid-aliasing limitation. The analysis is
 exploratory, not a calibrated detection claim.
+
+## Synthetic null and injection validation
+
+```sh
+python3 analysis/injection_test.py
+```
+
+The deterministic study uses 50 paired noise realizations per condition
+(seed 496), independent Gaussian H1/L1 noise, a 6.9 ms detector delay and
+opposite sign. A 250 Hz, 4 ms ringdown is added before the same 35–350 Hz
+bandpass, ringdown fit, warp, glitch veto and fixed-bin coherent statistic.
+The injected peak ringdown amplitude is 5 times the pre-bandpass noise
+standard deviation (optimal white-noise SNR approximately 10.85 per
+detector). The echo condition adds Gaussian packets at $F_n\tau_{\rm Kerr}$
+with width $2\tau_{\rm Kerr}$, amplitudes $5(0.7)^n$, and carrier 250 Hz.
+This tests one phenomenological waveform, not all GR ringdowns or echoes.
+
+![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
+
+The current fixed-seed run yielded **0/50 null** and **1/50 echo** trials
+with empirical $p\le0.05$. The corresponding exact binomial 95% intervals
+are [0, 0.071] and [0.0005, 0.106]. These results do **not** establish
+sensitivity to this weak echo train or prove the absence of false positives;
+50 trials provide limited statistical precision. The full summary is in
+[`results/injection_summary.csv`](results/injection_summary.csv).
+
+## Out-of-sample O3 catalog diagnostic
+
+```sh
+python3 analysis/blind_gwtc3_test.py
+# Or: python3 analysis/blind_gwtc3_test.py --data-dir /path/to/strain
+# Skip online quality flags: add --skip-dq
+```
+
+The fixed catalog excludes the initial four events and uses GW190521,
+GW190519_153544, GW190706_222641 and GW190828_063405 with the requested
+mass/spin inputs (142/0.72, 106/0.79, 99/0.78, 54.9/0.75). These are
+fixed approximate inputs, not verified detector-frame remnant estimates;
+redshift and catalog uncertainties are not propagated. For example, the
+[GWTC-2.1 event page](https://gwosc.org/eventapi/html/GWTC-2.1-confident/GW190519_153544/v2/)
+lists a source-frame final mass of approximately 100 solar masses for
+GW190519_153544, not the requested 106. Each 128-second
+segment begins 112 seconds before the integer part of the catalog GPS time
+to preserve the locked off-source windows. `--data-dir` expects files named
+`EVENT_H1.hdf5` and `EVENT_L1.hdf5`; catalog GPS lookup still requires
+network access.
+
+GWOSC `event_gps` supplies one catalog reference time, **not** individual
+detector arrival times. This diagnostic uses that same time for both
+detectors and the GW150914 opposite-sign convention without event-specific
+sky delays or antenna responses. It is therefore not a calibrated coherent
+replication; timing precision, phase response, 250 Hz ringdown fit and mass
+frame can affect the outcome. The events and results are publicly known, so
+this is an out-of-sample check, **not a genuinely blinded study**. As above,
+background representativeness, trials and Fisher's independence assumptions
+limit interpretation.
+
+The network-enabled workflow generates
+[`analysis/blind_gwtc3_comparison.png`](analysis/blind_gwtc3_comparison.png)
+and [`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
+They will be available after the first successful catalog run; no catalog
+results are claimed until then.

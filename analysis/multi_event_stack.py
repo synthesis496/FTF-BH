@@ -71,9 +71,11 @@ def analyze_event(name, mass, spin, merger_gps, data_dir=None, skip_dq=False):
     }
 
 
-def stack_events(events):
-    """Interpolate event spectra to GW150914's grid and average paired trials."""
-    if len(events) != len(EVENTS) or [event["name"] for event in events] != list(EVENTS):
+def stack_events(events, catalog_names=None):
+    """Interpolate event spectra to the first event's grid and average paired trials."""
+    if catalog_names is None:
+        catalog_names = tuple(EVENTS)
+    if len(events) != len(catalog_names) or [event["name"] for event in events] != list(catalog_names):
         raise ValueError("the stack requires the complete fixed catalog in order")
     upper = min(event["frequencies"][-1] for event in events)
     grid = events[0]["frequencies"]
