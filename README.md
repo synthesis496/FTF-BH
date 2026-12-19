@@ -345,8 +345,21 @@ this is an out-of-sample check, **not a genuinely blinded study**. As above,
 background representativeness, trials and Fisher's independence assumptions
 limit interpretation.
 
-The network-enabled workflow generates
-[`analysis/blind_gwtc3_comparison.png`](analysis/blind_gwtc3_comparison.png)
-and [`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
-They will be available after the first successful catalog run; no catalog
-results are claimed until then.
+The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50456019711)
+generated the following exploratory output. **The reported p-values are not
+calibrated detection significances** given the timing, phase, waveform and
+selection limitations above.
+
+![Out-of-sample event spectra and stack](analysis/blind_gwtc3_comparison.png)
+
+| Event | $k_u$ bin | Cross-spectrum z-score | Exceedances | Empirical p |
+| --- | ---: | ---: | ---: | ---: |
+| GW190521 | 1.051525 | 16.356625 | 0/499 | 0.002000 |
+| GW190519_153544 | 1.044932 | -0.078562 | 284/497 | 0.572289 |
+| GW190706_222641 | 1.048218 | 0.765120 | 80/499 | 0.162000 |
+| GW190828_063405 | 1.052632 | 13.128397 | 0/499 | 0.002000 |
+| Four-event stack | 1.051525 | 7.555580 | 0/494 | 0.002020 |
+
+Fisher's approximate combination gives $X^2=29.614972$ and $p=0.000247$.
+Full-precision results, background thresholds and GPS references are in
+[`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
