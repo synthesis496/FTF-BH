@@ -143,6 +143,33 @@ $$M S(x) = C - S(-x)$$
 
 **Physical interpretation (hypothesis):** In a horizonless non-linear gravitational soliton, the interior field profile is regular at the center and transitions smoothly to an exterior scattering region; there is no event-horizon boundary imposing perfect absorption. The mirror operator can be treated as an effective relation between perturbations on opposite sides of this smooth core region, with $C$ encoding a background offset rather than requiring the field to vanish. In a particular soliton model, the combination of wave-dispersion (gradient) pressure, self-gravity, and non-linear self-interaction can support a finite core and resist singular collapse. The resulting spatially varying effective potential may act as a **soft** scattering barrier: incoming gravitational perturbations can be partly reflected and partly transmitted or absorbed, with a frequency- and model-dependent response. This reflection arises from propagation through the soliton profile, not an imposed hard wall. Soliton existence, stability, and nonzero reflection are model-dependent and are not consequences of the mirror operator alone; no Fibonacci-spaced echo sequence follows from this boundary/scattering picture.
 
+**Binet parity-cancellation hypothesis:** Binet's negative-index identity
+$F_{-n}=(-1)^{n+1}F_n$ gives negative-index Fibonacci terms opposite parity
+at successive $n$. As a proposed phase-stabilization mechanism, temporal
+parity inversion could pair positive and negative recurrence amplitudes,
+
+$$
+F_{-n}\,\Psi_{-n}=(-1)^{n+1}F_n\,\Psi_n .
+$$
+
+For a parity-symmetric soliton state, the finite partial sum of the mirrored
+contributions is tested using
+
+$$
+\mathcal C_N=\sum_{n=1}^{N}F_n\tau_0\,(I+M)\Psi_n .
+$$
+
+The exploratory cancellation claim is
+\[
+\lim_{N\to\infty}\sum_{n=1}^{N}F_n\tau_0\,(I+M)\Psi_n=0
+\]
+when the states obey the parity relation and the series is
+normalized/convergent. This would be a proposed mechanism
+for suppressing accumulated high-frequency phase, not a consequence of
+Binet's identity alone. The cancellation is model-dependent and must be
+demonstrated from the dynamical equations; it does not establish a stable
+soliton or Fibonacci echo spacing.
+
 ### Integral Conservation (Anti-Cascade Law)
 For a system in equilibrium across the boundary, the net flux vanishes over the symmetric domain:
 
@@ -271,6 +298,67 @@ Here $\psi_0$ is the stationary wave profile, $m$ is the field mass, $\mu$ is th
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
 
+**Target-mass discrete resonant ladder (exploratory Track B prediction):**
+One phenomenological scaling ansatz links the electron rest energy,
+$m_ec^2=510.999\ {\rm keV}$, the target mass number $A$, and the Xenon-131
+reference:
+
+$$
+E_{\rm recoil}(A)
+=\frac{m_ec^2}{\varphi^{3/2}}\frac{A}{131}.
+$$
+
+The proposed values are approximately
+$248.28$ keV$_{\rm nr}$ for Xenon-131, $140.21$ keV$_{\rm nr}$ for
+Germanium-74 (the formula gives $140.25$ keV$_{\rm nr}$ with
+$m_ec^2=510.999$ keV), and $75.82$ keV$_{\rm nr}$ for Argon-40. These
+benchmarks are discrete, target-mass-dependent resonance scales. They should
+not be interpreted as derivations of nuclear-recoil kinematics or as
+predictions of fixed WIMP masses. Standard WIMP scattering generally yields
+continuous recoil spectra controlled by target mass, dark-matter mass,
+velocity distribution and interaction form factors. The ladder instead
+requires a specified FVS interaction and detector response model, and must
+be rejected or constrained against continuous particle and background
+models using the same exposure and efficiency.
+
+**Sidereal diurnal phase-locking (exploratory Track B signature):**
+The stationary-lattice hypothesis predicts event-rate modulation in local
+sidereal time rather than in a 24-hour solar period,
+
+$$
+A_{\rm sidereal}(t)
+=A_0\left[1+\kappa
+\cos\left(\frac{2\pi(t_{\rm sidereal}-t_0)}
+{23.9344\ {\rm hours}}\right)\right],
+$$
+
+where $t_{\rm sidereal}$ is sidereal time and $\kappa$ is a fitted modulation
+amplitude. A stationary galactic soliton structure would phase-lock to
+sidereal orientation, whereas an isotropic halo has no such terrestrial
+phase preference. Real detectors can produce sidereal-aligned systematics,
+so the signature requires geometric corrections, a joint solar/sidereal
+periodogram, and independent replication; $23.9344$ hours should not be
+used to discard the annual modulation or a non-sidereal background.
+
+**Asymptotic galaxy rotation scaling (exploratory Track C prediction):**
+At sufficiently large radius, a phenomenological geometric-scaling ansatz
+is
+
+$$
+v_{\rm asymptotic}
+=\sqrt{G\,\eta_{\rm geom}\frac{M_{\rm baryon}}{r}},
+\qquad
+\eta_{\rm geom}=\frac{212}{248\varphi}\approx0.5283.
+$$
+
+Relative to the Newtonian baryonic factor, the corresponding velocity factor
+is $\sqrt{\eta_{\rm geom}}\approx0.7268$. This relation is a parameter-free
+hypothesis for a testable flattening trend, not a derivation of modified
+gravity or a replacement for particle halos. It must be calibrated and
+compared without fitting core-by-core velocity normalization against SPARC,
+JWST high-$z$, and independent catalogs; baryonic uncertainties, inclination,
+stellar mass-to-light ratios and gas distributions must be included.
+
 **Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
 $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
 
@@ -278,76 +366,56 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 
 ## 6. Cross-Scale Validation Strategy
 
-1. **Synthetic waveform generation:** `simulation.py` implements the finite
-   smooth envelope, folded coordinate, spectral series and damped oscillating
-   Fibonacci/periodic echo templates.
-2. **Track A — Astrophysical scale:** `analysis/compare_gw150914.py` analyzes the
-   H1 15–115 ms post-merger gate and compares both templates with 50
-   pre-merger off-source windows. `analysis/fibonacci_time_warp.py` analyzes
-   an adaptive five-coordinate gate in H1 and L1 data using the exact ruler
-   and up to 500 non-overlapping paired off-source windows. It subtracts a
-   mass- and spin-scaled bounded damped sinusoid from whitened data before
-   the 35–350 Hz bandpass. The reference fit window is 3–25 ms and scales
-   with the Kerr timescale. It checks GWOSC `DATA` and `NO_CBC_HW_INJ` flags
-   per on-source and paired off-source window unless explicitly skipped,
-   and vetoes paired background windows with five-sigma RMS or peak-amplitude
-   outliers. Filtering uses the entire strain segment, so nearby flagged
-   data may still influence an otherwise clean gate. Its joint statistic is the
-   absolute real H1–L1 cross spectrum maximized over physical L1 shifts of
-   ±10 ms, normalized by the similarly scanned paired off-source standard
-   deviation. This is phase-sensitive but does not model arbitrary
-   detector phase response. Imperfect subtraction, the common fit-time
-   reference, filtering leakage, local-file data quality, finite backgrounds,
-   parameter uncertainties, and trials remain limitations. The warped grid
-   is oversampled and low-pass filtered before decimation to 100 cycles/u
-   Nyquist; content above that cutoff is suppressed. These exploratory
-   statistics are not calibrated detection significances.
-3. **Current empirical validation:** `analysis/injection_test.py` runs 50
-   deterministic null and echo-injection trials per condition through the
-   adaptive, delay-scanned pipeline. At the fixed $k_u\approx1$ bin and
-   empirical $p\le0.05$ threshold, 3/50 null trials and 4/50 echo trials
-   crossed threshold. This small study does not demonstrate useful echo
-   recovery or distinguish the injection rate from the null false-positive
-   rate; its noise and waveform model are limited.
-   `analysis/catalog_scanner.py` applies the mass- and spin-scaled Kerr/QNM
-   calibration, adaptive Fibonacci gate and delay scan to an initial
-   four-event set and four O3 events, reporting separate and combined
-   stacks. In its eight-event run, GW190521's statistic fell from the
-   historical unsubtracted value $z\approx16.36$ to $z=0.815$ ($p=0.2326$),
-   consistent with suppression of the earlier merger/ringdown artifact.
-   Positive excesses remained for GW190828_063405 ($z=7.654$, $p=0.0020$)
-   and GW150914 ($z=1.915$, $p=0.0359$). The O3 four-event stack had
-   $p=0.0176$ and the combined eight-event stack had $p=0.0353$.
-   These are exploratory fixed-bin diagnostics, not calibrated detection
-   claims: the catalog is small and not genuinely blinded, detector response
-   and mass uncertainties are simplified, and trials, background
-   representativeness and dependence affect interpretation. The apparent
-   mass-window pattern is therefore a hypothesis for future tests, not
-   evidence that a solitonic core has been detected.
-4. **Track A — Soliton and echo tests:** Compare the finite waveform
-   spectrum with the proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate
-   parameters against public data, test the mass-window coupling hypothesis
-   using a preregistered soliton field model and an independent catalog, and
-   improve ringdown, detector-response, background and trials modeling.
-   Simulate one- and three-dimensional nonlinear wave scattering off
-   specified solitonic profiles; measure reflection/transmission,
-   breather-mode spectra and perturbation damping, and test whether any
-   resulting echo-arrival sequence is Fibonacci-spaced rather than assuming
-   that it is.
-5. **Track B — Quantum/laboratory scale:** Develop an analytical and
-   detector-response module that specifies a nuclear/atomic $\tau_0$ and
-   derives the predicted $\Psi_\varphi(\omega)$-linked energy-transfer
-   spectrum before examining data. Test whether it predicts a feature
-   compatible with the reported LZ 248 keV$_{\rm nr}$ nuclear-recoil
-   candidate, using
-   the published exposure, target response, resolution, efficiency and
-   background model. Fix the relevant scales, phases, couplings and
-   statistical procedure in advance; compare against particle-interaction
-   and background-only models and seek independent replication. The current
-   series does not predict 248 keV and the one reported event is not an
-   established excess.
+### Track A — Astrophysical black holes and soliton scattering
 
-The proposed cross-scale unification by Fibonacci time is speculative and
-exploratory. It requires independent empirical falsification in both the
-astrophysical and laboratory regimes; evidence in one regime would not
-establish the mechanism in the other.
+1. Extend `simulation.py` with Binet parity-cancellation diagnostics,
+   including finite-$N$ sums of $(I+M)\Psi_n$, phase residuals and
+   convergence/failure statistics.
+2. Run 1D and 3D nonlinear wave-scattering simulations off specified
+   solitonic profiles. Measure reflection/transmission coefficients,
+   breather spectra, damping and whether any echo sequence is genuinely
+   Fibonacci-spaced.
+3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,
+   out-of-source backgrounds, detector-quality flags and independent
+   trials corrections. Preserve the distinction between soliton
+   equilibrium physics and the exploratory echo-spacing hypothesis.
+   Retain the existing `analysis/compare_gw150914.py`,
+   `analysis/fibonacci_time_warp.py`, `analysis/injection_test.py`, and
+   `analysis/catalog_scanner.py` pipeline comparisons as exploratory
+   baselines, not as calibrated detections.
+   The current catalog and injection studies are small, unblinded or
+   narrowly blinded, and use uncalibrated fixed-bin statistics; they do not
+   establish echo recovery, solitonic structure or a Fibonacci-spacing signal.
+
+### Track B — Quantum and direct-detection benchmarks
+
+1. Create `analysis/fvs_detector_predictions.py` to synthesize a target-mass
+   ladder at $75.82$, $140.21$, and $248.28$ keV$_{\rm nr}$, fold it through
+   target response and detector resolution, and report model-agnostic
+   uncertainty bands.
+2. Generate a sidereal periodogram template at $23.9344$ h and test solar,
+   sidereal and annual periods jointly, retaining explicit diagnostics for
+   detector systematics and efficiency modulation.
+3. Compare preregistered predictions against public LZ, SuperCDMS and
+   DarkSide-20k datasets. Compare likelihoods and predictive coverage against
+   continuous classical WIMP recoil models and background-only fits.
+
+### Track C — Galactic rotation curves
+
+1. Create `analysis/galaxy_rotation_test.py` to benchmark the parameter-free
+   geometric factors $\eta_{\rm geom}=212/(248\varphi)$ and
+   $\sqrt{\eta_{\rm geom}}\approx0.7268$ against baryonic and gas-mass
+   models.
+2. Test SPARC and JWST high-$z$ rotation catalogs using inclination,
+   mass-to-light, beam-smearing, radial-range and baryonic-uncertainty
+   treatments. Do not fit each galaxy's normalization independently when
+   claiming a parameter-free comparison.
+3. Compare the geometric ansatz against particle-halo and standard modified
+   gravity fits using held-out data, residual structure and out-of-sample
+   predictive scoring.
+
+These cross-scale formulas are exploratory phenomenological predictions,
+not established derivations or detections. Independent empirical verification
+and preregistered statistical comparison against standard $\Lambda$CDM,
+particle dark-matter models, detector backgrounds and conventional
+astrophysical dynamics are required across Tracks A, B and C.
