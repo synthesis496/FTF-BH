@@ -107,6 +107,16 @@ $$M S(x) = C - S(-x)$$
   * $S(-x)$: Parity-inverted (reflected) state.
   * $C$: Vacuum energy / Casimir baseline constant preventing divergence at the core.
 
+**Physical interpretation (hypothesis):** The mirror boundary can be viewed
+as an effective surface of a horizonless solitonic compact object, analogous
+in this respect to a boson star or other wave-like core. In such a picture,
+wave/gradient pressure could prevent complete absorption and partially
+reflect post-merger perturbations; a structured reflection response might
+produce delayed echoes, including a Fibonacci-spaced train. This is a
+proposed interpretation of the operator, not a result derived from it.
+Neither the existence of such an object nor Fibonacci spacing follows from
+the boundary condition.
+
 ### Integral Conservation (Anti-Cascade Law)
 For a system in equilibrium across the boundary, the net flux vanishes over the symmetric domain:
 
@@ -153,6 +163,29 @@ These stability and thermodynamic statements are conjectural: the stated
 parameter condition alone does not establish a bounded limit cycle. This
 interior map is not implemented by the simulations or GW150914 analyses.
 
+**Solitonic-core interpretation (hypothesis):** The proposed bounded orbit
+and $\Delta Q=0$ equilibrium can be interpreted as a solitonic core in which
+self-gravity is balanced by quantum or wave-dispersion pressure, rather than
+by collapse to a point singularity. The map as written does not derive this
+pressure balance, establish a stable soliton, or show that the equilibrium
+is realized in a merger remnant.
+
+**Mass-window coupling (testable hypothesis):** Suppose the underlying field
+has a characteristic Compton or de Broglie wavelength $\lambda_c$. A
+reflection response could be enhanced when that scale is comparable to the
+remnant's outer Kerr horizon scale,
+$r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})\propto M_{\rm det}$.
+This would select a mass window for efficient coupling, rather than imply
+equal echo strength at all masses. It could motivate testing whether
+candidate excesses around detector-frame remnant masses of roughly
+$54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as
+GW190521. The present eight-event diagnostic does not establish this trend:
+it uses point estimates, small and selected samples, and uncalibrated
+empirical statistics. A quantitative prediction requires specifying the
+field mass (hence $\lambda_c$), coupling and reflection model in advance,
+then testing a larger independent catalog with uncertainties and trials
+accounted for.
+
 ---
 
 ## 6. Roadmap to Observational Comparison
@@ -181,7 +214,31 @@ interior map is not implemented by the simulations or GW150914 analyses.
    is oversampled and low-pass filtered before decimation to 100 cycles/u
    Nyquist; content above that cutoff is suppressed. These exploratory
    statistics are not calibrated detection significances.
-3. **Further validation:** Compare the finite waveform spectrum with the
+3. **Current empirical validation:** `analysis/injection_test.py` runs 50
+   deterministic null and echo-injection trials per condition through the
+   adaptive, delay-scanned pipeline. At the fixed $k_u\approx1$ bin and
+   empirical $p\le0.05$ threshold, 3/50 null trials and 4/50 echo trials
+   crossed threshold. This small study does not demonstrate useful echo
+   recovery or distinguish the injection rate from the null false-positive
+   rate; its noise and waveform model are limited.
+   `analysis/catalog_scanner.py` applies the mass- and spin-scaled Kerr/QNM
+   calibration, adaptive Fibonacci gate and delay scan to an initial
+   four-event set and four O3 events, reporting separate and combined
+   stacks. In its eight-event run, GW190521's statistic fell from the
+   historical unsubtracted value $z\approx16.36$ to $z=0.815$ ($p=0.2326$),
+   consistent with suppression of the earlier merger/ringdown artifact.
+   Positive excesses remained for GW190828_063405 ($z=7.654$, $p=0.0020$)
+   and GW150914 ($z=1.915$, $p=0.0359$). The O3 four-event stack had
+   $p=0.0176$ and the combined eight-event stack had $p=0.0353$.
+   These are exploratory fixed-bin diagnostics, not calibrated detection
+   claims: the catalog is small and not genuinely blinded, detector response
+   and mass uncertainties are simplified, and trials, background
+   representativeness and dependence affect interpretation. The apparent
+   mass-window pattern is therefore a hypothesis for future tests, not
+   evidence that a solitonic core or wave-like dark matter has been detected.
+4. **Further validation:** Compare the finite waveform spectrum with the
    proposed $\Psi_\varphi(\omega)$ (Section 4), calibrate parameters against
-   public data, improve ringdown and detector-response modeling, and apply
-   appropriate background and trials corrections.
+   public data, test the mass-window coupling hypothesis using a preregistered
+   field scale and an independent catalog, improve ringdown and
+   detector-response modeling, and apply appropriate background and trials
+   corrections.
