@@ -173,6 +173,80 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual({row["galaxy"] for row in rows},
                              {"Synthetic z=6", "Synthetic z=11", "ALL"})
 
+    def test_global_shared_density_and_ripple_comparison(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "track_c_galaxies").mkdir()
+            with patch.object(galaxy, "ROOT", root):
+                galaxy.main(["--data-dir", str(root / "absent"),
+                             "--fit-mode", "global", "--fit-ripple"])
+            path = root / "results" / "track_c_galaxy_summary_global_ripple.csv"
+            with path.open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            models = {row["model"] for row in rows}
+            self.assertEqual(models, {"fvs_uncut", "fvs_cut", "nfw",
+                                      "fvs_uncut_ripple", "fvs_cut_ripple"})
+            for model in ("fvs_uncut", "fvs_cut", "fvs_uncut_ripple", "fvs_cut_ripple"):
+                group = [row for row in rows if row["model"] == model]
+                all_row = next(row for row in group if row["galaxy"] == "ALL")
+                individuals = [row for row in group if row["galaxy"] != "ALL"]
+                expected_k = 3 + ("cut" in model and "uncut" not in model) + model.endswith("_ripple")
+                self.assertEqual(int(all_row["n_fitted"]), expected_k)
+                self.assertAlmostEqual(float(all_row["chi2"]),
+                                       sum(float(row["chi2"]) for row in individuals))
+                self.assertAlmostEqual(float(all_row["aic"]),
+                                       float(all_row["chi2"]) + 2 * expected_k)
+                density = float(all_row["shared_surface_density_msun_kpc2"])
+                for row in individuals:
+                    self.assertEqual(row["aic"], "")
+                    self.assertEqual(row["n_fitted"], "")
+                    amplitude = float(row["amplitude_km_s"])
+                    core = float(row["scale_kpc"])
+                    self.assertAlmostEqual(amplitude**2 / (4 * np.pi * galaxy.G * core) / density,
+                                           1.0, places=10)
+                    if model.endswith("_ripple"):
+                        self.assertLess(abs(float(row["ripple_amplitude"])), 0.5)
+                        self.assertEqual(row["ripple_amplitude"], all_row["ripple_amplitude"])
+                if model.startswith("fvs_cut"):
+                    ratio = float(all_row["shared_cutoff_core_ratio"])
+                    for row in individuals:
+                        self.assertAlmostEqual(float(row["cutoff_kpc"]) /
+                                               float(row["scale_kpc"]), ratio)
+
+    def test_ripple_modulates_halo_and_enforces_bound(self):
+        radius = np.array([1.2, 1.2 * galaxy.PHI, 2.5])
+        for model, parameters in (("fvs_uncut", [100, 1]),
+                                  ("fvs_cut", [100, 1, 5])):
+            smooth = galaxy.halo_velocity_squared(radius, model, parameters)
+            modulated = galaxy.halo_velocity_squared(radius, model, parameters, ripple=0.25)
+            expected = 1 + 0.25 * np.sin(2 * np.pi * np.log(radius) / np.log(galaxy.PHI))
+            np.testing.assert_allclose(modulated / smooth, expected)
+            with self.assertRaises(ValueError):
+                galaxy.halo_velocity_squared(radius, model, parameters, ripple=0.5)
+
+    def test_shared_fit_recovers_planted_ripple(self):
+        from sparc_loader import RotationCurve
+
+        curves = []
+        density, epsilon = 3e8, 0.23
+        for index, core in enumerate((1.0, 2.2)):
+            radius = np.geomspace(0.15, 12, 35)
+            baryon = np.full_like(radius, 30)
+            amplitude = np.sqrt(4 * np.pi * galaxy.G * density * core)
+            halo = galaxy.halo_velocity_squared(radius, "fvs_uncut", [amplitude, core], epsilon)
+            observed = np.sqrt(baryon**2 + halo)
+            curve = RotationCurve(str(index), radius, observed, np.ones_like(radius),
+                                  np.zeros_like(radius), baryon, np.zeros_like(radius))
+            curves.append((curve, baryon**2))
+        shared, _, ripple, fits = galaxy.fit_shared(curves, "fvs_uncut", True)
+        self.assertAlmostEqual(shared / density, 1, places=4)
+        self.assertAlmostEqual(ripple, epsilon, places=4)
+        np.testing.assert_allclose([fit[0][1] for fit in fits], [1.0, 2.2], rtol=1e-4)
+        self.assertLess(sum(fit[1] for fit in fits), 1e-6)
+        parameters, chi2, _ = galaxy.fit_curve(*curves[0], "fvs_uncut", fit_ripple=True)
+        self.assertAlmostEqual(parameters[-1], epsilon, places=4)
+        self.assertLess(chi2, 1e-6)
+
 
 if __name__ == "__main__":
     unittest.main()
