@@ -58,6 +58,7 @@ jobs:
       - name: Generate and verify Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
+          python3 scripts/fetch_sparc.py --subset 20 || true
           shopt -s nullglob
           files=(data/sparc/*.dat)
           count=${#files[@]}
