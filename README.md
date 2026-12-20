@@ -105,7 +105,9 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI downloads 20 SPARC files and fails if the download is
+provided. CI downloads a 20-galaxy SPARC subset (the downloader tries the
+[Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
+first) and fails if the download is
 unavailable; it checks that every Track C summary uses SPARC data. Global fits
 require at least two SPARC galaxies. Local runs still fall back to synthetic
 data when no SPARC files are present.
@@ -160,10 +162,9 @@ The script writes per-galaxy and combined fit metrics to
 and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
-The [zero-parameter summary](results/track_c_galaxy_summary_zero_param.csv)
-and [plot](track_c_galaxies/galaxy_rotation_comparison_zero_param.png)
-are synthetic benchmarks until SPARC data are available. The combined
-objective sums per-galaxy $\chi^2$ values; `ALL` rows count every fitted
+The checked-in summaries and plots use 20 real SPARC galaxies
+(`source=sparc`) and 503 velocity measurements. The combined objective sums
+per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
 $2N$. A per-galaxy ripple adds $N$ parameters. Individual shared-fit rows
@@ -177,41 +178,49 @@ not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
-For the NFW-generated synthetic sample, the zero-parameter prediction gives
-combined $\chi^2=239.27$ ($k=0$), compared with $83.15$ for fitted uncut
-FVS ($k=4$) and approximately zero for NFW ($k=4$). This is a synthetic
-comparison, not an observational result.
+Combined results from the checked-in `ALL` rows (rounded to two decimals;
+$k$ counts fitted parameters across all galaxies):
 
-The following numerical benchmarks describe the synthetic fallback. CI
-replaces the linked summaries and plots with SPARC results when data are
-available.
+| Mode | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Per-galaxy | FVS uncut | 40 | 1207.23 | 2.61 | 1287.23 | 1456.05 |
+| Per-galaxy | FVS cutoff | 60 | 1004.80 | 2.27 | 1124.80 | 1378.04 |
+| Per-galaxy + ripple | FVS uncut + ripple | 60 | 1129.69 | 2.55 | 1249.69 | 1502.93 |
+| Per-galaxy + ripple | FVS cutoff + ripple | 80 | 936.82 | 2.21 | 1096.82 | 1434.47 |
+| Global | FVS uncut | 21 | 4640.56 | 9.63 | 4682.56 | 4771.19 |
+| Global | FVS cutoff | 22 | 4821.06 | 10.02 | 4865.06 | 4957.92 |
+| Global + ripple | FVS uncut + ripple | 22 | 4397.88 | 9.14 | 4441.88 | 4534.73 |
+| Global + ripple | FVS cutoff + ripple | 23 | 4584.54 | 9.55 | 4630.54 | 4727.61 |
+| Zero-param | Peak-anchored FVS | 0 | 62630.52 | 124.51 | 62630.52 | 62630.52 |
+| All comparisons | NFW (two parameters per galaxy) | 40 | 1657.90 | 3.58 | 1737.90 | 1906.72 |
 
-![Track C rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
+On this subset, independently fitted uncut FVS and cutoff FVS with ripple
+have lower $\chi^2$ and AIC than NFW, although the latter uses twice as many
+parameters as NFW. AIC and BIC penalize the added parameters differently.
+The reported global cutoff fit is worse than the uncut fit; the bounded
+numerical search does not establish a global optimum. The shared-density
+global fits are substantially worse,
+and the peak-anchored zero-parameter prescription performs particularly
+poorly. NGC6946 and UGC05253 alone contribute 27168.86 and 18397.58 to
+its $\chi^2$, respectively. The prescription is sensitive to the sampled
+baryonic peak, including possible central bulge contributions; these summary
+rows do not establish which radial components cause the residuals. The subset
+is selected by evenly spaced filenames, not a representative or held-out
+sample. Expand to the full 175-galaxy SPARC catalog and independently test
+the prescriptions before drawing broader physical conclusions.
 
-For the synthetic global ripple benchmark (when no SPARC files are present),
-the two NFW-generated synthetic curves give:
+Each plot shows the first four galaxies, not the entire subset; linked CSVs
+contain all 20 and the combined metrics.
 
-| Model | $\chi^2_{\rm red}$ | AIC | BIC |
-| --- | ---: | ---: | ---: |
-| FVS uncut | 1.462 | 89.316 | 95.599 |
-| FVS cutoff | 1.488 | 91.321 | 99.699 |
-| NFW | $\sim 0$ | 8.000 | 16.377 |
-| FVS uncut + ripple | 1.476 | 90.662 | 99.039 |
-| FVS cutoff + ripple | 1.503 | 92.667 | 103.139 |
+| Mode and summary | Checked-in comparison plot |
+| --- | --- |
+| [Per-galaxy](results/track_c_galaxy_summary.csv) | ![Per-galaxy SPARC fits](track_c_galaxies/galaxy_rotation_comparison.png) |
+| [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
+| [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
+| [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
+| [Zero-param](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
-The uncut smooth fit gives $\Sigma_0=3.682\times10^8\,
-M_\odot/\mathrm{kpc}^2$. The uncut ripple fit has $\epsilon=-0.0214$;
-its slightly lower $\chi^2$ does not overcome the AIC/BIC penalty. Both
-cutoff fits reach the upper $R/r_c=1000$ bound, not a measured cutoff.
-NFW's advantage is expected because it generated the synthetic data.
-
-![Shared-density rotation-curve and ripple comparisons](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png)
-
-The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
-completed all test, generation, and GWOSC analysis steps successfully. Its
-observational outputs remain checked in from that run: they were not
-regenerated in the offline update because local GWOSC strain files were
-unavailable. The current
+The current
 [injection summary](results/injection_summary.csv) records 22/200 null and
 46/200 echo trials at $p\le0.05$ for the broadband statistic. Its null
 false-positive fraction is 11.0%, with exact-binomial 95% interval
@@ -570,25 +579,25 @@ initial, O3 and combined stacks in
 
 ![Adaptive delay-scanned event spectra and three catalog stacks](analysis/catalog_comparison.png)
 
-The [validation workflow](https://github.com/synthesis496/FTF-BH/actions/runs/50463059441)
-produced the following results at $k_u=0.999001$:
+The checked-in catalog summary gives the following results at
+$k_u=0.999001$ (values rounded to six decimal places):
 
 | Event or stack | z-score | Clean windows | Empirical p |
 | --- | ---: | ---: | ---: |
-| GW150914 | 1.915 | 500 | 0.0359 |
-| GW151226 | -1.024 | 500 | 0.8802 |
-| GW170104 | 0.286 | 500 | 0.3014 |
-| GW170814 | -1.149 | 499 | 0.9240 |
-| GW190521 | 0.815 | 171 | 0.2326 |
-| GW190519_153544 | -1.225 | 292 | 0.9693 |
-| GW190706_222641 | -1.177 | 245 | 0.9593 |
-| GW190828_063405 | 7.654 | 498 | 0.0020 |
-| Initial four | 0.007 | 499 | 0.4800 |
-| O3 four | 1.517 | 169 | 0.0176 |
-| Combined eight | 0.762 | 169 | 0.0353 |
+| GW150914 | 1.915097 | 500 | 0.035928 |
+| GW151226 | -1.024364 | 500 | 0.880240 |
+| GW170104 | 0.286138 | 500 | 0.301397 |
+| GW170814 | -1.149069 | 499 | 0.924000 |
+| GW190521 | 0.815385 | 171 | 0.232558 |
+| GW190519_153544 | -1.225133 | 292 | 0.969283 |
+| GW190706_222641 | -1.177157 | 245 | 0.959350 |
+| GW190828_063405 | 7.654011 | 498 | 0.002004 |
+| Initial four | 0.006951 | 499 | 0.480000 |
+| O3 four | 1.516777 | 169 | 0.017647 |
+| Combined eight | 0.761864 | 169 | 0.035294 |
 
 These are exploratory fixed-bin results, not detection significances. The
-approximate Fisher p-values are 0.3047, 0.0503 and 0.0707 for the three
+approximate Fisher p-values are 0.304651, 0.050326 and 0.070673 for the three
 stacks respectively.
 
 Supply local GWOSC-format HDF5 files named

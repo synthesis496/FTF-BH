@@ -420,7 +420,10 @@ $$
 The previous $GM_{\rm baryon}(<r)/r$ spherical approximation is retained
 for synthetic comparisons. For SPARC, Track C instead uses the supplied
 gas, stellar-disk, and bulge velocity templates; it does not pretend these
-columns specify a unique exponential-disk mass and scale.
+columns specify a unique exponential-disk mass and scale. The checked-in
+real-data comparisons use 20 public SPARC galaxies and 503 velocity
+measurements, with the fixed stellar mass-to-light ratios stated in Section 6;
+they are a subset, not the full catalog.
 
 For finite
 $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
@@ -584,11 +587,16 @@ couplings cannot be silently refitted independently for each track.
 
 ### Track C — Galactic rotation curves
 
-1. `track_c_galaxies/galaxy_rotation_test.py` reads local SPARC Rotmod
-   files when present; otherwise it fits deterministic synthetic $z=6,11$
+1. The checked-in Track C results use public SPARC Rotmod rotation curves
+   (`source=sparc`): 20 galaxies and 503 velocity measurements. The
+   downloader selects evenly spaced filenames from the archive and tries
+   the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
+   first; this is not a representative or held-out sample.
+   `track_c_galaxies/galaxy_rotation_test.py` reads local files without
+   network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
    potential for synthetic baryons by default and the supplied SPARC
-   components for observed galaxies. No network access is required.
+   components for observed galaxies.
 2. The default fits uncut soliton amplitude and core radius independently
    for each galaxy, with $R$ also fitted for the cutoff model. The optional
    global fit shares $\Sigma_0$ across galaxies and fits one core radius
@@ -613,27 +621,33 @@ couplings cannot be silently refitted independently for each track.
    ripple parameter; NFW has $2N$. Shared-fit per-galaxy reduced $\chi^2$
    and information criteria are left blank. The zero-parameter prediction
    uses $k=0$ both per galaxy and combined, so AIC and BIC equal $\chi^2$
-   and $\chi^2_{\rm red}=\chi^2/n$. In the two NFW-generated synthetic
-   curves its combined $\chi^2$ is $239.27$, versus $83.15$ for the
-   independently fitted uncut FVS ($k=4$) and approximately zero for NFW
-   ($k=4$); this is not observational validation. In the two NFW-generated
-   synthetic curves, the global uncut fit gives $\chi^2_{\rm red}=1.462$,
-   AIC $89.316$, BIC $95.599$, and
-   $\Sigma_0=3.682\times10^8 M_\odot/\mathrm{kpc}^2$; adding a shared
-   ripple gives $\epsilon=-0.0214$, AIC $90.662$ and BIC $99.039$.
-   Both cutoff variants hit the $R/r_c=1000$ upper bound. NFW yields AIC
-   $8.000$, BIC $16.377$ on its own generating profiles. These are
-   synthetic benchmarks, not evidence for a dark-matter replacement or a
-   physical soliton.
+   and $\chi^2_{\rm red}=\chi^2/n$. For the checked-in SPARC subset,
+   independent uncut FVS gives $\chi^2=1207.23$, AIC $1287.23$
+   ($k=40$); cutoff FVS with independent ripples gives $\chi^2=936.82$,
+   AIC $1096.82$ ($k=80$). Two-parameter-per-galaxy NFW gives
+   $\chi^2=1657.90$, AIC $1737.90$ ($k=40$). The global uncut FVS fit
+   gives $\chi^2=4640.56$, AIC $4682.56$ ($k=21$); its shared-ripple
+   counterpart gives $\chi^2=4397.88$, AIC $4441.88$ ($k=22$). The
+   peak-anchored zero-parameter prescription gives $\chi^2=62630.52$
+   ($k=0$), including contributions of $27168.86$ from NGC6946 and
+   $18397.58$ from UGC05253. Its sampled baryonic-peak anchoring can be
+   sensitive to central bulge contributions, but the summaries do not
+   establish the radial cause of those residuals. The reported global
+   cutoff fit is worse than the uncut fit; bounded numerical optimization
+   does not establish a global optimum. See the [README](README.md) for all
+   modes, BIC values, plots and full-precision CSV links. These exploratory
+   comparisons are not evidence for a dark-matter replacement or a physical
+   soliton.
 4. Future validation must address inclination, distance, mass-to-light
    uncertainties, beam smearing, correlated errors, radial selection and
    JWST high-$z$ catalogs, then compare against standard alternatives using
    held-out data and out-of-sample predictive scoring. Do not describe the
    shared fit as parameter-free: its scaling is fitted on the same sample,
    not independently validated. The peak-anchored prediction fixes the
-   baryonic inputs rather than fitting them. CI downloads SPARC data and
-   fails if the download is unavailable; local runs without SPARC files
-   instead use synthetic data.
+   baryonic inputs rather than fitting them. Expand the 20-galaxy subset
+   to the full 175-galaxy SPARC catalog and use independent validation.
+   CI downloads SPARC data and fails if the download is unavailable;
+   local runs without SPARC files instead use synthetic data.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification
