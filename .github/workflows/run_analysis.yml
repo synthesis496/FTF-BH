@@ -47,7 +47,7 @@ jobs:
       - name: Generate simulation CSV results
         run: |
           mkdir -p results
-          python simulation.py --mode operator --csv results/operator_results.csv
+          python simulation.py --mode operator --boundary periodic --csv results/operator_results.csv
           python simulation.py --mode waveform --csv results/waveform_results.csv
 
       - name: Generate and verify Track B and C outputs

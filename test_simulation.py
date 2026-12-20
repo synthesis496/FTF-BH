@@ -1,4 +1,6 @@
 import math
+import csv
+import io
 import subprocess
 import sys
 import unittest
@@ -11,6 +13,7 @@ from simulation import (
     compute_t_fib_smooth,
     fibonacci_intervals,
     simulate,
+    simulate_periodic,
 )
 
 
@@ -75,6 +78,42 @@ class SimulationTests(unittest.TestCase):
             simulate(steps=0)
         with self.assertRaises(ValueError):
             simulate(dt_unit=0)
+
+    def test_periodic_even_state_cancels_but_odd_state_does_not(self):
+        even, _ = simulate_periodic(steps=5, initial_state=(1, 0))
+        odd, _ = simulate_periodic(steps=5, initial_state=(0, 1))
+        self.assertTrue(all(row["weighted_partial_sum"] < 1e-14 for row in even))
+        self.assertTrue(all(row["normalized_cancellation_norm"] == 0 for row in even))
+        self.assertTrue(all(row["phase_residual_rms_rad"] < 1e-12 for row in even))
+        self.assertGreater(odd[-1]["weighted_partial_sum"], 0)
+        self.assertGreater(odd[-1]["phase_residual_rms_rad"], 1)
+        self.assertTrue(all(0 <= row["normalized_cancellation_norm"] <= 1 + 1e-12
+                            for row in odd))
+
+    def test_periodic_sum_uses_fibonacci_time_weights(self):
+        rows, _ = simulate_periodic(steps=3, dt_unit=0.2, initial_state=(0, 1))
+        expected = sum(f * 0.2 * complex(math.cos(t), math.sin(t))
+                       for f, t in zip((1, 1, 2), (0.2, 0.4, 0.8)))
+        self.assertAlmostEqual(rows[-1]["weighted_partial_sum"],
+                               math.sqrt(2) * abs(expected))
+        self.assertAlmostEqual(rows[-1]["increment_norm"], math.sqrt(2) * 0.4)
+        with self.assertRaises(ValueError):
+            simulate_periodic(dt_unit=float("nan"))
+
+    def test_operator_cli_periodic_and_default(self):
+        script = Path(__file__).with_name("simulation.py")
+        for boundary in ("open", "periodic"):
+            result = subprocess.run(
+                [sys.executable, str(script), "--mode", "operator", "--steps", "2",
+                 "--boundary", boundary], check=True, capture_output=True, text=True)
+            rows = list(csv.DictReader(io.StringIO(result.stdout)))
+            self.assertEqual(len(rows), 2)
+            if boundary == "periodic":
+                self.assertEqual(rows[0]["boundary"], "periodic")
+                self.assertIn("phase_residual_rms_rad", rows[0])
+                self.assertIn("normalized_cancellation_norm", rows[0])
+            else:
+                self.assertNotIn("boundary", rows[0])
 
     def test_smooth_waveform_peaks_at_fibonacci_times(self):
         peak = compute_t_fib_smooth(t=2.0, tau_0=1.0, sigma=0.1, n_max=4)

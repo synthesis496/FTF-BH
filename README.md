@@ -134,8 +134,8 @@ These exploratory benchmarks do not confirm a dark-matter replacement.
 The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
 completed all test, generation, and GWOSC analysis steps successfully. Its
 outputs are checked in; subsequent runs can refresh them. The current
-[injection summary](results/injection_summary.csv) records 3/50 null and
-4/50 echo trials at $p\le0.05$, which does not demonstrate echo recovery.
+[injection summary](results/injection_summary.csv) records 2/50 null and
+3/50 echo trials at $p\le0.05$, which does not demonstrate echo recovery.
 The [catalog summary](results/catalog_summary.csv) contains exploratory
 fixed-bin results, not calibrated detection significances.
 
@@ -147,19 +147,31 @@ checks; inspect those step logs for network errors or analysis defects.
 ## Simulation results
 
 The checked-in CSV files contain illustrative, dimensionless toy-model
-outputs generated with the default command-line settings:
+outputs generated with the commands below:
 
 | Output | Observations |
 | --- | --- |
-| [`operator_results.csv`](results/operator_results.csv) | Ten Fibonacci intervals with `dt_unit = 0.1`; elapsed time reaches 14.3, the state norm remains approximately 1, and the final weighted partial-sum magnitude is 109.5691. |
+| [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy, ten Fibonacci intervals with `dt_unit = 0.1`; elapsed time reaches 14.3, the state norm remains approximately 1, and the final partial-sum RMS is about 7.748. |
 | [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
 
 Regenerate these files from the repository root with:
 
 ```sh
-python3 simulation.py --mode operator --csv results/operator_results.csv
+python3 simulation.py --mode operator --boundary periodic --csv results/operator_results.csv
 python3 simulation.py --mode waveform --csv results/waveform_results.csv
 ```
+
+The operator defaults to `--boundary open` and retains its previous
+two-component output. The periodic option samples even and odd modes on a
+64-point circle and applies the centered mirror $m s(\theta)=-s(-\theta)$.
+Here `dt_unit` is the operator's $\tau_0$; `--tau-0` applies to waveform
+mode. It records the spatial RMS of $\mathcal C_N$, the weighted increment
+RMS, their ratio to the sum of increment norms, and wrapped reflected-phase
+RMS (excluding near-zero amplitudes). The last increment is 5.5 and the
+normalized sum is about 0.542; neither demonstrates convergence. An even
+state cancels by construction. The circle does not implement Binet
+negative-index dynamics or resolve a black-hole interior; see Section 3 of
+`THEORY.md`.
 
 ## GW150914 comparison
 
@@ -465,24 +477,39 @@ python3 analysis/injection_test.py
 ```
 
 The deterministic study uses 50 paired noise realizations per condition
-(seed 496), independent Gaussian H1/L1 noise, a 6.9 ms detector delay and
-opposite sign. A 250 Hz, 4 ms ringdown is added before the ringdown fit,
-35–350 Hz bandpass, adaptive warp, glitch veto and delay-scanned fixed-bin
-statistic.
+(seed 496), independent Gaussian H1/L1 noise, a known 6.9 ms detector delay
+and opposite sign. A 250 Hz, 4 ms ringdown is added before the ringdown fit,
+35–350 Hz bandpass, adaptive warp and glitch veto.
 The injected peak ringdown amplitude is 5 times the pre-bandpass noise
 standard deviation (optimal white-noise SNR approximately 10.85 per
 detector). The echo condition adds Gaussian packets at $F_n\tau_{\rm Kerr}$
 with width $2\tau_{\rm Kerr}$, amplitudes $5(0.7)^n$, and carrier 250 Hz.
 This tests one phenomenological waveform, not all GR ringdowns or echoes.
+For each trial the first 100 off-source windows estimate each detector's
+PSD in warped frequency, and the remaining windows calibrate the statistic
+after a background-only glitch veto. Each detector's complex Fourier
+coefficients at bins nearest $k_u=1,2,3$ are projected against the **known
+injected echo waveform** with inverse detector PSD weights. The statistic
+is the negative real cross-product of those two projections; it includes
+cross-harmonic terms and uses the known injected delay rather than scanning
+over delays. Its $z$-score and empirical $p=(1+\mathrm{exceedances})/
+(1+N_{\rm background})$ use the same statistic on the held-out windows.
+The plot's spectrum is a diagnostic fixed-delay CSD, not the stacked
+statistic itself.
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
-The fixed-seed adaptive, delay-scanned run yielded **3/50 null** and
-**4/50 echo** trials with empirical $p\le0.05$. The corresponding exact
-binomial 95% intervals are [0.013, 0.165] and [0.022, 0.192]. These results
-do **not** establish improved sensitivity to this weak echo train or prove
-the absence of false positives; 50 trials provide limited statistical
-precision. The full summary is in
+The fixed-seed run yielded **2/50 null** and **3/50 echo** trials with
+empirical $p\le0.05$. The exact binomial 95% intervals are [0.005, 0.137]
+and [0.013, 0.165]. A separate seed 897 yielded **4/50 null** and
+**7/50 echo**. The previously reported baseline was 3/50 null and 4/50
+echo for a different delay-scanned, single-bin statistic; the new primary
+result does **not** exceed that echo count. The method was explored after
+inspecting the primary sample, and the fixed waveform and delay provide
+information unavailable in a blind search. These small studies do not
+establish improved sensitivity or controlled false-positive rates; the
+background-only veto, fitted ringdown, noise stationarity and restricted
+waveform also limit calibration. The full primary summary is in
 [`results/injection_summary.csv`](results/injection_summary.csv).
 
 ## Out-of-sample O3 catalog diagnostic
