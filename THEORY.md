@@ -631,9 +631,9 @@ couplings cannot be silently refitted independently for each track.
    held-out data and out-of-sample predictive scoring. Do not describe the
    shared fit as parameter-free: its scaling is fitted on the same sample,
    not independently validated. The peak-anchored prediction fixes the
-   baryonic inputs rather than fitting them. CI attempts to download SPARC
-   data, uses checked-in files if available, and otherwise falls back to
-   synthetic data when the download is unavailable.
+   baryonic inputs rather than fitting them. CI downloads SPARC data and
+   fails if the download is unavailable; local runs without SPARC files
+   instead use synthetic data.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification

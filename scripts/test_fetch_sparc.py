@@ -27,15 +27,36 @@ class FetchSparcTests(unittest.TestCase):
                     patch.object(fetch_sparc, "urlopen", return_value=response) as download, \
                     patch("sys.argv", ["fetch_sparc.py", "--subset", "1"]):
                 fetch_sparc.main()
-            download.assert_called_once_with(fetch_sparc.ARCHIVE_URL, timeout=60)
+            download.assert_called_once()
+            request = download.call_args.args[0]
+            self.assertEqual(request.full_url,
+                             "https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1")
+            self.assertEqual(request.get_header("User-agent"), fetch_sparc.USER_AGENT)
+            self.assertEqual(download.call_args.kwargs, {"timeout": 60})
+            self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
+
+    def test_primary_failure_uses_fallback_with_user_agent(self):
+        archive = make_archive([("one.dat", "one")])
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch.object(fetch_sparc, "OUTPUT_DIR", Path(temporary)), \
+                    patch.object(fetch_sparc, "urlopen",
+                                 side_effect=[URLError("offline"), io.BytesIO(archive)]) as download, \
+                    patch("sys.argv", ["fetch_sparc.py"]):
+                fetch_sparc.main()
+            requests = [call.args[0] for call in download.call_args_list]
+            self.assertEqual([request.full_url for request in requests],
+                             [fetch_sparc.ARCHIVE_URL, "http://astroweb.case.edu/SPARC/Rotmod_LTG.zip"])
+            self.assertTrue(all(request.get_header("User-agent") == fetch_sparc.USER_AGENT
+                                for request in requests))
             self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
 
     def test_network_failure_is_distinguished_from_invalid_archive(self):
         with patch("sys.argv", ["fetch_sparc.py"]), \
-                patch.object(fetch_sparc, "urlopen", side_effect=URLError("offline")):
+                patch.object(fetch_sparc, "urlopen", side_effect=URLError("offline")) as download:
             with self.assertRaises(SystemExit) as result:
                 fetch_sparc.main()
             self.assertEqual(result.exception.code, 75)
+            self.assertEqual(download.call_count, 2)
         with patch("sys.argv", ["fetch_sparc.py"]), \
                 patch.object(fetch_sparc, "urlopen", return_value=io.BytesIO(b"bad zip")):
             from zipfile import BadZipFile

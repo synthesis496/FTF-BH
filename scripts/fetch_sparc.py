@@ -6,10 +6,12 @@ from io import BytesIO
 from pathlib import Path, PurePosixPath
 import sys
 from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
-ARCHIVE_URL = "http://astroweb.cwru.edu/SPARC/Rotmod_LTG.zip"
+ARCHIVE_URL = "https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1"
+FALLBACK_URL = "http://astroweb.case.edu/SPARC/Rotmod_LTG.zip"
+USER_AGENT = "FTF-BH-SPARC-fetcher/1.0"
 OUTPUT_DIR = Path(__file__).resolve().parents[1] / "data" / "sparc"
 
 
@@ -57,12 +59,16 @@ def main():
     args = parser.parse_args()
     if args.subset is not None and args.subset < 1:
         parser.error("--subset must be a positive integer")
-    try:
-        with urlopen(ARCHIVE_URL, timeout=60) as response:
-            archive_bytes = response.read()
-    except (URLError, TimeoutError, ConnectionError) as error:
-        print(f"SPARC download failed: {error}", file=sys.stderr)
-        raise SystemExit(75) from error
+    for url in (ARCHIVE_URL, FALLBACK_URL):
+        try:
+            request = Request(url, headers={"User-Agent": USER_AGENT})
+            with urlopen(request, timeout=60) as response:
+                archive_bytes = response.read()
+            break
+        except (URLError, TimeoutError, ConnectionError) as error:
+            print(f"SPARC download failed from {url}: {error}", file=sys.stderr)
+    else:
+        raise SystemExit(75)
     names = extract_rotmod(archive_bytes, OUTPUT_DIR, args.subset)
     print(f"Extracted {len(names)} SPARC files to {OUTPUT_DIR}")
 

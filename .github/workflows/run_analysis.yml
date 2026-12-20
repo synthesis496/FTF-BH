@@ -58,20 +58,11 @@ jobs:
       - name: Generate and verify Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
-          if python3 scripts/fetch_sparc.py --subset 20; then
-            echo "SPARC archive downloaded successfully."
-          else
-            status=$?
-            if [ "$status" -ne 75 ]; then
-              echo "::error::SPARC extraction failed with exit code $status."
-              exit "$status"
-            fi
-            echo "::warning::SPARC download unavailable; using checked-in data or synthetic fallback."
-          fi
+          python3 scripts/fetch_sparc.py --subset 20
           shopt -s nullglob
           files=(data/sparc/*.dat)
           count=${#files[@]}
-          if [ "$count" -eq 1 ]; then
+          if [ "$count" -lt 2 ]; then
             echo "::error::Global Track C fits require at least two SPARC .dat files."
             exit 1
           fi
@@ -80,13 +71,7 @@ jobs:
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
-          if [ "$count" -gt 0 ]; then
-            expected_source=sparc
-          else
-            expected_source=synthetic
-          fi
-          export expected_source
-          python3 -c "import csv, os; from pathlib import Path; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; expected = os.environ['expected_source']; paths = [Path(f'results/track_c_galaxy_summary{s}.csv') for s in suffixes]; assert all({r['source'] for r in csv.DictReader(p.open())} == {expected} for p in paths), 'Unexpected Track C input source'"
+          python3 -c "import csv; from pathlib import Path; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; paths = [Path(f'results/track_c_galaxy_summary{s}.csv') for s in suffixes]; assert all({r['source'] for r in csv.DictReader(p.open())} == {'sparc'} for p in paths), 'Expected SPARC input for all Track C outputs'"
           python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; files = ['results/track_b_detector_summary.csv'] + [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png'] + [f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]; assert all(image.imread(f).size > 0 for f in plots)"
 
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries

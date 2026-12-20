@@ -14,7 +14,7 @@ every possible large format: check `git status` before committing. Record
 the source, version, license or usage terms, download method, and any
 preprocessing needed for reproducibility when using a dataset.
 
-To download the public [SPARC Rotmod archive](http://astroweb.cwru.edu/SPARC/Rotmod_LTG.zip)
+To download the public [SPARC Rotmod archive](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
 and select 20 deterministically spaced filenames, run from the repository root:
 
 ```sh
@@ -25,10 +25,10 @@ Omit `--subset` to extract all `.dat` files. The filename-spaced subset is
 reproducible, not a statistically representative sample. The script does
 not remove existing files; use a clean `data/sparc/` directory when an exact
 subset is required, and review the files and applicable usage terms before
-committing. CI attempts this download and adds the extracted files to any
-checked-in data; it does not commit the downloaded inputs. If the download
-is unavailable, CI uses checked-in files or falls back to synthetic data.
-Other download or extraction errors fail the workflow.
+committing. The downloader tries the Zenodo mirror first and the SPARC
+website second. CI adds the extracted files to any checked-in data but does
+not commit the downloaded inputs. Download or extraction errors fail the
+workflow rather than generating synthetic CI results.
 
 Generated numerical summaries belong in `results/`, not here. Track C
 automatically reads `data/sparc/*.dat` when present and falls back to

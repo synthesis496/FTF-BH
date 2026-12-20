@@ -105,9 +105,10 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI attempts to download 20 SPARC files; if the host is unavailable,
-it uses checked-in files or synthetic data when none are present. Global
-fits require at least two SPARC galaxies.
+provided. CI downloads 20 SPARC files and fails if the download is
+unavailable; it checks that every Track C summary uses SPARC data. Global fits
+require at least two SPARC galaxies. Local runs still fall back to synthetic
+data when no SPARC files are present.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
