@@ -1,18 +1,30 @@
-"""Synthetic rotation-curve comparisons; not fits to observed galaxies."""
+"""Exploratory fits to local SPARC curves or deterministic synthetic benchmarks."""
 
+import argparse
 import csv
 from pathlib import Path
+import warnings
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.optimize import differential_evolution, least_squares
+from scipy.special import i0e, i1e, k0e, k1e
+
+if __package__:
+    from .sparc_loader import RotationCurve, load_sparc_directory
+else:
+    from sparc_loader import RotationCurve, load_sparc_directory
 
 ROOT = Path(__file__).resolve().parents[1]
 G = 4.30091e-6  # kpc (km/s)^2 / solar mass
 PHI = (1 + np.sqrt(5)) / 2
 ETA_GEOM = 212 / (248 * PHI)
+DISK_MASS_TO_LIGHT = 0.5
+BULGE_MASS_TO_LIGHT = 0.7
+MODELS = ("fvs_uncut", "fvs_cut", "nfw")
 GALAXIES = (
     {"name": "Synthetic z=6", "redshift": 6, "mass": 4e10, "disk_kpc": 2.0,
      "core_kpc": 2.0, "halo_mass": 8e11, "halo_r200_kpc": 85.0,
@@ -39,6 +51,29 @@ def circular_velocity(radius, enclosed_mass, factor=1.0):
     if np.any(radius <= 0) or np.any(enclosed_mass < 0) or factor < 0:
         raise ValueError("radius must be positive and mass and factor nonnegative")
     return np.sqrt(G * factor * enclosed_mass / radius)
+
+
+def exponential_disk_velocity(radius, mass, disk_scale):
+    """Mid-plane circular speed of an infinitesimally thin exponential disk."""
+    radius = np.asarray(radius, dtype=float)
+    if (np.any(~np.isfinite(radius)) or np.any(radius < 0)
+            or not np.isfinite(mass) or mass <= 0
+            or not np.isfinite(disk_scale) or disk_scale <= 0):
+        raise ValueError("radii must be finite and nonnegative; mass and scale positive")
+    y = radius / (2 * disk_scale)
+    flat = y.ravel()
+    speed2 = np.zeros_like(flat)
+    ordinary = (flat > 0) & (flat <= 1000)
+    z = flat[ordinary]
+    speed2[ordinary] = (
+        2 * G * mass / disk_scale * z**2
+        * (i0e(z) * k0e(z) - i1e(z) * k1e(z))
+    )
+    # Avoid cancellation in the Bessel difference at very large radii.
+    large = flat > 1000
+    z = flat[large]
+    speed2[large] = G * mass / (2 * disk_scale * z) * (1 + 9 / (8 * z**2))
+    return np.sqrt(speed2.reshape(y.shape))
 
 
 def nfw_enclosed_mass(radius, halo_mass, r200, concentration):
@@ -72,9 +107,14 @@ def soliton_velocity_squared(radius, mass, disk_scale, core_scale, ripple=0.0):
     return ETA_GEOM * G * mass / disk_scale * profile * modulation
 
 
-def rotation_curves(radius, galaxy, ripple=0.0):
+def rotation_curves(radius, galaxy, ripple=0.0, baryon_model="disk"):
     mass = enclosed_disk_mass(radius, galaxy["mass"], galaxy["disk_kpc"])
-    newton = circular_velocity(radius, mass)
+    if baryon_model == "disk":
+        newton = exponential_disk_velocity(radius, galaxy["mass"], galaxy["disk_kpc"])
+    elif baryon_model == "spherical":
+        newton = circular_velocity(radius, mass)
+    else:
+        raise ValueError(f"unknown baryon model: {baryon_model}")
     soliton_v2 = soliton_velocity_squared(
         radius, galaxy["mass"], galaxy["disk_kpc"], galaxy["core_kpc"], ripple
     )
@@ -86,42 +126,171 @@ def rotation_curves(radius, galaxy, ripple=0.0):
     return mass, newton, fvs, np.hypot(newton, halo)
 
 
-def main():
+def cut_soliton_velocity_squared(radius, amplitude, core, cutoff):
+    """Velocity squared for the finite-mass density in THEORY.md section 5."""
+    r = np.asarray(radius, dtype=float)
+    if (np.any(~np.isfinite(r)) or np.any(r <= 0)
+            or any(not np.isfinite(v) or v <= 0 for v in (amplitude, core, cutoff))):
+        raise ValueError("radii and halo parameters must be finite and positive")
+    small = r / min(core, cutoff) < 1e-3
+    x = r / core
+    if abs(cutoff - core) / max(cutoff, core) < 1e-5:
+        a = (cutoff + core) / 2
+        t = r / a
+        profile = (cutoff / a)**2 * a / (2 * r) * (np.arctan(t) - t / (1 + t**2))
+    else:
+        profile = cutoff**2 / (cutoff**2 - core**2) * (
+            cutoff * np.arctan(r / cutoff) - core * np.arctan(x)
+        ) / r
+    series = x**2 / 3 - r**4 / 5 * (core**-4 + core**-2 * cutoff**-2)
+    return amplitude**2 * np.where(small, series, profile)
+
+
+def signed_square(velocity):
+    """SPARC encodes outward contributions using negative component velocities."""
+    return velocity * np.abs(velocity)
+
+
+def sparc_baryon_squared(curve):
+    return (signed_square(curve.gas)
+            + DISK_MASS_TO_LIGHT * signed_square(curve.disk)
+            + BULGE_MASS_TO_LIGHT * signed_square(curve.bulge))
+
+
+def halo_velocity_squared(radius, model, parameters):
+    amplitude, scale = parameters[:2]
+    if model == "fvs_uncut":
+        x = radius / scale
+        safe_x = np.where(x < 1e-2, 1.0, x)
+        profile = np.where(x < 1e-2, x**2 * (1 / 3 - x**2 / 5 + x**4 / 7),
+                           1 - np.arctan(safe_x) / safe_x)
+        return amplitude**2 * profile
+    if model == "fvs_cut":
+        return cut_soliton_velocity_squared(radius, amplitude, scale, parameters[2])
+    if model == "nfw":
+        x = radius / scale
+        profile = (np.log1p(x) - x / (1 + x)) / x
+        return amplitude**2 * profile
+    raise ValueError(f"unknown halo model: {model}")
+
+
+def fit_curve(curve, baryon_squared, model):
+    """Globally search bounded per-galaxy parameters and refine weighted residuals."""
+    r, observed, error = curve.radius, curve.observed, curve.error
+    if len(r) <= 3:
+        raise ValueError(f"{curve.name}: at least four points are required")
+    speed_limit = max(float(np.max(observed)), float(np.sqrt(np.max(np.abs(baryon_squared)))), 1.0)
+    bounds = [(np.log(speed_limit * 1e-3), np.log(speed_limit * 100)),
+              (np.log(np.min(r) * 1e-3), np.log(np.max(r) * 1e3))]
+    if model == "fvs_cut":
+        bounds.append(bounds[1])
+
+    def residual(log_parameters):
+        total = baryon_squared + halo_velocity_squared(r, model, np.exp(log_parameters))
+        # A negative total v^2 is unphysical and is penalized, not treated as a fit.
+        return np.where(total >= 0, (np.sqrt(np.maximum(total, 0)) - observed) / error,
+                        (np.sqrt(-np.minimum(total, 0)) + observed + speed_limit) / error)
+
+    def objective(parameters):
+        values = residual(parameters)
+        return float(values @ values)
+
+    result = differential_evolution(objective, bounds, seed=42, popsize=8, maxiter=300,
+                                    tol=1e-7, polish=False)
+    if not result.success:
+        warnings.warn(f"{curve.name} {model}: global search did not converge: {result.message}",
+                      RuntimeWarning)
+    local = least_squares(residual, result.x, bounds=np.asarray(bounds).T,
+                          ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=5000)
+    if not local.success:
+        raise RuntimeError(f"{curve.name} {model}: optimization failed: {local.message}")
+    parameters = np.exp(local.x)
+    total = baryon_squared + halo_velocity_squared(r, model, parameters)
+    if np.any(total < 0):
+        raise ValueError(f"{curve.name} {model}: best fit has negative total velocity squared")
+    return parameters, objective(local.x), np.sqrt(total)
+
+
+def synthetic_curves(baryon_model):
+    curves = []
+    for galaxy in GALAXIES:
+        radius = np.geomspace(0.1 * galaxy["disk_kpc"], 10 * galaxy["disk_kpc"], 30)
+        _, _, _, observed = rotation_curves(radius, galaxy, baryon_model="disk")
+        _, baryon, _, _ = rotation_curves(radius, galaxy, baryon_model=baryon_model)
+        curve = RotationCurve(galaxy["name"], radius, observed,
+                              np.full_like(radius, 5.0), np.zeros_like(radius),
+                              baryon, np.zeros_like(radius))
+        curves.append((curve, baryon**2))
+    return curves
+
+
+def metric_row(name, source, model, n, k, chi2, parameters=None, baryon_model=""):
+    parameters = parameters if parameters is not None else []
+    return {
+        "galaxy": name, "source": source, "baryon_model": baryon_model,
+        "model": model, "n_points": n,
+        "n_fitted": k, "chi2": chi2, "chi2_red": chi2 / (n - k) if n > k else "",
+        "aic": chi2 + 2 * k, "bic": chi2 + k * np.log(n),
+        "amplitude_km_s": parameters[0] if len(parameters) else "",
+        "scale_kpc": parameters[1] if len(parameters) else "",
+        "cutoff_kpc": parameters[2] if len(parameters) > 2 else "",
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baryon-model", choices=("disk", "spherical"), default="disk",
+                        help="synthetic baryons only; SPARC uses its tabulated components")
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
+    args = parser.parse_args(argv)
+    sparc = load_sparc_directory(args.data_dir)
+    if sparc and args.baryon_model != "disk":
+        parser.error("--baryon-model spherical requires synthetic profiles; SPARC "
+                     "provides velocity templates, not disk mass and scale")
+    source = "sparc" if sparc else "synthetic"
+    baryon_model = "sparc_templates" if sparc else args.baryon_model
+    curves = ([(curve, sparc_baryon_squared(curve)) for curve in sparc]
+              if sparc else synthetic_curves(args.baryon_model))
     results = ROOT / "results"
     results.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, len(GALAXIES), figsize=(12, 4.5), constrained_layout=True)
-    with (results / "track_c_galaxy_summary.csv").open("w", newline="") as out:
-        writer = csv.writer(out, lineterminator="\n")
-        writer.writerow(
-            ["synthetic_galaxy", "redshift", "radius_kpc", "baryon_enclosed_msun",
-             "newton_km_s", "fvs_km_s", "fvs_ripple_km_s", "newton_plus_nfw_km_s",
-             "eta_geom", "core_kpc", "soliton_asymptote_km_s", "ripple_amplitude"]
-        )
-        for ax, galaxy in zip(axes, GALAXIES):
-            radii = np.geomspace(0.1, 200 * galaxy["disk_kpc"], 400)
-            mass, newton, fvs, combined = rotation_curves(radii, galaxy)
-            ripple = 0.03
-            _, _, fvs_ripple, _ = rotation_curves(radii, galaxy, ripple=ripple)
-            plateau = np.sqrt(ETA_GEOM * G * galaxy["mass"] / galaxy["disk_kpc"])
-            writer.writerows(
-                [galaxy["name"], galaxy["redshift"], f"{r:.6f}", f"{m:.6f}",
-                 f"{v:.9f}", f"{vf:.9f}", f"{vr:.9f}", f"{vn:.9f}",
-                 f"{ETA_GEOM:.12f}", galaxy["core_kpc"], f"{plateau:.9f}", ripple]
-                for r, m, v, vf, vr, vn in zip(radii, mass, newton, fvs, fvs_ripple, combined)
-            )
-            ax.plot(radii, newton, label="Baryons (spherical approximation)")
-            ax.plot(radii, fvs, label="Baryons + smooth soliton")
-            ax.plot(radii, fvs_ripple, alpha=0.65, lw=0.8, label="Soliton + 3% ripple in $v^2$")
-            ax.plot(radii, combined, label="Baryons + NFW")
-            ax.axhline(plateau, color="grey", linestyle=":", label="Soliton asymptote")
-            ax.axvline(galaxy["halo_r200_kpc"], color="grey", linestyle="--", alpha=0.6)
-            ax.set(xscale="log", xlabel="Radius (kpc)", ylabel="Circular speed (km/s)",
-                   title=galaxy["name"])
+    rows = []
+    aggregate = {model: [0, 0, 0.0] for model in MODELS}
+    shown = min(len(curves), 4)
+    fig, axes = plt.subplots(1, shown, figsize=(6 * shown, 4.5), squeeze=False,
+                             constrained_layout=True)
+    for index, (curve, baryon_squared) in enumerate(curves):
+        ax = axes[0, index] if index < shown else None
+        if ax is not None:
+            ax.errorbar(curve.radius, curve.observed, yerr=curve.error, fmt=".", color="black",
+                        label="Observed" if sparc else "Synthetic NFW benchmark")
+            baryon_plot = np.where(baryon_squared >= 0,
+                                   np.sqrt(np.maximum(baryon_squared, 0)), np.nan)
+            ax.plot(curve.radius, baryon_plot, label="Baryons")
+        for model in MODELS:
+            params, chi2, predicted = fit_curve(curve, baryon_squared, model)
+            k = len(params)
+            rows.append(metric_row(curve.name, source, model, len(curve.radius), k, chi2, params,
+                                   baryon_model))
+            aggregate[model][0] += len(curve.radius)
+            aggregate[model][1] += k
+            aggregate[model][2] += chi2
+            if ax is not None:
+                order = np.argsort(curve.radius)
+                ax.plot(curve.radius[order], predicted[order], label=model)
+        if ax is not None:
+            ax.set(xlabel="Radius (kpc)", ylabel="Circular speed (km/s)", title=curve.name)
             ax.legend(fontsize="small")
-    fig.suptitle("Synthetic curves; dashed vertical: NFW $r_{200}$ (extrapolated beyond)")
+    for model, (n, k, chi2) in aggregate.items():
+        rows.append(metric_row("ALL", source, model, n, k, chi2, baryon_model=baryon_model))
+    path = results / "track_c_galaxy_summary.csv"
+    with path.open("w", newline="", encoding="utf-8") as out:
+        writer = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    fig.suptitle(f"{source.upper()} exploratory fits (showing {shown} of {len(curves)} galaxies)")
     fig.savefig(ROOT / "track_c_galaxies" / "galaxy_rotation_comparison.png", dpi=150)
     plt.close(fig)
-    print(f"Wrote {results / 'track_c_galaxy_summary.csv'} and Track C plot")
+    print(f"Wrote {path} and Track C plot ({source}; {len(curves)} galaxies)")
 
 
 if __name__ == "__main__":

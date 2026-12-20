@@ -43,8 +43,8 @@ synthetic Track B and C CSVs described below.
 
 The tracks are isolated: `analysis/` contains the existing Track A
 gravitational-wave analyses; `track_b_detectors/` contains synthetic detector
-spectra and timing templates; and `track_c_galaxies/` contains synthetic
-rotation-curve comparisons. Install `requirements.txt` for these analyses;
+spectra and timing templates; and `track_c_galaxies/` compares local SPARC or
+synthetic rotation curves. Install `requirements.txt` for these analyses;
 the root simulation and its tests remain standard-library-only.
 
 ```sh
@@ -73,32 +73,63 @@ The current [detector summary](results/track_b_detector_summary.csv) gives:
 | Germanium-74 | 140.249 | 5 |
 | Xenon-131 | 248.278 | 5 |
 
-Track C writes `results/track_c_galaxy_summary.csv` and
-`track_c_galaxies/galaxy_rotation_comparison.png`. Its high-redshift galaxies
-and NFW halos are synthetic; the baryonic velocity uses the spherical
-enclosed-mass approximation to an exponential disk, not the exact disk
-potential. The fixed FVS factor scales down that estimate and cannot produce
-an asymptotically flat curve for finite baryonic mass. The revised toy model
-instead adds an assumed cored soliton halo whose smooth curve approaches a
-flat asymptote; an optional undamped log-periodic ripple oscillates around it.
-This halo is not derived from Fibonacci-time dynamics and has divergent mass
-without an outer cutoff. The NFW comparison is synthetic and extrapolated
-beyond its virial radius; it need not match the soliton curve or remain flat.
-Neither track analyzes real observations or establishes the proposed physical
-mechanisms.
+Track C reads local SPARC Rotmod-style `.dat` files from `data/sparc/`.
+Place one galaxy per file, with whitespace-separated `Rad` (kpc), `Vobs`,
+`errV`, `Vgas`, `Vdisk`, and `Vbul` (km/s) as the first six columns.
+Additional columns and `#` comments are ignored; radii and errors must be
+positive. No data are downloaded. If there are no `.dat` files, the script
+automatically fits deterministic synthetic $z=6,11$ profiles generated
+from the existing NFW benchmarks and exact-disk baryons with fixed 5 km/s
+errors; these are not observations and intentionally favor the generating
+model. Changing the fitted baryon model leaves these benchmark data fixed.
 
-![Synthetic Track C baryonic, soliton, and NFW rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
+```sh
+python3 track_c_galaxies/galaxy_rotation_test.py
+# For synthetic profiles only, reproduce the spherical baryon approximation:
+python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
+```
 
-The current [galaxy summary](results/track_c_galaxy_summary.csv) reports these
-values at the outermost plotted radii:
+For synthetic profiles, the default `--baryon-model disk` uses the exact
+thin exponential-disk potential with modified Bessel functions. SPARC
+instead supplies its own baryonic velocity templates; the spherical option
+is rejected for SPARC because the six columns do not determine the disk
+mass and scale. The global fixed stellar mass-to-light ratios are 0.5
+(disk) and 0.7 (bulge); the gas template, including its sign, is used as
+provided. The ripple amplitude is fixed at zero.
 
-| Synthetic galaxy | Radius (kpc) | Baryons (km/s) | Smooth FVS (km/s) | Baryons + NFW (km/s) | FVS asymptote (km/s) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| $z=6$ | 400 | 20.74 | 213.35 | 148.59 | 213.18 |
-| $z=11$ | 200 | 14.66 | 150.86 | 109.05 | 150.74 |
+For each galaxy, bounded global optimization and local refinement fit the
+uncut FVS soliton amplitude and core radius, the cutoff model's amplitude,
+core radius and cutoff $R$, or the NFW velocity amplitude and scale radius.
+These are **independent per-galaxy fitted parameters**: no parameters are
+jointly fitted across galaxies. The global geometric factor
+$\eta_{\rm geom}=212/(248\varphi)$ is fixed in the earlier normalization
+ansatz, but that ansatz is **not imposed** on these free-amplitude fits.
+Consequently, these fits test halo shapes, not a parameter-free FVS
+prediction. The uncut soliton has divergent total mass; the cutoff variant
+has finite mass. Neither is derived from Fibonacci-time dynamics.
 
-These outer radii exceed the synthetic NFW virial radii, and the curves are
-not fitted to each other or to observed galaxies.
+For the soliton, the fitted amplitude is $v_{\rm sol,\infty}$ in the
+uncut profile (the same density normalization is used for the cutoff
+profile). For NFW it is $\sqrt{4\pi G\rho_s r_s^2}$ and the fitted scale is
+$r_s$. The amplitude bounds are $10^{-3}$ to $100$ times the largest of
+$\max V_{\rm obs}$, $\sqrt{\max|v_{\rm baryon}^2|}$, and 1 km/s;
+radius bounds are $10^{-3}r_{\min}$ to $10^3r_{\max}$. The global
+optimizer emits a warning if it does not converge.
+
+The script writes per-galaxy and combined fit metrics to
+[`results/track_c_galaxy_summary.csv`](results/track_c_galaxy_summary.csv)
+and plots up to the first four galaxies in
+`track_c_galaxies/galaxy_rotation_comparison.png`. The combined objective
+is the sum of independent per-galaxy $\chi^2$ values; `ALL` rows count all
+fitted parameters. AIC is $\chi^2+2k$, BIC is $\chi^2+k\ln n$, and reduced
+$\chi^2$ is $\chi^2/(n-k)$; the information criteria omit a common
+data-dependent likelihood constant and are comparable only on the same
+data. They assume independent Gaussian errors with fixed variances and do
+not include distance, inclination, baryonic, or correlated-error
+uncertainties. A fitted cutoff at a search bound is not a measurement.
+These exploratory benchmarks do not confirm a dark-matter replacement.
+
+![Track C synthetic rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
 
 The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
 completed all test, generation, and GWOSC analysis steps successfully. Its
