@@ -22,6 +22,63 @@ def fibonacci_intervals(steps):
     return intervals[:steps]
 
 
+def exact_fibonacci_coordinate(t, tau_0):
+    """Map t >= tau_0 to the distinct, piecewise-linear Fibonacci ruler."""
+    if not math.isfinite(tau_0) or tau_0 <= 0:
+        raise ValueError("tau_0 must be finite and positive")
+    if not math.isfinite(t) or t < tau_0:
+        raise ValueError("time must be finite and at least tau_0")
+    scaled = t / tau_0
+    if not math.isfinite(scaled):
+        raise ValueError("time divided by tau_0 exceeds the finite range")
+    lower, upper, coordinate = 1, 2, 1
+    while scaled > upper:
+        lower, upper = upper, lower + upper
+        coordinate += 1
+    return coordinate + (scaled - lower) / (upper - lower)
+
+
+def score_emergence_coordinates(peaks, tau_0):
+    """Score already-selected peaks; do not extend the ruler below tau_0."""
+    if not math.isfinite(tau_0) or tau_0 <= 0:
+        raise ValueError("tau_0 must be finite and positive")
+    previous = None
+    scored = matched = pairs = next_integer_pairs = unit_step_pairs = 0
+    matched_knots = set()
+    for row in peaks:
+        if not math.isfinite(row["arrival_time"]) or row["arrival_time"] < 0:
+            raise ValueError("peak time must be finite and non-negative")
+        if row["arrival_time"] < tau_0:
+            previous = None
+            continue
+        coordinate = exact_fibonacci_coordinate(row["arrival_time"], tau_0)
+        integer = round(coordinate)
+        residual = coordinate - integer
+        match = int(abs(residual) <= 0.25)
+        row.update(u_exact=coordinate, nearest_u_integer=integer,
+                   u_residual=residual, u_match=match)
+        scored += 1
+        matched += match
+        if match:
+            matched_knots.add(integer)
+        if previous is not None:
+            spacing = coordinate - previous["u_exact"]
+            unit_step = int(abs(spacing - 1) <= 0.25)
+            next_integer = int(match and previous["u_match"] and
+                               integer == previous["nearest_u_integer"] + 1)
+            row.update(u_spacing=spacing, u_spacing_residual=spacing - 1,
+                       u_unit_step_match=unit_step, u_next_integer_match=next_integer)
+            pairs += 1
+            unit_step_pairs += unit_step
+            next_integer_pairs += next_integer
+        previous = row
+    return {"scored_peak_count": scored, "matched_peak_count": matched,
+            "matched_knot_count": len(matched_knots),
+            "peak_match_fraction": matched / scored if scored else "",
+            "scored_pair_count": pairs, "unit_step_pair_count": unit_step_pairs,
+            "next_integer_pair_count": next_integer_pairs}
+
+
 def compute_t_fib_smooth(t, tau_0, sigma, n_max):
     """Evaluate the finite Gaussian envelope over Fibonacci-spaced times."""
     if tau_0 <= 0:
@@ -317,6 +374,9 @@ def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1,
             "is_escape_peak": 0, "nearest_fibonacci_index": "",
             "nearest_fibonacci_time": "", "fibonacci_residual": "",
             "fibonacci_match": "",
+            "u_exact": "", "nearest_u_integer": "", "u_residual": "", "u_match": "",
+            "u_spacing": "", "u_spacing_residual": "", "u_unit_step_match": "",
+            "u_next_integer_match": "",
         }
 
     if not math.isfinite(max_step) or not 0.001 <= max_step <= 0.1:
@@ -375,6 +435,8 @@ def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1,
 
     peaks = detect(events)
     continuous = detect(samples)
+    event_u = score_emergence_coordinates(peaks, tau_0)
+    continuous_u = score_emergence_coordinates(continuous, tau_0)
     matches = sum(row["fibonacci_match"] for row in peaks)
     matched_targets = len({row["nearest_fibonacci_index"] for row in peaks
                            if row["fibonacci_match"]})
@@ -393,6 +455,8 @@ def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1,
         row["continuous_matched_target_count"] = continuous_targets
         row["continuous_peak_match_fraction"] = (
             continuous_matches / len(continuous) if continuous else "")
+        row.update({f"event_u_{key}": value for key, value in event_u.items()})
+        row.update({f"continuous_u_{key}": value for key, value in continuous_u.items()})
     return rows
 
 

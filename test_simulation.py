@@ -14,6 +14,8 @@ from simulation import (
     compute_t_fib_fold,
     compute_t_fib_smooth,
     fibonacci_intervals,
+    exact_fibonacci_coordinate,
+    score_emergence_coordinates,
     simulate,
     simulate_periodic,
     add_binet_pairing,
@@ -65,6 +67,36 @@ class SimulationTests(unittest.TestCase):
 
     def test_fibonacci_intervals(self):
         self.assertEqual(fibonacci_intervals(7), [1, 1, 2, 3, 5, 8, 13])
+
+    def test_exact_fibonacci_coordinate_knots_and_interpolation(self):
+        knots = (1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233)
+        for index, knot in enumerate(knots, 1):
+            with self.subTest(knot=knot):
+                self.assertAlmostEqual(exact_fibonacci_coordinate(knot * 0.3, 0.3), index)
+                if index < len(knots):
+                    midpoint = (knot + knots[index]) / 2
+                    self.assertAlmostEqual(exact_fibonacci_coordinate(midpoint, 1), index + 0.5)
+        for time, tau in ((0.5, 1), (-1, 1), (float("nan"), 1),
+                          (float("inf"), 1), (1, 0), (1, float("nan"))):
+            with self.subTest(time=time, tau=tau), self.assertRaises(ValueError):
+                exact_fibonacci_coordinate(time, tau)
+
+    def test_emergence_coordinate_scoring_and_pair_boundaries(self):
+        peaks = [{"arrival_time": time} for time in (0.5, 1.25, 2.25, 3.5, 5.0, 5.01)]
+        summary = score_emergence_coordinates(peaks, 1)
+        self.assertNotIn("u_exact", peaks[0])
+        self.assertEqual(summary["scored_peak_count"], 5)
+        self.assertEqual([row["u_match"] for row in peaks[1:]], [1, 1, 1, 1, 1])
+        self.assertEqual(summary["matched_knot_count"], 4)
+        self.assertEqual(summary["scored_pair_count"], 4)
+        self.assertEqual(summary["next_integer_pair_count"], 3)
+        self.assertEqual(summary["unit_step_pair_count"], 3)
+        self.assertAlmostEqual(peaks[2]["u_spacing"], 1)
+        self.assertEqual(peaks[-1]["u_next_integer_match"], 0)
+        outside = [{"arrival_time": 1.250001}]
+        score_emergence_coordinates(outside, 1)
+        self.assertEqual(outside[0]["u_match"], 0)
+        self.assertEqual(score_emergence_coordinates([], 1)["peak_match_fraction"], "")
 
     def test_unitary_evolution_conserves_state_norm(self):
         rows, initial_norm = simulate(steps=12)
@@ -196,13 +228,22 @@ class SimulationTests(unittest.TestCase):
             self.assertAlmostEqual(abs(row["fibonacci_residual"]),
                                    min(abs(row["arrival_time"] - target) for target in targets))
             self.assertEqual(row["fibonacci_match"], int(abs(row["fibonacci_residual"]) <= 0.25))
+            self.assertAlmostEqual(row["u_exact"],
+                                   exact_fibonacci_coordinate(row["arrival_time"], 1))
+            self.assertAlmostEqual(row["u_residual"], row["u_exact"] - round(row["u_exact"]))
+            self.assertEqual(row["u_match"], int(abs(row["u_residual"]) <= 0.25))
         self.assertEqual(rows[0]["continuous_matched_peak_count"],
                          sum(row["fibonacci_match"] for row in continuous))
+        self.assertEqual(rows[0]["continuous_u_matched_peak_count"],
+                         sum(row["u_match"] for row in continuous))
         scaled = simulate_emergence(tau_0=2)
         for one, two in zip(all_rows, scaled):
             self.assertAlmostEqual(two["arrival_time"], 2 * one["arrival_time"])
             self.assertEqual(one["is_escape_peak"], two["is_escape_peak"])
             self.assertEqual(one["fibonacci_match"], two["fibonacci_match"])
+            self.assertEqual(one["u_match"], two["u_match"])
+            if one["u_exact"] != "":
+                self.assertAlmostEqual(one["u_exact"], two["u_exact"])
         self.assertEqual(simulate_emergence(generations=1)[0]["peak_match_fraction"], "")
         self.assertAlmostEqual(simulate_emergence(generations=2, damping=0)[-1]["mode_1_amplitude"], 0.5)
         self.assertTrue(all(math.isfinite(row["mode_1_amplitude"])
@@ -217,6 +258,8 @@ class SimulationTests(unittest.TestCase):
                 rows = list(csv.DictReader(stream))
             events = [row for row in rows if row["sample_kind"] == "event"]
             self.assertEqual(len(events), 144)
+            self.assertIn("continuous_u_matched_peak_count", rows[0])
+            self.assertIn("u_spacing_residual", rows[0])
             self.assertEqual(rows[0]["peak_count"], str(sum(row["is_escape_peak"] == "1"
                                                              for row in events)))
             alternate = Path(directory) / "alternate.csv"
@@ -260,8 +303,28 @@ class SimulationTests(unittest.TestCase):
                   for row in rows}
         self.assertEqual(groups, {(g, phase) for g in (0, 0.25, 0.5, 1, 2)
                                   for phase in (0, math.pi / 2, math.pi, 3 * math.pi / 2)})
+        for coupling, phase in groups:
+            group = [r for r in rows if r["nonlinear_coupling"] == coupling
+                     and r["initial_phase_offset_rad"] == phase]
+            for kind, prefix in (("event", "event_u_"),
+                                 ("continuous_peak", "continuous_u_")):
+                peaks = [r for r in group if r["sample_kind"] == kind and r["is_escape_peak"]]
+                eligible = [r for r in peaks if r["u_exact"] != ""]
+                self.assertEqual(group[0][prefix + "scored_peak_count"], len(eligible))
+                self.assertEqual(group[0][prefix + "matched_peak_count"],
+                                 sum(r["u_match"] for r in eligible))
+                self.assertEqual(group[0][prefix + "next_integer_pair_count"],
+                                 sum(r["u_next_integer_match"]
+                                     for r in eligible if r["u_next_integer_match"] != ""))
         comparison = emergence_runs(3, 1.0, -0.1, coupling=0.5)
         self.assertEqual({row["nonlinear_coupling"] for row in comparison}, {0, 0.5})
+        early = simulate_emergence(coupling=2, initial_phase=3 * math.pi / 2)
+        excluded = [row for row in early if row["sample_kind"] == "continuous_peak"
+                    and row["arrival_time"] < 1]
+        self.assertTrue(excluded)
+        self.assertTrue(all(row["u_exact"] == "" and row["u_match"] == "" for row in excluded))
+        self.assertEqual(early[0]["continuous_peak_count"] -
+                         early[0]["continuous_u_scored_peak_count"], len(excluded))
 
     def test_operator_cli_periodic_and_default(self):
         script = Path(__file__).with_name("simulation.py")
