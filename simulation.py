@@ -184,9 +184,237 @@ def simulate_periodic(steps=10, dt_unit=0.1,
     return rows, initial_norm
 
 
+def add_binet_pairing(rows, dt_unit=0.1,
+                      initial_state=(1 / math.sqrt(2), 1 / math.sqrt(2)),
+                      points=64):
+    """Add the proposed negative-index terms beside the unpaired baseline."""
+    plus, minus = map(complex, initial_state)
+    distance = [min(j, points - j) for j in range(points)]
+    even = [math.cos(2 * math.pi * j / points) for j in distance]
+    odd = [0.0 if j == 0 or 2 * j == points else
+           math.copysign(math.sin(2 * math.pi * distance[j] / points),
+                         points / 2 - j) for j in range(points)]
+    paired = [0j] * points
+    paired_norm_sum = 0.0
+    unpaired = [0j] * points
+    unpaired_norm_sum = 0.0
+    for row in rows:
+        interval = row["fibonacci_interval"]
+        dt = interval * dt_unit
+        plus *= complex(math.cos(dt), -math.sin(dt))
+        minus *= complex(math.cos(dt), math.sin(dt))
+        field = [plus * e + minus * o for e, o in zip(even, odd)]
+        residual = [field[j] - field[-j % points] for j in range(points)]
+        positive = [interval * dt_unit * value for value in residual]
+        sign = (-1) ** (row["step"] + 1)
+        paired_increment = [(1 + sign) * value for value in positive]
+        paired = [a + b for a, b in zip(paired, paired_increment)]
+        unpaired = [a + b for a, b in zip(unpaired, positive)]
+
+        def rms(values):
+            return math.sqrt(sum(abs(value) ** 2 for value in values) / points)
+
+        increment_norm = rms(paired_increment)
+        paired_norm_sum += increment_norm
+        unpaired_norm_sum += rms(positive)
+        row["binet_paired_partial_sum"] = rms(paired)
+        row["binet_paired_increment_norm"] = increment_norm
+        row["binet_paired_convergence_ratio"] = (
+            rms(paired) / paired_norm_sum if paired_norm_sum else 0.0)
+        row["unpaired_convergence_ratio"] = (
+            rms(unpaired) / unpaired_norm_sum if unpaired_norm_sum else 0.0)
+    return rows
+
+
+def _rk4_step(function, radius, state, step):
+    """Take one classical fourth-order Runge-Kutta step."""
+    k1 = function(radius, state)
+    k2 = function(radius + step / 2, tuple(y + step * k / 2 for y, k in zip(state, k1)))
+    k3 = function(radius + step / 2, tuple(y + step * k / 2 for y, k in zip(state, k2)))
+    k4 = function(radius + step, tuple(y + step * k for y, k in zip(state, k3)))
+    return tuple(y + step * (a + 2 * b + 2 * c + d) / 6
+                 for y, a, b, c, d in zip(state, k1, k2, k3, k4))
+
+
+def _qball_residual(profile, spacing, mass, omega, coupling, sextic, radius_max):
+    """Finite-difference residual and tridiagonal Jacobian for radial f(r)."""
+    count = len(profile) - 1
+    step2 = spacing**2
+    decay = math.sqrt(mass**2 - omega**2)
+    lower, diagonal, upper = [0.0] * (count + 1), [0.0] * (count + 1), [0.0] * (count + 1)
+    residual = [0.0] * (count + 1)
+
+    def nonlinear(value):
+        return (omega**2 - mass**2) * value + 2 * coupling * value**3 - 3 * sextic * value**5
+
+    def nonlinear_derivative(value):
+        return omega**2 - mass**2 + 6 * coupling * value**2 - 15 * sextic * value**4
+
+    residual[0] = 3 * (profile[1] - profile[0]) / step2 + nonlinear(profile[0])
+    diagonal[0] = -3 / step2 + nonlinear_derivative(profile[0])
+    upper[0] = 3 / step2
+    for index in range(1, count):
+        radius = index * spacing
+        value = profile[index]
+        residual[index] = (
+            (profile[index + 1] - 2 * value + profile[index - 1]) / step2
+            + (profile[index + 1] - profile[index - 1]) / (2 * radius * spacing)
+            + nonlinear(value)
+        )
+        lower[index] = 1 / step2 - 1 / (2 * radius * spacing)
+        diagonal[index] = -2 / step2 + nonlinear_derivative(value)
+        upper[index] = 1 / step2 + 1 / (2 * radius * spacing)
+    residual[count] = ((profile[count] - profile[count - 1]) / spacing
+                       + (decay + 1 / radius_max) * profile[count])
+    lower[count] = -1 / spacing
+    diagonal[count] = 1 / spacing + decay + 1 / radius_max
+    return residual, lower, diagonal, upper
+
+
+def _solve_tridiagonal(lower, diagonal, upper, rhs):
+    """Solve a tridiagonal linear system with the Thomas algorithm."""
+    diagonal, rhs = diagonal[:], rhs[:]
+    for index in range(1, len(diagonal)):
+        if abs(diagonal[index - 1]) < 1e-30:
+            raise ArithmeticError("singular Q-ball Newton system")
+        factor = lower[index] / diagonal[index - 1]
+        diagonal[index] -= factor * upper[index - 1]
+        rhs[index] -= factor * rhs[index - 1]
+    solution = [0.0] * len(diagonal)
+    if abs(diagonal[-1]) < 1e-30:
+        raise ArithmeticError("singular Q-ball Newton system")
+    solution[-1] = rhs[-1] / diagonal[-1]
+    for index in range(len(solution) - 2, -1, -1):
+        solution[index] = (rhs[index] - upper[index] * solution[index + 1]) / diagonal[index]
+    return solution
+
+
+def solve_qball_profile(mass=1.0, omega=0.8, coupling=1.0, sextic=0.5,
+                        radius_max=30.0, points=6001):
+    """Relax the flat-space radial Q-ball equation on a finite grid.
+
+    Units use c = hbar = 1. The Robin condition approximates exponential
+    decay at finite radius; this is not a gravitating solution.
+    """
+    parameters = (mass, omega, coupling, sextic, radius_max)
+    if any(not math.isfinite(value) for value in parameters):
+        raise ValueError("Q-ball parameters must be finite")
+    if (mass <= 0 or omega <= 0 or omega >= mass or coupling <= 0
+            or sextic <= 0 or radius_max <= 0
+            or not isinstance(points, int) or isinstance(points, bool) or points < 101):
+        raise ValueError("require 0 < omega < mass, positive couplings and radius, points >= 101")
+    if coupling**2 >= 4 * mass**2 * sextic:
+        raise ValueError("bounded Q-ball potential requires lambda^2 < 4 m^2 xi")
+    discriminant = coupling**2 - 4 * sextic * (mass**2 - omega**2)
+    if discriminant <= 0:
+        raise ValueError("omega is outside the Q-ball existence interval")
+    spacing = radius_max / (points - 1)
+    decay = math.sqrt(mass**2 - omega**2)
+    central = math.sqrt(coupling / (2 * sextic))
+    width = 2 / decay
+    radii = [index * spacing for index in range(points)]
+    values = [central * math.exp(-(radius / width) ** 2 / 2) for radius in radii]
+    converged = False
+    for _ in range(80):
+        residuals, lower, diagonal, upper = _qball_residual(
+            values, spacing, mass, omega, coupling, sextic, radius_max)
+        norm = max(abs(value) for value in residuals)
+        if norm < 1e-8:
+            converged = True
+            break
+        update = _solve_tridiagonal(lower, diagonal, upper, [-value for value in residuals])
+        scale = 1.0
+        while scale >= 1e-6:
+            candidate = [value + scale * delta for value, delta in zip(values, update)]
+            if all(math.isfinite(value) and value >= -1e-10 for value in candidate):
+                trial = _qball_residual(candidate, spacing, mass, omega, coupling,
+                                        sextic, radius_max)[0]
+                if max(abs(value) for value in trial) < norm:
+                    values = candidate
+                    break
+            scale /= 2
+        else:
+            raise RuntimeError("Q-ball relaxation did not find a decreasing positive step")
+    if not converged:
+        raise RuntimeError("Q-ball relaxation did not converge")
+    central = values[0]
+    residuals = _qball_residual(values, spacing, mass, omega, coupling,
+                                sextic, radius_max)[0]
+    residual = residuals[-1]
+    return {
+        "radius": radii, "profile": values, "central_amplitude": central,
+        "relaxation_boundary_residual": residual,
+        "relaxation_equation_residual": max(abs(value) for value in residuals),
+        "mass": mass, "omega": omega,
+        "lambda": coupling, "xi": sextic, "radius_max": radius_max,
+        "points": points,
+    }
+
+
+def qball_scattering(profile, energies=(1.1, 1.5, 2.0, 3.0), box_radius=20.0):
+    """Compute 1D Schrödinger reflection from a toy barrier built from f(r).
+
+    U(x)=lambda f(|x|)^2 is a phenomenological barrier, not the complete
+    linearized perturbation operator for a rotating Q-ball.
+    """
+    radius = profile["radius"]
+    field = profile["profile"]
+    mass, coupling = profile["mass"], profile["lambda"]
+    step = radius[1] - radius[0]
+    count = min(int(box_radius / step), len(radius) - 1)
+    if count < 10:
+        raise ValueError("Q-ball profile does not cover the scattering box")
+    potential = [coupling * field[index] ** 2 for index in range(count + 1)]
+    dx = step
+    extent = count * dx
+    results = []
+
+    def derivative(x, state, wave_number):
+        amplitude, slope = state
+        location = min(abs(x) / dx, count)
+        lower = int(location)
+        upper = min(lower + 1, count)
+        fraction = location - lower
+        barrier = potential[lower] * (1 - fraction) + potential[upper] * fraction
+        return slope, -(wave_number**2 - barrier) * amplitude
+
+    for energy in energies:
+        if not math.isfinite(energy) or energy <= mass:
+            raise ValueError("scattering energies must exceed the vacuum mass threshold")
+        wave_number = math.sqrt(energy**2 - mass**2)
+        amplitude = complex(math.cos(wave_number * extent),
+                            math.sin(wave_number * extent))
+        slope = 1j * wave_number * amplitude
+        state = (amplitude, slope)
+        for index in range(count, 0, -1):
+            x = index * dx
+            state = _rk4_step(
+                lambda position, current: derivative(position, current, wave_number),
+                x, state, -dx,
+            )
+        amplitude, slope = state
+        left_phase = complex(math.cos(-wave_number * extent),
+                             math.sin(-wave_number * extent))
+        incoming = 0.5 * (amplitude + slope / (1j * wave_number)) / left_phase
+        reflected = 0.5 * (amplitude - slope / (1j * wave_number)) * left_phase
+        reflection = abs(reflected / incoming) ** 2
+        transmission = 1 / abs(incoming) ** 2
+        results.append({
+            "energy": energy, "wave_number": wave_number,
+            "reflection": reflection, "transmission": transmission,
+            "flux_sum": reflection + transmission,
+            "barrier_peak": max(potential),
+            "box_radius": extent,
+            "qball_central_amplitude": profile["central_amplitude"],
+            "relaxation_boundary_residual": profile["relaxation_boundary_residual"],
+            "relaxation_equation_residual": profile["relaxation_equation_residual"],
+        })
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("operator", "waveform"), default="operator",
+    parser.add_argument("--mode", choices=("operator", "waveform", "qball"), default="operator",
                         help="simulation mode (default: operator)")
     parser.add_argument("--steps", type=int, default=10, help="number of Fibonacci time steps")
     parser.add_argument("--dt-unit", type=float, default=0.1, help="arbitrary time unit per Fibonacci interval")
@@ -197,11 +425,23 @@ def main():
     parser.add_argument("--t-max", type=float, default=10.0, help="maximum waveform time")
     parser.add_argument("--dt", type=float, default=0.1, help="waveform time step")
     parser.add_argument("--n-max", type=int, default=10, help="number of Fibonacci pulses")
+    parser.add_argument("--binet-pairing", action="store_true",
+                        help="include the proposed negative-index partner in periodic operator mode")
+    parser.add_argument("--mass", type=float, default=1.0, help="Q-ball mass parameter")
+    parser.add_argument("--omega", type=float, default=0.8, help="Q-ball frequency")
+    parser.add_argument("--lambda", dest="coupling", type=float, default=1.0,
+                        help="Q-ball quartic coupling")
+    parser.add_argument("--xi", type=float, default=0.5, help="Q-ball sextic coupling")
     parser.add_argument("--csv", metavar="PATH", help="write the output table to PATH instead of stdout")
     args = parser.parse_args()
 
     try:
-        if args.mode == "waveform":
+        if args.binet_pairing and (args.mode != "operator" or args.boundary != "periodic"):
+            raise ValueError("--binet-pairing requires --mode operator --boundary periodic")
+        if args.mode == "qball":
+            profile = solve_qball_profile(args.mass, args.omega, args.coupling, args.xi)
+            rows = qball_scattering(profile)
+        elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")
             if args.t_max < 0:
@@ -219,10 +459,17 @@ def main():
         else:
             operator = simulate_periodic if args.boundary == "periodic" else simulate
             rows, _ = operator(args.steps, args.dt_unit)
+            if args.binet_pairing:
+                rows = add_binet_pairing(rows, args.dt_unit)
     except ValueError as error:
         parser.error(str(error))
 
-    output = open(args.csv, "w", newline="", encoding="utf-8") if args.csv else nullcontext(sys.stdout)
+    default_path = "results/qball_scattering.csv" if args.mode == "qball" else None
+    path = args.csv or default_path
+    if path:
+        from pathlib import Path
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    output = open(path, "w", newline="", encoding="utf-8") if path else nullcontext(sys.stdout)
     with output as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
         writer.writeheader()

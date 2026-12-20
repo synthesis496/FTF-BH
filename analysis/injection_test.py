@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monte Carlo null and Fibonacci-echo injections through the fixed warp test."""
+"""Monte Carlo calibration of a broadband coherent echo-injection statistic."""
 
 import csv
 from pathlib import Path
@@ -19,7 +19,7 @@ import catalog_scanner as catalog
 ROOT = Path(__file__).resolve().parents[1]
 FIGURE_PATH = ROOT / "analysis" / "injection_test_results.png"
 SUMMARY_PATH = ROOT / "results" / "injection_summary.csv"
-TRIALS = 50
+TRIALS = 200
 SEED = 496
 SAMPLE_RATE = 4096
 RINGDOWN_AMPLITUDE = 5.0
@@ -27,7 +27,7 @@ ECHO_AMPLITUDE = 5.0
 GAMMA = 0.7
 TAU_KERR = catalog.kerr_timescale(62.0, 0.67)
 ECHO_SIGMA = 2 * TAU_KERR
-HARMONICS = (1.0, 2.0, 3.0)
+BROADBAND_KU = (0.2, 1.5)
 PSD_WINDOWS = 100
 KNOWN_DELAY = warp.MERGER_GPS["L1"] - warp.MERGER_GPS["H1"]
 
@@ -58,22 +58,16 @@ def coherent_harmonic_comparison(on_h1, on_l1, background_h1, background_l1,
     psd_h1 = np.mean(psd_h1, axis=0)
     psd_l1 = np.mean(psd_l1, axis=0)
     psd_product = psd_h1 * psd_l1
-    indices = np.array([np.argmin(np.abs(frequencies - k)) for k in HARMONICS])
-    if (len(set(indices)) != len(indices) or np.any(~np.isfinite(psd_product[indices]))
+    indices = np.flatnonzero((frequencies >= BROADBAND_KU[0])
+                             & (frequencies <= BROADBAND_KU[1]))
+    if (indices.size < 2 or np.any(~np.isfinite(psd_product[indices]))
             or np.any(psd_product[indices] <= 0)):
-        raise ValueError("harmonic bins must be distinct and have positive noise PSDs")
-    def coefficients(series):
-        centered = series - np.mean(series, axis=-1, keepdims=True)
-        return np.fft.rfft(centered * np.hanning(series.shape[-1]), axis=-1)[..., indices]
-
-    template_fft = coefficients(template)
-    if not np.any(np.abs(template_fft) > 0):
-        raise ValueError("the template must have nonzero harmonic coefficients")
-
-    def project(series, psd):
-        return np.sum(coefficients(series) * np.conj(template_fft) / psd[indices], axis=-1)
-
-    on_projection = project(on_h1, psd_h1)
+        raise ValueError("broadband bins must have positive finite noise PSDs")
+    _, template_power = warp.power_spectrum(template)
+    band_weights = template_power[indices] / psd_product[indices]
+    if not np.any(np.isfinite(band_weights) & (band_weights > 0)):
+        raise ValueError("template must have power inside the broadband integration band")
+    band_weights /= np.sum(band_weights)
     candidates_h1 = background_h1[psd_windows:]
     candidates_l1 = background_l1[:, psd_windows:]
     keep = (warp._background_veto_mask(candidates_h1)
@@ -82,7 +76,6 @@ def coherent_harmonic_comparison(on_h1, on_l1, background_h1, background_l1,
         raise ValueError("fewer than two background windows survive the glitch veto")
     candidates_h1 = candidates_h1[keep]
     candidates_l1 = candidates_l1[:, keep]
-    null_projection = project(candidates_h1, psd_h1)
     on_spectra, null_spectra = [], []
     on_scores, null_scores = [], []
     for on, null in zip(on_l1, candidates_l1):
@@ -90,8 +83,8 @@ def coherent_harmonic_comparison(on_h1, on_l1, background_h1, background_l1,
         _, null_cross = warp._negative_cross_spectrum(candidates_h1, null)
         on_spectra.append(on_cross)
         null_spectra.append(null_cross)
-        on_scores.append(-np.real(on_projection * np.conj(project(on, psd_l1))))
-        null_scores.append(-np.real(null_projection * np.conj(project(null, psd_l1))))
+        on_scores.append(np.sum(on_cross[indices] * band_weights))
+        null_scores.append(np.sum(null_cross[:, indices] * band_weights, axis=1))
     on_scores = np.asarray(on_scores)
     null_scores = np.asarray(null_scores)
     on_score = np.max(on_scores)
@@ -108,10 +101,11 @@ def coherent_harmonic_comparison(on_h1, on_l1, background_h1, background_l1,
     if np.any(~np.isfinite(spectral_std)) or np.any(spectral_std <= 0):
         raise ValueError("background spectral standard deviation must be positive")
     spectrum = (on_spectrum - np.mean(null_spectrum, axis=0)) / spectral_std
-    return frequencies, int(indices[0]), {
+    return frequencies, int(indices[np.argmin(np.abs(frequencies[indices] - 1))]), {
         "z": (on_score - mean) / std, "on": spectrum,
         "p": (1 + exceedances) / (len(null_score) + 1),
-        "background_count": len(null_score), "harmonic_bins": frequencies[indices],
+        "background_count": len(null_score), "broadband_bins": len(indices),
+        "integration_weights": band_weights,
         "on_score": on_score, "null_scores": null_score,
     }
 
@@ -187,7 +181,7 @@ def run_suite(trials=TRIALS, seed=SEED):
             output[condition].append({
                 "z": float(result["z"]), "p": float(result["p"]),
                 "spectrum": result["on"], "background_count": result["background_count"],
-                "harmonic_bins": result["harmonic_bins"],
+                "broadband_bins": result["broadband_bins"],
             })
     return frequencies, index, output
 
@@ -204,9 +198,10 @@ def save_results(frequencies, index, output, figure_path=FIGURE_PATH, summary_pa
         high = 1.0 if detections == total else beta.ppf(0.975, detections + 1, total - detections)
         rows.append({
             "condition": condition, "seed": seed, "trials": total,
-            "k_u_bin": frequencies[index], "mean_z": np.mean(z), "median_z": np.median(z),
-            "k_u_bins": ";".join(str(frequencies[np.argmin(np.abs(frequencies - k))])
-                                 for k in HARMONICS),
+            "reference_k_u_bin": frequencies[index],
+            "mean_z": np.mean(z), "median_z": np.median(z),
+            "k_u_band_low": BROADBAND_KU[0], "k_u_band_high": BROADBAND_KU[1],
+            "broadband_bins": trials[0]["broadband_bins"],
             "median_p": np.median(p), "p_le_0_05_count": detections,
             "p_le_0_05_fraction": detections / total,
             "fraction_95_low": low, "fraction_95_high": high,
@@ -218,7 +213,6 @@ def save_results(frequencies, index, output, figure_path=FIGURE_PATH, summary_pa
             "gate_start_seconds": warp.adaptive_gate(TAU_KERR)[0],
             "gate_end_seconds": warp.adaptive_gate(TAU_KERR)[1],
             "known_delay_seconds": KNOWN_DELAY,
-            "harmonic_targets": "1;2;3",
             "psd_training_windows": PSD_WINDOWS,
         })
     with Path(summary_path).open("w", newline="", encoding="utf-8") as stream:
@@ -237,9 +231,8 @@ def save_results(frequencies, index, output, figure_path=FIGURE_PATH, summary_pa
     ax_hist.set_xlabel("Template-phased coherent statistic z-score")
     ax_hist.set_ylabel("Trials")
     ax_hist.legend()
-    for harmonic in HARMONICS:
-        ax_spectrum.axvline(harmonic, color="black", linestyle="--", alpha=0.5)
-    ax_spectrum.set_xlim(0, 5)
+    ax_spectrum.axvspan(*BROADBAND_KU, color="black", alpha=0.1, label="$k_u$ integration band")
+    ax_spectrum.set_xlim(0, 3)
     ax_spectrum.set_xlabel(r"$k_u$ (cycles/$u$)")
     ax_spectrum.set_ylabel("Mean fixed-delay CSD z-score")
     ax_spectrum.legend()

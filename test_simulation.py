@@ -1,6 +1,7 @@
 import math
 import csv
 import io
+import tempfile
 import subprocess
 import sys
 import unittest
@@ -14,6 +15,9 @@ from simulation import (
     fibonacci_intervals,
     simulate,
     simulate_periodic,
+    add_binet_pairing,
+    solve_qball_profile,
+    qball_scattering,
 )
 
 
@@ -99,6 +103,45 @@ class SimulationTests(unittest.TestCase):
         self.assertAlmostEqual(rows[-1]["increment_norm"], math.sqrt(2) * 0.4)
         with self.assertRaises(ValueError):
             simulate_periodic(dt_unit=float("nan"))
+
+    def test_binet_pairing_cancels_even_indices_and_reports_baseline(self):
+        rows, _ = simulate_periodic(steps=6)
+        paired = add_binet_pairing(rows)
+        self.assertEqual(paired[1]["binet_paired_increment_norm"], 0)
+        self.assertEqual(paired[3]["binet_paired_increment_norm"], 0)
+        self.assertGreater(paired[0]["binet_paired_increment_norm"], 0)
+        for row in paired:
+            self.assertIn("unpaired_convergence_ratio", row)
+            self.assertIn("binet_paired_convergence_ratio", row)
+            self.assertGreaterEqual(row["binet_paired_convergence_ratio"], 0)
+
+    def test_relaxed_qball_profile_and_scattering_flux(self):
+        profile = solve_qball_profile(radius_max=20, points=2001)
+        self.assertEqual(len(profile["radius"]), 2001)
+        self.assertAlmostEqual(profile["radius"][-1], 20)
+        self.assertGreater(profile["central_amplitude"], 0)
+        self.assertLess(profile["profile"][-1], 1e-5)
+        self.assertLess(abs(profile["relaxation_boundary_residual"]), 1e-7)
+        self.assertLess(profile["relaxation_equation_residual"], 1e-8)
+        results = qball_scattering(profile)
+        self.assertEqual(len(results), 4)
+        for result in results:
+            self.assertAlmostEqual(result["flux_sum"], 1, places=6)
+            self.assertGreaterEqual(result["reflection"], 0)
+            self.assertGreaterEqual(result["transmission"], 0)
+        self.assertGreater(results[0]["reflection"], results[-1]["reflection"])
+
+    def test_qball_cli_writes_scattering_csv(self):
+        script = Path(__file__).with_name("simulation.py")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "qball.csv"
+            subprocess.run([sys.executable, str(script), "--mode", "qball",
+                            "--csv", str(output)], check=True, capture_output=True, text=True)
+            with output.open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 4)
+            self.assertIn("reflection", rows[0])
+            self.assertIn("transmission", rows[0])
 
     def test_operator_cli_periodic_and_default(self):
         script = Path(__file__).with_name("simulation.py")

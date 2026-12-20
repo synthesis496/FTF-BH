@@ -267,6 +267,24 @@ there is no demonstrated cancellation or convergence. A purely even state
 cancels pointwise by construction. The circle identifies spatial endpoints;
 it does not impose temporal periodicity or implement Binet's negative-index
 pairing, which remains a hypothesis rather than a consequence of this test.
+The optional `--binet-pairing` flag imposes
+$\Psi_{-n}=\Psi_n$ on this toy field, where here
+$\Psi_n=(I+m)s_n$, and adds each negative-index term to its
+positive-index partner:
+
+$$
+F_n\tau_0\Psi_n+F_{-n}\tau_0\Psi_{-n}
+=\left[1+(-1)^{n+1}\right]F_n\tau_0\Psi_n.
+$$
+
+Thus even-index pairs cancel exactly by construction and odd-index pairs
+double. The CSV reports paired and unpaired partial-sum norms divided by
+their respective cumulative increment norms. A smaller ratio is only a
+finite-sequence cancellation diagnostic: it is not evidence that the sum
+converges, nor a dynamical derivation of $\Psi_{-n}$ or its phase relation.
+For the default ten-step mixture, the paired RMS is about 8.545 and its
+ratio is 0.777, versus the unpaired RMS 7.748 and ratio 0.542. In this
+example pairing does not improve the normalized partial-sum diagnostic.
 
 ---
 
@@ -670,6 +688,18 @@ frequencies, its evolution under perturbation, and the mapping from return
 counts to physical arrival times must be outputs of the model, not fixed
 to $\varphi$ or $F_n$ during the calculation.
 
+`simulation.py --mode qball` provides a separate flat-space numerical
+exercise: it relaxes the radial Q-ball boundary-value equation on a finite
+uniform grid, imposes regularity at the origin and a decaying Robin
+condition at the outer boundary, and reports the boundary residual. It
+then scatters plane waves from the phenomenological one-dimensional barrier
+$U(x)=\lambda f(|x|)^2$ by integrating
+$\chi''+[k^2-U(x)]\chi=0$. The finite-difference relaxation and transfer
+integration are numerical diagnostics, not a gravitating solution or the
+complete coupled perturbation operator of a rotating Q-ball. Their
+reflection/transmission values must not be interpreted as predictions for
+black-hole interiors or calibrated gravitational-wave echoes.
+
 ### 6.3 Model development and falsification
 
 The following steps must use one fixed set of field parameters and an
@@ -745,9 +775,17 @@ constrain or support a model, not prove that it explains everything.
    examine finite-$N$ Fibonacci-weighted sums, phase residuals and increment
    norms. It is not a dynamical derivation of the Binet parity hypothesis;
    investigate non-toy dynamics and convergence separately.
-2. Run 1D and 3D nonlinear wave-scattering simulations off specified
-   solitonic profiles. Measure reflection/transmission coefficients,
-   breather spectra, damping and whether any echo sequence is genuinely
+2. `simulation.py --mode qball` relaxes the flat-space radial Q-ball
+   equation for $m=1,\omega=0.8,\lambda=1,\xi=0.5$ on a finite grid,
+   then scatters a 1D wave from the toy barrier $U(x)=\lambda f(|x|)^2$.
+   The default reflection fractions at energies $1.1,1.5,2,3$ (mass
+   units) are $0.9759,0.2117,0.01042,0.001144$; transmission is the
+   complement to numerical precision. These are diagnostics for the
+   selected scalar profile and phenomenological barrier, not relativistic
+   Q-ball perturbation predictions or black-hole scattering. Extend to
+   the full coupled perturbation equations and 1D/3D wave-scattering
+   simulations before drawing physical conclusions; measure breather
+   spectra, damping and whether any echo sequence is genuinely
    Fibonacci-spaced.
 3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,
    out-of-source backgrounds, detector-quality flags and independent
@@ -757,22 +795,30 @@ constrain or support a model, not prove that it explains everything.
    `analysis/fibonacci_time_warp.py`, `analysis/injection_test.py`, and
    `analysis/catalog_scanner.py` pipeline comparisons as exploratory
    baselines, not as calibrated detections.
-   The injection study now uses an inverse-PSD-weighted coherent projection
-   at three $k_u$ harmonics, with the injected waveform and detector delay
-   supplied to the statistic. Its disjoint off-source windows provide
-   an empirical null, but the toy study and catalog are small, unblinded or
-   narrowly blinded. They do not establish weak-echo sensitivity,
-   solitonic structure or a Fibonacci-spacing signal.
+   The injection study integrates template-weighted cross-spectral power
+   across inverse-PSD-weighted bins in $k_u\in[0.2,1.5]$, with the injected
+   waveform and detector delay supplied to the statistic. In 200 paired
+   trials per condition (seed 496), it reports 22/200 null trials
+   ($11.0\%,\,95\%\ \mathrm{CI}=[7.0\%,16.2\%]$) and 46/200 echo trials
+   ($23.0\%,\,95\%\ \mathrm{CI}=[17.4\%,29.5\%]$) with empirical
+   $p\le0.05$. The null rate exceeds the nominal 5%; this statistic is not
+   calibrated for controlled false positives, and the echo fraction is not
+   an unbiased sensitivity estimate. The statistic uses a known synthetic
+   waveform and delay and was motivated by earlier injections; the small
+   Gaussian-noise study is not a blind or preregistered calibration and
+   does not establish detection significance.
 4. The finite echo template has $\sigma=2\tau_{\text{Kerr}}$ and
    amplitudes proportional to $\gamma^n$. In the noiseless, bandpassed and
    warped template built by `analysis/injection_test.py`, about 46% of
    spectral power lies in $k_u\in[0.2,1)$, with its largest bin near
    $k_u=0.60$. This is a property of that finite injected waveform and
    processing, not an observational result or a universal prediction.
-   Preregister and test broadband integration over
-   $k_u\in[0.2,1.5]$ against matched null injections before using it as a
-   search statistic; the current three-harmonic statistic does not perform
-   this integration.
+   The present statistic integrates over bins in $k_u\in[0.2,1.5]$, but
+   its false-positive fraction is 11.0% in the fixed-seed calibration.
+   A better-controlled broadband statistic and independent preregistered
+   validation remain necessary; the known waveform and delay and choices
+   made after prior injections preclude treating these rates as blind-search
+   sensitivity or significance.
 
 ### Track B — Quantum and direct-detection benchmarks
 
