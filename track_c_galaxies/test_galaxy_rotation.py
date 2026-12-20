@@ -165,10 +165,14 @@ class GalaxyRotationTest(unittest.TestCase):
                             and row["galaxy"] == "Example")
                 self.assertEqual(zero["source"], "sparc")
                 self.assertEqual(int(zero["n_fitted"]), 0)
-                peak = np.argmax(baryon_squared)
-                self.assertAlmostEqual(float(zero["amplitude_km_s"])**2,
-                                       (212 / 248) * baryon_squared[peak])
-                self.assertAlmostEqual(float(zero["scale_kpc"]), radii[peak] / galaxy.PHI**2)
+                self.assertEqual(zero["amplitude_km_s"], "")
+                self.assertEqual(zero["scale_kpc"], "")
+                local_halo_squared = galaxy.ETA_GEOM * np.maximum(baryon_squared, 0)
+                expected = np.sqrt(baryon_squared + local_halo_squared)
+                self.assertAlmostEqual(
+                    float(zero["chi2"]),
+                    np.sum(((expected - observed) / 5)**2),
+                )
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     galaxy.main(["--data-dir", str(data), "--baryon-model", "spherical"])
 
@@ -201,14 +205,11 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual(len(zero), 3)
             for curve, baryon in galaxy.synthetic_curves("disk"):
                 row = next(row for row in zero if row["galaxy"] == curve.name)
-                peak = np.argmax(baryon)
-                amplitude = np.sqrt((212 / 248) * baryon[peak])
-                core = curve.radius[peak] / galaxy.PHI**2
-                x = curve.radius / core
-                expected = np.sqrt(baryon + amplitude**2 * (1 - np.arctan(x) / x))
+                halo_squared = galaxy.ETA_GEOM * np.maximum(baryon, 0)
+                expected = np.sqrt(baryon + halo_squared)
                 chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
-                self.assertAlmostEqual(float(row["amplitude_km_s"]), amplitude)
-                self.assertAlmostEqual(float(row["scale_kpc"]), core)
+                self.assertEqual(row["amplitude_km_s"], "")
+                self.assertEqual(row["scale_kpc"], "")
                 self.assertAlmostEqual(float(row["chi2"]), chi2)
             for row in zero:
                 self.assertEqual(int(row["n_fitted"]), 0)
@@ -233,9 +234,9 @@ class GalaxyRotationTest(unittest.TestCase):
                               np.array([2., 4., 8., 2.]), np.zeros(4))
         baryon = galaxy.sparc_baryon_squared(curve)
         params, _, _ = galaxy.zero_param_prediction(curve, baryon)
-        self.assertAlmostEqual(params[0]**2, (212 / 248) * 33)
-        self.assertAlmostEqual(params[1], 3 / galaxy.PHI**2)
-        with self.assertRaisesRegex(ValueError, "peak must be positive"):
+        self.assertEqual(params, [])
+        self.assertAlmostEqual(galaxy.ETA_GEOM, 212 / (248 * galaxy.PHI))
+        with self.assertRaisesRegex(ValueError, "invalid total velocity"):
             galaxy.zero_param_prediction(curve, -np.ones(4))
         with self.assertRaisesRegex(ValueError, "invalid total velocity"):
             galaxy.zero_param_prediction(curve, np.array([-1000., 4., 2., 1.]))
