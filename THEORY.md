@@ -140,6 +140,14 @@ at that time. For comparison, the periodic option uses $t_n=n\tau_0$.
 These Gaussian wave packets are phenomenological templates, not a derivation
 of a specific remnant or echo mechanism.
 
+Finite $\sigma$ multiplies the Fourier amplitude of each Gaussian by a
+Gaussian frequency envelope, while $\gamma^n$ downweights later pulses and
+broadens the spectrum of a finite train. Consequently, a finite damped train
+need not concentrate its warped spectral power at $k_u=1$; substantial
+power below one cycle per unit $u_{\rm exact}$ is possible. The amount and
+location depend on pulse width, damping, finite window, and phases, and are
+not universal predictions.
+
 ### Exact piecewise Fibonacci time-warping
 
 The logarithmic coordinate $u_{\log}(t)=\log_\varphi(t/\tau_0)$ makes Fibonacci arrivals only asymptotically unit-spaced: by Binet's formula,
@@ -404,6 +412,19 @@ Here $\psi_0$ is the stationary wave profile, $m$ is the field mass, $\mu$ is th
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
 
+**Candidate origin of a Fibonacci hierarchy (hypothesis):** A possible
+dynamical route is a weakly coupled, nearly integrable system with two
+internal or orbital phases. If a Poincaré return map has rotation number
+$\alpha=\Omega_1/\Omega_2=1/\varphi$, its continued-fraction convergents
+are $F_n/F_{n+1}$, so the best rational near-resonances have Fibonacci
+denominators. A model could hypothesize that enhanced returns at those
+denominators excite successive pulses, with $t_n=F_n\tau_0$ after specifying
+how one return maps to the time scale $\tau_0$. Neither the return map nor
+that pulse-selection rule follows from the equilibrium equations above.
+Finite-width and damping effects must be calculated from the perturbed
+field equations; the proposed chain from a soliton to the return map and
+then to echo times is a falsifiable mechanism, not a derivation.
+
 **Target-mass discrete resonant ladder (exploratory Track B prediction):**
 One phenomenological scaling ansatz links the electron rest energy,
 $m_ec^2=510.999\ {\rm keV}$, the target mass number $A$, and the Xenon-131
@@ -558,37 +579,108 @@ also need to account for the Standard Model, quantum gravity, cosmology and
 their established tests; nothing in this document does so. The following
 is a narrower, falsifiable **research program**, not a proven unification.
 
-### A shared starting point, not yet a prediction
+### 6.1 A shared starting point, not yet a prediction
 
-As one candidate to investigate, choose a complex scalar field $\Phi$ and
-an interaction with ordinary matter, and specify a covariant action such as
+As one candidate to investigate, choose a complex scalar field $\Phi$ with
+a global $U(1)$ symmetry and an interaction with ordinary matter. In units
+$c=\hbar=1$ and metric signature $(-,+,+,+)$, consider the explicit
+self-interacting potential
+
+$$
+X=|\Phi|^2,\qquad V(X)=m^2X-\lambda X^2+\xi X^3,
+\qquad m^2>0,\quad\lambda>0,\quad\xi>0.
+$$
+
+In four spacetime dimensions, $[\Phi]=$ mass, $[m]=$ mass,
+$[\lambda]=1$, and $[\xi]=$ mass$^{-2}$.
+For example, $\lambda^2<4m^2\xi$ makes $V(X)>0$ for $X>0$, while
+$\min_{X>0}V(X)/X=m^2-\lambda^2/(4\xi)<m^2$. These are useful
+non-topological-soliton/Q-ball existence conditions for this potential;
+they do not guarantee stability, gravitational viability, or an
+astrophysical solution.
 
 $$
 S=\int d^4x\sqrt{-g}\left[
 \frac{\mathcal R}{16\pi G}
 -g^{\mu\nu}\partial_\mu\Phi^*\partial_\nu\Phi
--V(|\Phi|^2)\right]
+-V(X)\right]
 +S_{\rm SM}[g,\psi]+S_{\rm int}[g,\Phi,\psi].
 $$
 
 Here $\mathcal R$ is the Ricci scalar, $\psi$ denotes Standard Model
-fields, and $V$ and $S_{\rm int}$ must be specified. This schematic
-effective field model combines ingredients rather than deriving or
-unifying them; it does not by itself quantize gravity or predict
-Fibonacci echoes, nuclear recoils or galaxy profiles. Its couplings must
-respect applicable symmetries and experimental constraints. An
-alternative field content may be necessary if a specified model fails.
+fields, and $S_{\rm int}$ remains unspecified. Variation with respect to
+$\Phi^*$ gives
+
+$$
+\Box_g\Phi-(m^2-2\lambda|\Phi|^2+3\xi|\Phi|^4)\Phi
+=J_{\rm int},\qquad
+J_{\rm int}=-\frac{1}{\sqrt{-g}}\frac{\delta S_{\rm int}}{\delta\Phi^*},
+\qquad \Box_g=\nabla_\mu\nabla^\mu.
+$$
+
+With $S_{\rm int}=0$, the source vanishes; the conjugate equation follows
+by complex conjugation. The Einstein equation is
+
+$$
+G_{\mu\nu}=8\pi G\left(T^{\Phi}_{\mu\nu}
++T^{\rm SM}_{\mu\nu}+T^{\rm int}_{\mu\nu}\right),
+\quad
+T^{\Phi}_{\mu\nu}=
+\partial_\mu\Phi^*\partial_\nu\Phi+
+\partial_\nu\Phi^*\partial_\mu\Phi
+-g_{\mu\nu}\left(
+g^{\alpha\beta}\partial_\alpha\Phi^*\partial_\beta\Phi+V(X)
+\right),
+$$
+
+where $T^{\rm int}_{\mu\nu}$ is the contribution from the specified
+interaction action (zero if absent). For a global $U(1)$-invariant
+interaction, the scalar current
+$j^\mu=i(\Phi^*\nabla^\mu\Phi-\Phi\nabla^\mu\Phi^*)$ is conserved on
+solutions. Matter couplings that break this symmetry need not conserve
+the scalar charge.
+
+In flat spacetime a spherical stationary Q-ball ansatz
+$\Phi=e^{-i\omega t}f(r)$, with real $f$, reduces the scalar equation to
+
+$$
+f''+\frac{2}{r}f'
++\left[\omega^2-m^2+2\lambda f^2-3\xi f^4\right]f=0,
+\quad f'(0)=0,\quad f(\infty)=0,
+\quad m^2-\frac{\lambda^2}{4\xi}<\omega^2<m^2.
+$$
+
+The frequency interval states the usual flat-space existence window for
+this example, not the stability range of every charge or its extension to
+gravity. A gravitating configuration requires solving the coupled Einstein
+and scalar equations with regular-center and asymptotic boundary
+conditions. This effective field model does not quantize gravity or
+predict Fibonacci echoes, nuclear recoils, or galaxy profiles. Its
+couplings must satisfy applicable constraints; different field content
+may be required if the model fails.
+
+### 6.2 Candidate dynamics and required derivation
+
+The route from a localized solution to observable recurrence remains
+unspecified. One candidate is the nearly integrable two-phase return-map
+hypothesis described in Section 5: perturb a Q-ball, calculate its internal
+and orbital mode frequencies and their nonlinear coupling, and derive the
+Poincaré map and pulse-selection rule from those equations. The ratio of
+frequencies, its evolution under perturbation, and the mapping from return
+counts to physical arrival times must be outputs of the model, not fixed
+to $\varphi$ or $F_n$ during the calculation.
+
+### 6.3 Model development and falsification
 
 The following steps must use one fixed set of field parameters and an
 explicit mapping from each system's measured initial conditions to its
 solution. Source properties may differ between systems; universal
 couplings cannot be silently refitted independently for each track.
 
-1. **Derive and solve:** Vary the specified action to obtain the field and
-   Einstein equations, stress-energy and conservation laws. Establish
-   units, admissible parameter ranges, initial/boundary conditions and
-   numerical convergence. Show whether localized solutions exist and are
-   stable under the relevant perturbations.
+1. **Derive and solve:** Establish units, admissible parameter ranges,
+   initial/boundary conditions and numerical convergence. Show whether
+   localized solutions exist and are stable under the relevant
+   perturbations.
 2. **Check compact objects:** For a candidate relativistic solution,
    calculate curvature invariants, horizon/causal structure and geodesic
    completeness; a regular coordinate or finite scalar field alone is
@@ -602,18 +694,41 @@ couplings cannot be silently refitted independently for each track.
    neither the target-mass ladder nor the cutoff halo above follows from
    this action as written. Check laboratory, gravitational and cosmological
    constraints before comparing the model with observations.
-4. **Test the golden ratio:** State a mechanism that produces $\varphi$
-   or Fibonacci times and a quantitative uncertainty before fitting data.
-   Compare it with the same model without that mechanism and with other
-   spacing ratios. A weighted series involving $\varphi$ proves mathematical
-   convergence, not that nature selects $\varphi$.
-5. **Preregister and falsify:** Fix priors, parameters, analysis windows
+4. **Preregister and falsify:** Fix priors, parameters, analysis windows
    and detection statistics before inspecting independent data. Include
    measurement uncertainties, selection effects, instrumental backgrounds
    and trials factors; calibrate recovery and false alarms with injections.
    Compare held-out predictions with conventional gravity, particle and
    background models using the same datasets and likelihoods. Report
    failed predictions and parameter exclusions as well as successes.
+
+### 6.4 KAM motivation and golden-ratio stability hypothesis
+
+The Kolmogorov--Arnold--Moser (KAM) theorem says, under suitable
+smoothness, non-degeneracy (twist), and sufficiently small perturbations,
+many invariant tori of a nearly integrable Hamiltonian system persist.
+The relevant frequency vectors must satisfy a Diophantine non-resonance
+condition; a common one-frequency form is
+$|q\alpha-p|\ge c/|q|^\nu$ for integers $p,q\ne0$, with constants
+$c>0$ and $\nu>1$. The golden ratio and its reciprocal are badly
+approximable: their continued fractions have all partial quotients equal
+to one, and their rational approximants are the Fibonacci ratios
+$F_n/F_{n+1}$. This makes $\varphi$ a useful candidate rotation number
+resistant to low-order rational resonance in some twist-map settings;
+"most irrational" refers here to this continued-fraction/badly-approximable
+sense, not to a unique universal KAM optimum.
+
+This is motivation, not a theorem that a scalar soliton selects
+$\varphi$. KAM does not select a unique irrational, guarantees persistence
+only under its hypotheses, and does not imply Fibonacci-spaced pulses,
+black-hole interior regularity, or gravitational-wave echoes. A test would
+derive a return map from the field equations, measure its rotation number
+and torus stability as coupling and perturbation strength vary, and compare
+the golden-ratio case with other Diophantine ratios and non-KAM controls.
+It should then test whether the same map predicts Fibonacci return counts
+and pulse times without inserting those times as a template. Loss of
+invariant tori, frequency drift, resonance overlap, or failure of the
+predicted pulse selection would falsify this proposed mechanism.
 
 Mathematical proofs establish statements conditional on the assumptions;
 numerical convergence checks support, but do not by themselves prove,
@@ -648,6 +763,16 @@ constrain or support a model, not prove that it explains everything.
    an empirical null, but the toy study and catalog are small, unblinded or
    narrowly blinded. They do not establish weak-echo sensitivity,
    solitonic structure or a Fibonacci-spacing signal.
+4. The finite echo template has $\sigma=2\tau_{\text{Kerr}}$ and
+   amplitudes proportional to $\gamma^n$. In the noiseless, bandpassed and
+   warped template built by `analysis/injection_test.py`, about 46% of
+   spectral power lies in $k_u\in[0.2,1)$, with its largest bin near
+   $k_u=0.60$. This is a property of that finite injected waveform and
+   processing, not an observational result or a universal prediction.
+   Preregister and test broadband integration over
+   $k_u\in[0.2,1.5]$ against matched null injections before using it as a
+   search statistic; the current three-harmonic statistic does not perform
+   this integration.
 
 ### Track B — Quantum and direct-detection benchmarks
 
