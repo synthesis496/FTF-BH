@@ -264,10 +264,12 @@ values, and the RMS wrapped phase difference between reflected field values
 cancellation diagnostic, not proof of convergence. For the default mixture
 the tenth-step increment RMS is 5.5 and the partial-sum RMS is about 7.748:
 there is no demonstrated cancellation or convergence. A purely even state
-cancels pointwise by construction. The circle identifies spatial endpoints;
-it does not impose temporal periodicity or implement Binet's negative-index
-pairing, which remains a hypothesis rather than a consequence of this test.
-The optional `--binet-pairing` flag imposes
+cancels pointwise by construction. The circle identifies spatial endpoints
+and does not impose temporal periodicity. Without `--binet-pairing`, this
+calculation has no
+negative-index terms; the optional flag adds the proposed pairing to the
+toy model. The pairing remains a hypothesis rather than a consequence of
+the unpaired test. The flag imposes
 $\Psi_{-n}=\Psi_n$ on this toy field, where here
 $\Psi_n=(I+m)s_n$, and adds each negative-index term to its
 positive-index partner:
@@ -776,7 +778,7 @@ candidate counts, in that phase order, are:
 | 0.25 | 0/41 | 3/42 | 3/42 | 0/41 |
 | 0.5 | 0/40 | 0/41 | 0/41 | 0/40 |
 | 1 | 2/45 | 4/54 | 0/48 | 1/45 |
-| 2 | 1/63 | 2/105 | 1/92 | 1/93 |
+| 2 | 1/61 | 2/105 | 1/92 | 1/93 |
 
 The same selected peaks are also scored **after detection** with the
 piecewise $u_{\text{exact}}$ ruler of Section 2. A peak matches if
@@ -802,7 +804,7 @@ parentheses, in the same phase order:
 | 0.25 | 21/41 (0) | 22/42 (0) | 24/42 (1) | 20/41 (0) |
 | 0.5 | 22/40 (2) | 21/41 (1) | 21/41 (1) | 19/40 (0) |
 | 1 | 25/45 (3) | 29/54 (1) | 23/48 (0) | 24/45 (0) |
-| 2 | 33/63 (1) | 56/105 (1) | 49/92 (1) | 48/92 (1) |
+| 2 | 31/61 (1) | 56/105 (1) | 49/92 (1) | 48/92 (1) |
 
 The final entry excludes one peak before $\tau_0$. For the uncoupled
 zero-offset control, 22/42 peaks match in $u_{\text{exact}}$ but cover
@@ -821,15 +823,13 @@ coincidences are not independent validation or proof of a Fibonacci-only
 sequence. At $g=0.25$ and $0.5$ all peak and match counts above are unchanged
 when the maximum step is halved to 0.01; several $g=1$ and $g=2$ runs
 change counts at that resolution. For example, at zero offset the warped
-counts change from 25/45 to 26/44 at $g=1$, and from 33/63 to 37/66 at
-$g=2$. These sensitive runs are not converged,
-and results can also vary between numerical environments: the earlier
-checked-in $g=2$, zero-offset run had 61 dense candidates, versus 63 in
-this regeneration. No Lyapunov test establishes chaos. Neither the prescribed substitution,
-frequency ratio and threshold nor the dimer follows from Q-ball
-perturbations; the Fibonacci word has combinatorial Fibonacci structure by
-construction. Controls, convergence and an independently derived physical
-escape process remain necessary.
+counts change from 25/45 to 26/44 at $g=1$, and from 31/61 to 37/66 at
+$g=2$. The checked-in results are the step-0.02 values, not converged
+strong-coupling estimates. No Lyapunov test establishes chaos. Neither the
+prescribed substitution, frequency ratio and threshold nor the dimer
+follows from Q-ball perturbations; the Fibonacci word has combinatorial
+Fibonacci structure by construction. Controls, convergence and an
+independently derived physical escape process remain necessary.
 
 `simulation.py --mode qball` provides a separate flat-space numerical
 exercise: it relaxes the radial Q-ball boundary-value equation on a finite
@@ -926,9 +926,9 @@ constrain or support a model, not prove that it explains everything.
    complement to numerical precision. These are diagnostics for the
    selected scalar profile and phenomenological barrier, not relativistic
    Q-ball perturbation predictions or black-hole scattering. Extend to
-   the full coupled perturbation equations and 1D/3D wave-scattering
-   simulations before drawing physical conclusions; measure breather
-   spectra, damping and whether any echo sequence is genuinely
+   the full coupled perturbation equations and higher-dimensional
+   wave-scattering simulations before drawing physical conclusions; measure
+   breather spectra, damping and whether any echo sequence is genuinely
    Fibonacci-spaced.
    The separate `--mode emergence --sweep` surrogate compares imposed
    golden-ratio substitution and nonlinear dimer dynamics. Event-only
@@ -956,7 +956,9 @@ constrain or support a model, not prove that it explains everything.
    ($23.0\%,\,95\%\ \mathrm{CI}=[17.4\%,29.5\%]$) with empirical
    $p\le0.05$. The null rate exceeds the nominal 5%; this statistic is not
    calibrated for controlled false positives, and the echo fraction is not
-   an unbiased sensitivity estimate. The statistic uses a known synthetic
+   an unbiased sensitivity estimate. Although the broadband integration is
+   implemented, a better-calibrated statistic and independent preregistered
+   validation remain necessary. The statistic uses a known synthetic
    waveform and delay and was motivated by earlier injections; the small
    Gaussian-noise study is not a blind or preregistered calibration and
    does not establish detection significance.
@@ -968,9 +970,8 @@ constrain or support a model, not prove that it explains everything.
    processing, not an observational result or a universal prediction.
    The present statistic integrates over bins in $k_u\in[0.2,1.5]$, but
    its false-positive fraction is 11.0% in the fixed-seed calibration.
-   A better-controlled broadband statistic and independent preregistered
-   validation remain necessary; the known waveform and delay and choices
-   made after prior injections preclude treating these rates as blind-search
+   The known waveform and delay, and choices made after prior injections,
+   preclude treating these rates as blind-search
    sensitivity or significance.
 
 ### Track B — Quantum and direct-detection benchmarks

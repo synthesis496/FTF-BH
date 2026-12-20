@@ -21,3 +21,12 @@ Apply these standards to all changes in this repository.
 
 - Preserve the defined notation consistently across `THEORY.md`, `README.md`, and code: `\varphi`, `F_n`, `\tau_0`, `\tau_{\text{Kerr}}`, `u_{\text{exact}}`, and `k_u`.
 - Do not silently rename, redefine, or substitute these symbols. When referring to the same quantities in prose, equations, documentation, tests, and code, retain their established meaning and notation.
+
+## Cross-section reuse
+
+- Before adding coordinates, rulers, or metrics in code, check the relevant definitions in Sections 1–6 of `THEORY.md` and reuse them where applicable (including `u_{\text{exact}}(t)` and `\tau_{\text{Kerr}}`) rather than introducing a competing approximation such as a linear-time surrogate.
+
+## Full-document limitation sync
+
+- Whenever a change resolves a limitation or adds a diagnostic, audit every section of `THEORY.md` and `README.md` for stale implementation claims. Replace resolved "not implemented" statements with behavior and numerical results verified against the relevant `results/*.csv` files.
+- Preserve valid unresolved limitations and scientific disclaimers; do not imply that implementing a diagnostic validates its physical interpretation, calibration, or empirical significance.
