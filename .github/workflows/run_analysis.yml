@@ -50,7 +50,7 @@ jobs:
           python simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
           python simulation.py --mode qball
           python simulation.py --mode waveform --csv results/waveform_results.csv
-          python simulation.py --mode emergence
+          python simulation.py --mode emergence --sweep
 
       - name: Generate and verify Track B and C outputs
         run: |

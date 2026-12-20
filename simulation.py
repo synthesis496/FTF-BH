@@ -238,8 +238,44 @@ def folding_field(x, first, second, offset=0.0):
     return folded, field(folded) + offset - field(-folded)
 
 
-def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1):
-    """Sample a prescribed substitution-driven two-oscillator toy model."""
+def evolve_coupled_modes(states, duration, damping, coupling, fold_factor, max_step=0.02):
+    """Split-step cubic dimer with exact radial and linear-coupling substeps."""
+    if not math.isfinite(max_step) or max_step <= 0:
+        raise ValueError("max_step must be finite and positive")
+    count = math.ceil(duration / max_step)
+    step = duration / count
+    beta = 2 * math.pi / PHI
+    frequencies = (beta, beta / PHI)
+    amplitudes = list(states)
+
+    def radial(values):
+        result = []
+        for value in values:
+            magnitude = abs(value)
+            if magnitude < 1e-14:
+                raise ValueError("radial relaxation is undefined at zero amplitude")
+            radius = 1 + (magnitude - 1) * math.exp(damping * step / 2)
+            result.append(radius * value / magnitude)
+        return result
+
+    def onsite(values):
+        return [value * cmath.exp(0.5j * step * (frequency + coupling * abs(value)**2))
+                for value, frequency in zip(values, frequencies)]
+
+    angle = coupling * fold_factor * step / 4
+    cosine, sine = math.cos(angle), math.sin(angle)
+    for _ in range(count):
+        amplitudes = onsite(radial(amplitudes))
+        first, second = amplitudes
+        amplitudes = [cosine * first + 1j * sine * second,
+                      cosine * second + 1j * sine * first]
+        amplitudes = radial(onsite(amplitudes))
+    return amplitudes
+
+
+def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1,
+                       coupling=0.0, initial_phase=0.0, max_step=0.02):
+    """Compare event and dense-sampled peaks in a substitution-driven toy model."""
     if (not isinstance(generations, int) or isinstance(generations, bool)
             or not 1 <= generations <= 16):
         raise ValueError("emergence steps must be an integer between 1 and 16")
@@ -247,44 +283,74 @@ def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1):
         raise ValueError("tau_0 must be finite and positive")
     if not math.isfinite(damping) or damping > 0:
         raise ValueError("emergence damping must be finite and non-positive")
+    if not math.isfinite(coupling) or not 0 <= coupling <= 4:
+        raise ValueError("nonlinear coupling must be finite and between 0 and 4")
+    if not math.isfinite(initial_phase):
+        raise ValueError("initial phase must be finite")
 
     word = "A"
     for _ in range(generations):
         word = "".join("AB" if symbol == "A" else "A" for symbol in word)
 
     beta = 2 * math.pi / PHI
-    states = [0.5 + 0j, -1.5 + 0j]
+    states = [0.5 + 0j, -1.5 * cmath.exp(1j * initial_phase)]
     elapsed = 0.0
-    rows = []
-    for index, symbol in enumerate(word, 1):
-        scaled_duration = 1 if symbol == "A" else PHI
-        duration = tau_0 * scaled_duration
-        elapsed += duration
-        if not math.isfinite(elapsed):
-            raise ValueError("emergence elapsed time exceeds the finite range")
-        decay = math.exp(damping * scaled_duration)
-        for mode, frequency_ratio in enumerate((1.0, 1 / PHI)):
-            # Radial relaxation supplies the nonlinear unit-cycle completion.
-            radius = 1 + (abs(states[mode]) - 1) * decay
-            phase_factor = cmath.exp(1j * beta * frequency_ratio * scaled_duration)
-            states[mode] = radius * states[mode] / abs(states[mode]) * phase_factor
-        folded, output = folding_field(0.25, *states)
-        phase_difference = states[0] * (-states[1]).conjugate()
+    events, samples = [], []
+
+    def observe(time, symbol, index, state, sample_kind):
+        folded, output = folding_field(0.25, *state)
+        phase_difference = state[0] * (-state[1]).conjugate()
         residual = math.atan2(phase_difference.imag, phase_difference.real)
-        # Divide out the fixed probe projection and current mode amplitudes.
         power = abs(output) ** 2 / (
             4 * math.sin(2 * math.pi * folded) ** 2
-            * (abs(states[0]) + abs(states[1])) ** 2
+            * (abs(state[0]) + abs(state[1])) ** 2
         )
-        rows.append({
-            "event": index, "interval": symbol, "arrival_time": elapsed,
-            "folded_coordinate": folded, "mode_1_amplitude": abs(states[0]),
-            "mode_2_amplitude": abs(states[1]), "escape_power": abs(output) ** 2,
-            "normalized_interference": power, "phase_lock_residual_rad": residual,
+        return {
+            "nonlinear_coupling": coupling, "initial_phase_offset_rad": initial_phase,
+            "damping": damping, "tau_0": tau_0, "generations": generations,
+            "max_step_tau_0": max_step,
+            "sample_kind": sample_kind, "event": index, "interval": symbol,
+            "arrival_time": time, "folded_coordinate": folded,
+            "mode_1_amplitude": abs(state[0]), "mode_2_amplitude": abs(state[1]),
+            "escape_power": abs(output) ** 2, "normalized_interference": power,
+            "phase_lock_residual_rad": residual,
             "is_escape_peak": 0, "nearest_fibonacci_index": "",
             "nearest_fibonacci_time": "", "fibonacci_residual": "",
             "fibonacci_match": "",
-        })
+        }
+
+    if not math.isfinite(max_step) or not 0.001 <= max_step <= 0.1:
+        raise ValueError("emergence step must be finite and between 0.001 and 0.1")
+    samples.append(observe(0.0, "", 0, states, "continuous_peak"))
+    for index, symbol in enumerate(word, 1):
+        scaled_duration = 1 if symbol == "A" else PHI
+        duration = tau_0 * scaled_duration
+        start = elapsed
+        elapsed = start + duration
+        if not math.isfinite(elapsed):
+            raise ValueError("emergence elapsed time exceeds the finite range")
+        count = math.ceil(scaled_duration / max_step)
+        step = scaled_duration / count
+        start_states = states[:]
+        probe = 0.25 if symbol == "A" else 0.5
+        fold_factor = math.sin(2 * math.pi * ((PHI * probe) % 1)) ** 2
+        for sample in range(1, count + 1):
+            if coupling:
+                states = evolve_coupled_modes(states, step, damping, coupling,
+                                              fold_factor, max_step)
+            else:
+                position = scaled_duration * sample / count
+                decay = math.exp(damping * position)
+                states = []
+                for value, frequency_ratio in zip(start_states, (1.0, 1 / PHI)):
+                    radius = 1 + (abs(value) - 1) * decay
+                    states.append(radius * value / abs(value) *
+                                  cmath.exp(1j * beta * frequency_ratio * position))
+            time = elapsed if sample == count else start + tau_0 * step * sample
+            row = observe(time, symbol, index, states, "continuous_peak")
+            samples.append(row)
+            if sample == count:
+                events.append(dict(row, sample_kind="event"))
 
     targets = [(1, tau_0)]
     previous, current, fib_index = 1, 2, 3
@@ -292,25 +358,54 @@ def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1):
         targets.append((fib_index, current * tau_0))
         previous, current = current, previous + current
         fib_index += 1
-    peaks = []
-    for i in range(1, len(rows) - 1):
-        value = rows[i]["normalized_interference"]
-        if (value >= 0.8 and value > rows[i - 1]["normalized_interference"]
-                and value > rows[i + 1]["normalized_interference"]):
-            row = rows[i]
-            fib_n, target = min(targets, key=lambda item: abs(row["arrival_time"] - item[1]))
-            difference = row["arrival_time"] - target
-            row.update(is_escape_peak=1, nearest_fibonacci_index=fib_n,
-                       nearest_fibonacci_time=target, fibonacci_residual=difference,
-                       fibonacci_match=int(abs(difference) <= 0.25 * tau_0))
-            peaks.append(row)
+    def detect(series):
+        peaks = []
+        for i in range(1, len(series) - 1):
+            value = series[i]["normalized_interference"]
+            if (value >= 0.8 and value > series[i - 1]["normalized_interference"]
+                    and value > series[i + 1]["normalized_interference"]):
+                row = series[i]
+                fib_n, target = min(targets, key=lambda item: abs(row["arrival_time"] - item[1]))
+                difference = row["arrival_time"] - target
+                row.update(is_escape_peak=1, nearest_fibonacci_index=fib_n,
+                           nearest_fibonacci_time=target, fibonacci_residual=difference,
+                           fibonacci_match=int(abs(difference) <= 0.25 * tau_0))
+                peaks.append(row)
+        return peaks
+
+    peaks = detect(events)
+    continuous = detect(samples)
     matches = sum(row["fibonacci_match"] for row in peaks)
+    matched_targets = len({row["nearest_fibonacci_index"] for row in peaks
+                           if row["fibonacci_match"]})
+    continuous_matches = sum(row["fibonacci_match"] for row in continuous)
+    continuous_targets = len({row["nearest_fibonacci_index"] for row in continuous
+                              if row["fibonacci_match"]})
+    rows = events + continuous
     for row in rows:
         row["peak_count"] = len(peaks)
         row["matched_peak_count"] = matches
         row["fibonacci_target_count"] = len(targets)
         row["peak_match_fraction"] = matches / len(peaks) if peaks else ""
+        row["matched_target_count"] = matched_targets
+        row["continuous_peak_count"] = len(continuous)
+        row["continuous_matched_peak_count"] = continuous_matches
+        row["continuous_matched_target_count"] = continuous_targets
+        row["continuous_peak_match_fraction"] = (
+            continuous_matches / len(continuous) if continuous else "")
     return rows
+
+
+def emergence_runs(generations, tau_0, damping, coupling=0.0, sweep=False, max_step=0.02):
+    """Run the same event/peak protocol across a fixed coupling/phase grid."""
+    if sweep:
+        couplings = (0.0, 0.25, 0.5, 1.0, 2.0)
+        phases = (0.0, math.pi / 2, math.pi, 3 * math.pi / 2)
+    else:
+        couplings = (0.0, coupling) if coupling else (0.0,)
+        phases = (0.0,)
+    return [row for strength in couplings for phase in phases
+            for row in simulate_emergence(generations, tau_0, damping, strength, phase, max_step)]
 
 
 def _rk4_step(function, radius, state, step):
@@ -523,6 +618,13 @@ def main():
     parser.add_argument("--xi", type=float, default=0.5, help="Q-ball sextic coupling")
     parser.add_argument("--damping", type=float, default=-0.1,
                         help="non-positive emergence radial relaxation rate (default: -0.1)")
+    parser.add_argument("--emergence-step", type=float, default=0.02,
+                        help="maximum dimensionless emergence integration step in [0.001,0.1]")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--nonlinear-coupling", type=float, default=0.0,
+                       help="emergence cubic coupling, dimensionless in [0,4]")
+    group.add_argument("--sweep", action="store_true",
+                       help="run the fixed emergence coupling and initial-phase grid")
     parser.add_argument("--csv", metavar="PATH", help="write the output table to PATH instead of stdout")
     args = parser.parse_args()
 
@@ -533,7 +635,8 @@ def main():
             profile = solve_qball_profile(args.mass, args.omega, args.coupling, args.xi)
             rows = qball_scattering(profile)
         elif args.mode == "emergence":
-            rows = simulate_emergence(args.steps, args.tau_0, args.damping)
+            rows = emergence_runs(args.steps, args.tau_0, args.damping,
+                                  args.nonlinear_coupling, args.sweep, args.emergence_step)
         elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")

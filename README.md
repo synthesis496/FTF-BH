@@ -203,7 +203,7 @@ outputs generated with the commands below:
 | [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy with explicit Binet pairing, ten Fibonacci intervals with `dt_unit = 0.1`; the final unpaired partial-sum RMS is about 7.748 and paired RMS about 8.545. |
 | [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
 | [`qball_scattering.csv`](results/qball_scattering.csv) | Flat-space relaxed Q-ball profile scattered by the illustrative barrier $U(x)=\lambda f(|x|)^2$; default reflection is 0.9759, 0.2117, 0.01042 and 0.001144 at energies 1.1, 1.5, 2 and 3. |
-| [`emergence_results.csv`](results/emergence_results.csv) | Two-mode, substitution-sampled toy: 37 peak candidates in 144 events, with 0/37 matching an in-window Fibonacci time within $0.25\tau_0$. |
+| [`emergence_results.csv`](results/emergence_results.csv) | Two-mode coupling and phase sweep; event-only and dense-sampled peak candidates compared with Fibonacci times. |
 
 Regenerate these files from the repository root with:
 
@@ -211,7 +211,7 @@ Regenerate these files from the repository root with:
 python3 simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
 python3 simulation.py --mode waveform --csv results/waveform_results.csv
 python3 simulation.py --mode qball
-python3 simulation.py --mode emergence
+python3 simulation.py --mode emergence --sweep
 ```
 
 The operator defaults to `--boundary open` and retains its previous
@@ -245,23 +245,52 @@ numerical precision. This is a toy barrier, **not** the complete
 linearized Q-ball perturbation operator, a gravitating configuration, or
 an astrophysical prediction.
 
-`--mode emergence` applies fractional golden-ratio folding and the centered
-mirror to a two-mode field at a fixed probe, using prescribed $A\to AB$,
-$B\to A$ intervals $\tau_0$ and $\varphi\tau_0$. A nonlinear radial
-relaxation completes the exponential map into two bounded unit cycles.
-`--steps` selects the substitution generations (default 10), `--tau-0`
-sets the time scale, `--damping` sets the non-positive radial rate
-(default -0.1; zero has no attraction), and `--csv PATH` overrides the
-default output. Rows record all sampled events; `is_escape_peak` identifies
-strict adjacent-sample maxima with normalized interference at least 0.8,
-and only those rows contain nearest-target residuals and match flags. The
-wrapped phase residual is relative to constructive phase alignment. The
-default run has 11 distinct Fibonacci targets in the observation window;
-$F_1=F_2=1$ is counted once. Peak selection never uses those targets.
-The observed 0/37 matches do not establish Fibonacci-spaced recurrence.
-The substitution and frequency ratio are imposed, folding is a readout,
-and no Q-ball coupling, physical escape, or continuous-time peak search is
-derived. See Section 6.2 of [THEORY.md](THEORY.md) for the map and limits.
+`--mode emergence` tests a folded two-mode toy with prescribed
+$A\to AB$, $B\to A$ intervals $\tau_0$ and $\varphi\tau_0$. The uncoupled
+control's amplitudes relax but its phases drift with beat period
+$\varphi^3\tau_0\approx4.236\tau_0$. Its original event-only detector has
+0/37 matches: in fact, no eligible event can be within $0.25\tau_0$ of any
+target, regardless of the dynamics.
+
+The optional Kerr-type cubic term and folded, interval-dependent mode
+exchange are a phenomenological nonlinear dimer, not a derived Q-ball
+perturbation. `--nonlinear-coupling 0.5` runs the uncoupled and selected
+coupled case together; `--sweep` instead runs couplings
+$g=(0,0.25,0.5,1,2)$ at initial offsets $(0,\pi/2,\pi,3\pi/2)$.
+`--steps`, `--tau-0`, `--damping`, and `--csv PATH` set the substitution
+generations, time scale, non-positive radial rate, and output path;
+`--emergence-step` controls the maximum dimensionless integration step
+(default 0.02). The default without either coupling option runs only the
+uncoupled zero-offset case.
+
+Both event-only and dense-sampled detectors use the same normalized
+interference threshold 0.8 and strict neighboring-sample maxima, before
+comparison to the 11 distinct in-window Fibonacci targets within
+$0.25\tau_0$. $F_1=F_2=1$ counts once. The CSV's `sample_kind=event`
+rows include every event; `continuous_peak` rows include the dense-sampled
+peak candidates. `peak_count` and `matched_peak_count` describe event
+peaks, while the `continuous_` columns describe dense peaks; summaries
+repeat per run. Matched rows include their nearest target, time residual,
+and phase offset. These are interference maxima, not measured escape flux.
+
+The dense-sampled matched/total candidate counts for the four phase
+offsets, in the order above, are:
+
+| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 5/42 | 1/42 | 1/42 | 1/42 |
+| 0.25 | 0/41 | 3/42 | 3/42 | 0/41 |
+| 0.5 | 0/40 | 0/41 | 0/41 | 0/40 |
+| 1 | 2/45 | 4/54 | 0/48 | 1/45 |
+| 2 | 1/63 | 2/105 | 1/92 | 1/93 |
+
+The five baseline coincidences come with 37 extra peaks; the imposed
+golden-ratio beat itself has Fibonacci-related near-integer multiples.
+They do not establish a Fibonacci-only sequence. Some $g=1,2$ counts
+change when the integration step is halved, so these runs are not
+converged; no chaos diagnosis was performed. Self-trapping, physical
+escape, and a Q-ball origin remain unproven. See Section 6.2 of
+[THEORY.md](THEORY.md).
 
 ## GW150914 comparison
 

@@ -21,6 +21,8 @@ from simulation import (
     qball_scattering,
     folding_field,
     simulate_emergence,
+    evolve_coupled_modes,
+    emergence_runs,
     PHI,
 )
 
@@ -153,7 +155,7 @@ class SimulationTests(unittest.TestCase):
         self.assertAlmostEqual(folded, (PHI * x) % 1)
         field = lambda u: first * cmath.exp(2j * math.pi * u) + second * cmath.exp(-2j * math.pi * u)
         self.assertAlmostEqual(abs(output - (field(folded) + 0.3 - field(-folded))), 0)
-        rows = simulate_emergence(generations=2)
+        rows = [r for r in simulate_emergence(generations=2) if r["sample_kind"] == "event"]
         self.assertEqual("".join(row["interval"] for row in rows), "ABA")
         self.assertAlmostEqual(rows[1]["arrival_time"], 1 + PHI)
         self.assertAlmostEqual(rows[0]["mode_1_amplitude"], 1 - 0.5 * math.exp(-0.1))
@@ -163,12 +165,16 @@ class SimulationTests(unittest.TestCase):
         self.assertTrue(all(0 <= row["normalized_interference"] <= 1 + 1e-14 for row in rows))
 
     def test_emergence_peaks_and_matching_do_not_set_peak_times(self):
-        rows = simulate_emergence()
+        all_rows = simulate_emergence()
+        rows = [row for row in all_rows if row["sample_kind"] == "event"]
         peaks = [row for row in rows if row["is_escape_peak"]]
         self.assertEqual(len(rows), 144)
-        self.assertGreater(len(peaks), 0)
+        self.assertEqual(len(peaks), 37)
+        self.assertEqual(rows[0]["matched_peak_count"], 0)
         targets = {value for value in fibonacci_intervals(20)
                    if value <= rows[-1]["arrival_time"]}
+        self.assertTrue(all(abs(row["arrival_time"] - target) > 0.25
+                            for row in rows[1:-1] for target in targets))
         for i, row in enumerate(rows):
             if row["is_escape_peak"]:
                 self.assertGreater(row["normalized_interference"], rows[i-1]["normalized_interference"])
@@ -183,8 +189,17 @@ class SimulationTests(unittest.TestCase):
                                  int(abs(row["fibonacci_residual"]) <= 0.25))
         self.assertEqual(rows[0]["matched_peak_count"],
                          sum(row["fibonacci_match"] for row in peaks))
+        continuous = [row for row in all_rows if row["sample_kind"] == "continuous_peak"]
+        self.assertEqual(rows[0]["continuous_peak_count"], len(continuous))
+        for row in continuous:
+            self.assertGreaterEqual(row["normalized_interference"], 0.8)
+            self.assertAlmostEqual(abs(row["fibonacci_residual"]),
+                                   min(abs(row["arrival_time"] - target) for target in targets))
+            self.assertEqual(row["fibonacci_match"], int(abs(row["fibonacci_residual"]) <= 0.25))
+        self.assertEqual(rows[0]["continuous_matched_peak_count"],
+                         sum(row["fibonacci_match"] for row in continuous))
         scaled = simulate_emergence(tau_0=2)
-        for one, two in zip(rows, scaled):
+        for one, two in zip(all_rows, scaled):
             self.assertAlmostEqual(two["arrival_time"], 2 * one["arrival_time"])
             self.assertEqual(one["is_escape_peak"], two["is_escape_peak"])
             self.assertEqual(one["fibonacci_match"], two["fibonacci_match"])
@@ -200,22 +215,53 @@ class SimulationTests(unittest.TestCase):
                            cwd=directory, check=True, capture_output=True, text=True)
             with (Path(directory) / "results" / "emergence_results.csv").open(newline="") as stream:
                 rows = list(csv.DictReader(stream))
-            self.assertEqual(len(rows), 144)
+            events = [row for row in rows if row["sample_kind"] == "event"]
+            self.assertEqual(len(events), 144)
             self.assertEqual(rows[0]["peak_count"], str(sum(row["is_escape_peak"] == "1"
-                                                             for row in rows)))
+                                                             for row in events)))
             alternate = Path(directory) / "alternate.csv"
             subprocess.run([sys.executable, str(script), "--mode", "emergence",
                             "--steps", "2", "--csv", str(alternate)],
                            cwd=directory, check=True, capture_output=True, text=True)
             with alternate.open(newline="") as stream:
-                self.assertEqual(len(list(csv.DictReader(stream))), 3)
+                self.assertEqual(sum(row["sample_kind"] == "event"
+                                     for row in csv.DictReader(stream)), 3)
             for arguments in (("--steps", "0"), ("--steps", "17"), ("--tau-0", "nan"),
                               ("--tau-0", "0"), ("--damping", "0.1"),
-                              ("--damping", "nan")):
+                              ("--damping", "nan"), ("--nonlinear-coupling", "-1"),
+                              ("--nonlinear-coupling", "nan"),
+                              ("--nonlinear-coupling", "5"), ("--emergence-step", "0")):
                 result = subprocess.run([sys.executable, str(script), "--mode", "emergence",
                                          *arguments], cwd=directory, capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("error:", result.stderr)
+
+    def test_coupled_dimer_conservation_and_resolution(self):
+        initial = [0.5 + 0j, -1.5 + 0j]
+        evolved = evolve_coupled_modes(initial, 1.0, 0.0, 0.5, 0.7)
+        self.assertAlmostEqual(sum(abs(v)**2 for v in initial),
+                               sum(abs(v)**2 for v in evolved), places=11)
+        uncoupled = evolve_coupled_modes(initial, 1.0, 0.0, 0.5, 0.0)
+        self.assertAlmostEqual(abs(uncoupled[0]), abs(initial[0]), places=11)
+        self.assertNotAlmostEqual(abs(evolved[0]), abs(initial[0]), places=3)
+        coarse = simulate_emergence(coupling=0.5, max_step=0.02)
+        fine = simulate_emergence(coupling=0.5, max_step=0.01)
+        baseline = simulate_emergence()
+        for key in ("peak_count", "matched_peak_count", "continuous_peak_count",
+                    "continuous_matched_peak_count"):
+            self.assertEqual(coarse[0][key], fine[0][key])
+        self.assertNotAlmostEqual(coarse[20]["phase_lock_residual_rad"],
+                                  baseline[20]["phase_lock_residual_rad"], places=3)
+        self.assertEqual(coarse[0]["matched_peak_count"], 0)
+
+    def test_sweep_covers_fixed_couplings_and_phases(self):
+        rows = emergence_runs(3, 1.0, -0.1, sweep=True)
+        groups = {(row["nonlinear_coupling"], row["initial_phase_offset_rad"])
+                  for row in rows}
+        self.assertEqual(groups, {(g, phase) for g in (0, 0.25, 0.5, 1, 2)
+                                  for phase in (0, math.pi / 2, math.pi, 3 * math.pi / 2)})
+        comparison = emergence_runs(3, 1.0, -0.1, coupling=0.5)
+        self.assertEqual({row["nonlinear_coupling"] for row in comparison}, {0, 0.5})
 
     def test_operator_cli_periodic_and_default(self):
         script = Path(__file__).with_name("simulation.py")
