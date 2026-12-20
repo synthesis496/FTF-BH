@@ -33,7 +33,8 @@ structure in recurrences, not a replacement of coordinate time in
 established dynamical laws. Since $F_n\sim\varphi^n/\sqrt{5}$ at large $n$,
 successive distinct Fibonacci times approach a ratio of $\varphi$. A
 candidate cross-scale principle is therefore **discrete scale covariance**:
-changing $\tau_0$ by $\varphi^k$ shifts the scale hierarchy by $k$ levels.
+changing $\tau_0$ by $\varphi^k$ approximately shifts the large-$n$
+hierarchy by $k$ levels, not the exact finite-index Fibonacci sequence.
 It is not continuous scale invariance, and by itself does not establish a
 new fundamental clock.
 
@@ -63,7 +64,10 @@ To model physical signals rather than idealized mathematical impulses, the discr
 
 $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}{\sigma^2} \right)$$
 
-* **Physical Interpretation:** Represents a quasi-periodic train of wave packets (e.g., post-merger gravitational wave echoes) spaced by Fibonacci intervals.
+* **Physical Interpretation:** Represents a proposed train of wave packets
+  (e.g., post-merger gravitational wave echoes) arriving at Fibonacci
+  times. Their successive gaps are not $F_n\tau_0$: the first gap is zero
+  because $F_1=F_2$.
 * **Parameters:**
   * $\sigma$: Pulse width parameter. A Dirac delta train is obtained in the
     $\sigma\to 0$ limit only after normalizing each Gaussian by
@@ -74,6 +78,42 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
 
 `compute_t_fib_smooth` uses a finite number $N$ of terms, and
 `compute_t_fib_fold` applies that same finite sum to the folded coordinate.
+The fractional part above is dimensionally meaningful only if $t$ is
+already dimensionless. With dimensionful time, a possible corrected toy
+coordinate is $\tau_0\{\varphi t/\tau_0\}$. This coordinate repeats after
+$\tau_0/\varphi$ and is generally discontinuous at the wrap; bounded
+coordinates do not imply bounded curvature or remove a singularity.
+The current implementation is unchanged and does not implement this
+dimensionful correction.
+
+### A finite-area envelope (proposed alternative)
+
+For $\tau_0,\sigma>0$ and $0<q<1$, consider
+
+$$
+T_q(t)=\sum_{n=1}^{\infty}q^n
+\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
+$$
+
+For example, $q=\varphi^{-1}$ is a golden-ratio choice, not a derived
+physical damping law. Each term is at most $q^n$, so the series converges
+uniformly and $0\le T_q(t)\le q/(1-q)$. Since its terms are nonnegative,
+integrating over the whole real line gives
+
+$$
+\int_{-\infty}^{\infty}T_q(t)\,dt
+=\sqrt{\pi}\sigma\frac{q}{1-q}<\infty,\qquad
+\sup_t|T_q(t)-T_{q,N}(t)|\le\frac{q^{N+1}}{1-q}.
+$$
+
+Here $T_{q,N}$ is the sum through $N$. The original *undamped* infinite
+envelope is also finite at each fixed $t$: eventually $F_n$ grows
+exponentially, so its Gaussian terms are summable. But its integral over
+the real line is infinite, since every nonnegative pulse has the same
+positive area. Finite area is a mathematical property of the envelope,
+not by itself a gravitational-energy calculation. The weighted alternative
+does not replace the existing undamped `compute_t_fib_smooth`; the echo
+waveform already uses the independently chosen damping factor $\gamma^n$.
 
 For an illustrative oscillating echo strain, use a finite, damped sum:
 
@@ -170,33 +210,78 @@ Binet's identity alone. The cancellation is model-dependent and must be
 demonstrated from the dynamical equations; it does not establish a stable
 soliton or Fibonacci echo spacing.
 
-### Integral Conservation (Anti-Cascade Law)
-For a system in equilibrium across the boundary, the net flux vanishes over the symmetric domain:
+### Centered mirror condition and the limits of cancellation
 
-$$\int_{-\infty}^{\infty} \left[ S(x) + M S(x) \right] dx = 0 \implies S(-x) - S(x) = C$$
+The affine operator $M$ is not linear, so its action on perturbations must
+be distinguished from its action on the full field. For constant $C$, let
+$s(x)=S(x)-C/2$ and define the induced linear operator $m s(x)=-s(-x)$.
+Then $M S-C/2=m s$ and
 
-This proposed implication is not established by the integral condition
-alone, and the integral requires convergence or regularization. The
-simulation and GW150914 scripts do not implement this mirror model.
+$$
+(I+m)s(x)=s(x)-s(-x).
+$$
+
+Thus an even perturbation $s(x)=s(-x)$ gives pointwise cancellation; this is
+a sufficient symmetry condition, not a consequence of Fibonacci indices.
+Conversely, an integral of $(I+m)s$ over a symmetric interval vanishes
+for any integrable $s$, even when $s$ is not even, so the integral alone
+cannot establish pointwise cancellation. The earlier uncentered expression
+$\int_{\mathbb R}[S+MS]\,dx$ generally diverges when $C\ne0$: symmetric
+cutoffs give $2LC$ on $[-L,L]$ if $S$ is integrable there.
+
+To turn the cancellation hypothesis above into a result, specify whether
+$\Psi_n$ is a full field or a centered perturbation, its function space,
+the dynamics preserving the proposed parity, and a convergent sequence of
+partial sums. A vanishing mirror integral is not itself a flux-conservation
+law; a physical flux must be derived from the chosen dynamics and boundary
+conditions. The simulation and GW150914 scripts do not implement this
+centered mirror model.
 
 ---
 
 ## 4. Spectral Density (Frequency Domain)
 
-To compare the model against observational power spectral density (PSD) data, the time-domain signal is transformed via a self-similar **Fibonacci Spectral Density** $\Psi_\varphi(\omega)$:
-
-$$T_{\text{Fib}}(t) = \int_{0}^{\infty} \Psi_\varphi(\omega) e^{-i\omega t} \, d\omega$$
-
-where the spectral distribution is modeled as:
+For comparison with frequency-domain features, an independent
+phenomenological cosine series is proposed:
 
 $$\Psi_\varphi(\omega) = \sum_{m=1}^{\infty} \varphi^{-am} \cos\left(\varphi^m \omega \tau_0 + \theta_m\right)$$
 
-The displayed Fourier relationship is a proposed ansatz, not an established
-transform pair for the Gaussian envelope. `compute_spectral_density`
-evaluates a finite version of the cosine series; it does not calculate the
-Fourier transform of `compute_t_fib_smooth`.
+This is not an established Fourier transform of the Gaussian envelope.
+The undamped infinite envelope is not integrable on the real line, so an
+ordinary Fourier integral cannot be assumed; alternative generalized
+transform definitions would require separate justification. The real
+cosine series can also take negative values, so it is not automatically
+a nonnegative PSD. `compute_spectral_density` evaluates a finite version
+of this series; it does not calculate the Fourier transform of
+`compute_t_fib_smooth`.
 
-* **Physical Interpretation:** Because $\varphi$ is irrational, $\Psi_\varphi(\omega)$ is quasi-periodic rather than strictly periodic. As a phenomenological model, its self-similar peaks can represent internal breather modes (quasi-periodic oscillatory states) of a perturbed soliton together with repeated, phase-dependent scattering through a non-uniform solitonic medium. Such internal modes and breather oscillations occur in some nonlinear-wave models, but their existence and spectra depend on the governing field equations and the soliton's stability; they are not universal properties of gravitational cores. The cosine series is not derived from a soliton solution, and neither its spectral scaling nor Fibonacci-spaced echo arrivals are established by soliton physics. Whether these features prevent resonance runaway or correspond to observable QPOs remains a testable, exploratory hypothesis.
+For the finite-area alternative $T_q$ above, the ordinary two-sided Fourier
+transform can instead be derived exactly using
+$\widehat T_q(\omega)=\int_{\mathbb R}T_q(t)e^{-i\omega t}\,dt$:
+
+$$
+\widehat T_q(\omega)=\sqrt{\pi}\sigma e^{-\sigma^2\omega^2/4}
+\sum_{n=1}^{\infty}q^n e^{-i\omega F_n\tau_0}.
+$$
+
+The interchange of sum and integral is justified by
+$\sum_n\|q^n e^{-(t-F_n\tau_0)^2/\sigma^2}\|_1<\infty$.
+This transform is distinct from the cosine ansatz. Its squared magnitude
+is a finite-signal energy spectrum under the stated convention, not
+automatically an observational noise PSD. Predicting a detector PSD
+requires a stochastic signal/noise model and normalization.
+
+* **Physical Interpretation:** The harmonics have $\varphi$-related,
+  incommensurate scales. As a phenomenological model, proposed spectral
+  peaks might represent internal breather modes (quasi-periodic
+  oscillatory states) of a perturbed soliton together with repeated,
+  phase-dependent scattering through a non-uniform solitonic medium.
+  Such modes and their spectra depend on the governing field equations
+  and stability; they are not universal properties of gravitational
+  cores. The cosine series is not derived from a soliton solution, and
+  neither its spectral scaling nor Fibonacci-spaced echo arrivals are
+  established by soliton physics. Whether these features prevent resonance
+  runaway or correspond to observable QPOs remains an exploratory hypothesis.
 * **Parameters:**
   * $a > 0$: Spectral damping exponent ensuring convergence as $m \to \infty$.
   * $\theta_m$: Phase shift at harmonic level $m$.
@@ -219,20 +304,18 @@ with the stated one-sided sum it is not an exact invariant spectrum.
 Discrete scale covariance is a proposed organizing principle, not evidence
 that a single calibrated spectrum already describes both regimes.
 
-With a phase-covariant harmonic reindexing, the intended approximate
-self-affinity can be expressed as
+The dependence on frequency and characteristic time also gives the exact
+identity, for the same phase sequence,
 
 $$
 \Psi_{\varphi;\varphi^k\tau_0}(\omega)
-\sim \varphi^{ak}\Psi_{\varphi;\tau_0}(\varphi^k\omega).
+=\Psi_{\varphi;\tau_0}(\varphi^k\omega).
 $$
 
-Here $\sim$ denotes a proposed scaling relation, not an identity of the
-displayed one-sided series: exact equality would require compatible phase
-reindexing and treatment of the omitted low harmonics. This is **discrete
-self-affinity**, an anisotropic scaling in which frequency is rescaled by
-$\varphi^k$ while spectral amplitude is rescaled by $\varphi^{ak}$; it is
-not isotropic self-similarity.
+An additional amplitude factor $\varphi^{ak}$ is not implied by this
+identity. A separate self-affinity claim at fixed $\tau_0$ needs an
+explicit phase rule and bounds on the omitted low-harmonic terms in the
+reindexed sum above. The ansatz alone does not establish such a scaling law.
 
 In some quasiperiodic wave systems, interference and mode locking associated
 with an irrational frequency ratio can produce fractal spectral gaps
@@ -384,12 +467,116 @@ stability remain to be established. Compare both against SPARC, JWST
 high-$z$ data and particle-halo models with uncertainties and selection
 effects accounted for.
 
+### Finite-mass halo alternative
+
+One explicitly finite-mass phenomenological alternative introduces an
+outer scale $R>0$:
+
+$$
+\rho_{\rm cut}(r)=
+\frac{v_{\rm sol,\infty}^2}
+{4\pi G(r^2+r_c^2)(1+r^2/R^2)},\qquad
+M_{\rm cut}(r)=4\pi\int_0^r s^2\rho_{\rm cut}(s)\,ds.
+$$
+
+For $r_c>0$, the density is finite at the origin and falls as $r^{-4}$
+at large radius. Direct integration yields
+
+$$
+M_{\rm cut}(\infty)
+=\frac{\pi v_{\rm sol,\infty}^2 R^2}{2G(R+r_c)}<\infty,
+\qquad
+v_{\rm cut}^2(r)=\frac{G[M_{\rm baryon}(r)+M_{\rm cut}(r)]}{r}.
+$$
+
+The circular-velocity expression uses a spherical baryonic approximation;
+an actual disk requires its own gravitational potential. When $R\gg r_c$,
+the halo can approximate the previous flat-curve profile over an
+intermediate range $r_c\ll r\ll R$. For finite total baryonic mass,
+$v_{\rm cut}\to0$ as $r\to\infty$: finite mass and a strictly nonzero
+asymptotic circular speed cannot both hold in this isolated Newtonian
+spherical model. The outer scale $R$ is a new model parameter to derive or
+constrain, not a solution of the field equations. The existing Track C
+code and checked-in results still use the uncut profile above.
+
 **Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
 $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
 
 ---
 
-## 6. Cross-Scale Validation Strategy
+## 6. Proposed route toward a common dynamical model
+
+The improvements above resolve specific mathematical issues, not the
+physical origin of the Fibonacci hierarchy. A theory of everything would
+also need to account for the Standard Model, quantum gravity, cosmology and
+their established tests; nothing in this document does so. The following
+is a narrower, falsifiable **research program**, not a proven unification.
+
+### A shared starting point, not yet a prediction
+
+As one candidate to investigate, choose a complex scalar field $\Phi$ and
+an interaction with ordinary matter, and specify a covariant action such as
+
+$$
+S=\int d^4x\sqrt{-g}\left[
+\frac{\mathcal R}{16\pi G}
+-g^{\mu\nu}\partial_\mu\Phi^*\partial_\nu\Phi
+-V(|\Phi|^2)\right]
++S_{\rm SM}[g,\psi]+S_{\rm int}[g,\Phi,\psi].
+$$
+
+Here $\mathcal R$ is the Ricci scalar, $\psi$ denotes Standard Model
+fields, and $V$ and $S_{\rm int}$ must be specified. This schematic
+effective field model combines ingredients rather than deriving or
+unifying them; it does not by itself quantize gravity or predict
+Fibonacci echoes, nuclear recoils or galaxy profiles. Its couplings must
+respect applicable symmetries and experimental constraints. An
+alternative field content may be necessary if a specified model fails.
+
+The following steps must use one fixed set of field parameters and an
+explicit mapping from each system's measured initial conditions to its
+solution. Source properties may differ between systems; universal
+couplings cannot be silently refitted independently for each track.
+
+1. **Derive and solve:** Vary the specified action to obtain the field and
+   Einstein equations, stress-energy and conservation laws. Establish
+   units, admissible parameter ranges, initial/boundary conditions and
+   numerical convergence. Show whether localized solutions exist and are
+   stable under the relevant perturbations.
+2. **Check compact objects:** For a candidate relativistic solution,
+   calculate curvature invariants, horizon/causal structure and geodesic
+   completeness; a regular coordinate or finite scalar field alone is
+   insufficient. Compute perturbation scattering and the echo waveform.
+   Demonstrate any Fibonacci arrival pattern from the dynamics rather than
+   inserting it into a template. A non-relativistic equilibrium alone
+   cannot establish a nonsingular black-hole interior.
+3. **Connect detectors and galaxies:** Derive target-dependent scattering
+   and detector response from the same $S_{\rm int}$; derive the halo
+   density and rotation curves from the field solutions. In particular,
+   neither the target-mass ladder nor the cutoff halo above follows from
+   this action as written. Check laboratory, gravitational and cosmological
+   constraints before comparing the model with observations.
+4. **Test the golden ratio:** State a mechanism that produces $\varphi$
+   or Fibonacci times and a quantitative uncertainty before fitting data.
+   Compare it with the same model without that mechanism and with other
+   spacing ratios. A weighted series involving $\varphi$ proves mathematical
+   convergence, not that nature selects $\varphi$.
+5. **Preregister and falsify:** Fix priors, parameters, analysis windows
+   and detection statistics before inspecting independent data. Include
+   measurement uncertainties, selection effects, instrumental backgrounds
+   and trials factors; calibrate recovery and false alarms with injections.
+   Compare held-out predictions with conventional gravity, particle and
+   background models using the same datasets and likelihoods. Report
+   failed predictions and parameter exclusions as well as successes.
+
+Mathematical proofs establish statements conditional on the assumptions;
+numerical convergence checks support, but do not by themselves prove,
+continuum stability or geodesic completeness. Empirical agreement can
+constrain or support a model, not prove that it explains everything.
+
+---
+
+## 7. Cross-Scale Validation Strategy
 
 ### Track A — Astrophysical black holes and soliton scattering
 
