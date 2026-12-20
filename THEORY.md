@@ -691,6 +691,106 @@ frequencies, its evolution under perturbation, and the mapping from return
 counts to physical arrival times must be outputs of the model, not fixed
 to $\varphi$ or $F_n$ during the calculation.
 
+As an exploratory bridge, `simulation.py --mode emergence` tests a
+prescribed two-mode surrogate, not the Q-ball equations. For a periodic
+complex field $S(x)=z_1e^{2\pi ix}+z_2e^{-2\pi ix}$ it forms
+
+$$
+(M_{\rm fold}S)(x)=S(\{\varphi x\}),\quad
+(MS)(x)=C-S(-x),\quad
+E(x)=(I+M)S(\{\varphi x\})=S(u)+C-S(-u),
+\quad u=\{\varphi x\}.
+$$
+
+The implementation takes $C=0$ and samples the fixed probe $x=1/4$.
+It uses the proposed exponential map $T(z)=e^{(a+i\beta)z}$ with
+$\beta=2\pi/\varphi$, $a\leq0$, only at the **real nonnegative**
+step $z=s=\Delta t/\tau_0$. Its modulus $d=e^{as}$ supplies radial
+relaxation while its phase rotates the first mode. A nonlinear completion
+with $z_j=r_je^{i\theta_j}$ is
+
+$$
+r_j' = 1+(r_j-1)e^{as},\qquad
+\theta_1'=\theta_1+\beta s,\qquad
+\theta_2'=\theta_2+(\beta/\varphi)s.
+$$
+
+For $a<0$ the two radii approach one; $a=0$ is neutrally stable.
+This imposed radial relaxation is not a demonstration that a Q-ball
+filters non-resonant modes. Nor is the complex map generally bounded
+under iteration: $|T(z)|=e^{a\Re z-\beta\Im z}$, so $a\leq0$ alone
+does not guarantee an attractor for complex $z$.
+
+The explicitly imposed substitution $A\to AB$, $B\to A$, starting from
+$A$, sets intervals $\Delta t_A=\tau_0$, $\Delta t_B=\varphi\tau_0$.
+The original uncoupled case has relative phase drift
+$\Delta\theta=\beta(1-1/\varphi)t/\tau_0$ and continuous beat period
+$\varphi^3\tau_0\approx4.236\tau_0$. Radial relaxation equalizes the
+amplitudes but does not lock their phases; the fixed folded probe merely
+rescales their interference. With the original event-only detector, 37
+of 144 events are candidates and **0/37** match the 11 distinct in-window
+$F_n\tau_0$ targets to within $0.25\tau_0$. In fact, the only event in
+that tolerance of any target is the first event at $\tau_0$, which cannot
+be a strict local maximum because the event-only rule excludes endpoints.
+The next closest eligible event is $0.2918\tau_0$ from a target. Thus
+this sampling geometry alone makes a match impossible for *any* dynamics
+using those events and that detector; the result does not diagnose
+suppressed coherent interference or prove that phase drift caused failure.
+
+The optional nonlinear test uses a dimensionless two-site Kerr-type dimer
+with $s=t/\tau_0$:
+
+$$
+\frac{dz_j}{ds}=
+a\left(1-\frac1{|z_j|}\right)z_j+
+i\left[(\omega_j+g|z_j|^2)z_j+J_{A/B}z_{3-j}\right],
+\quad(\omega_1,\omega_2)=(\beta,\beta/\varphi),
+$$
+$$
+J_{A/B}=\frac g4\sin^2(2\pi\{\varphi x_{A/B}\}),\quad
+(x_A,x_B)=(1/4,1/2),\quad g\ge0.
+$$
+
+The cubic term can shift frequencies with amplitude, while the
+fold-modulated linear exchange transfers amplitude between modes. The
+model is motivated by nonlinear dimers, but neither self-trapping nor
+locking is assumed or established. The radial term is singular at zero
+amplitude; the calculation stops if it encounters that point. With $g=0$
+it recovers the original uncoupled evolution. A split-step method exactly
+integrates the radial, onsite and exchange substeps; a maximum dimensionless
+step of 0.02 samples both uncoupled and coupled runs. In addition to the
+original event-only detector, the same normalized threshold 0.8 and strict
+adjacent-sample maximum rule are applied to dense samples for **all** runs.
+These are peak candidates, not solved outgoing-wave flux. Only after peak
+selection are they compared to the nearest distinct in-window target;
+$F_1=F_2=1$ counts once.
+
+The fixed sweep uses $g=(0,0.25,0.5,1,2)$ and initial relative offsets
+$(0,\pi/2,\pi,3\pi/2)$, with no random seeds or target-dependent tuning.
+Event-only matches remain zero throughout. Dense-sampled matched/total
+candidate counts, in that phase order, are:
+
+| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 5/42 | 1/42 | 1/42 | 1/42 |
+| 0.25 | 0/41 | 3/42 | 3/42 | 0/41 |
+| 0.5 | 0/40 | 0/41 | 0/41 | 0/40 |
+| 1 | 2/45 | 4/54 | 0/48 | 1/45 |
+| 2 | 1/63 | 2/105 | 1/92 | 1/93 |
+
+For the baseline phase, the five dense matches occur near $21,34,55,89,144$
+but are accompanied by 37 unmatched peaks. The imposed beat period
+$\varphi^3\tau_0$ is itself related to the Fibonacci recurrence, so these
+coincidences are not independent validation or proof of a Fibonacci-only
+sequence. At $g=0.25$ and $0.5$ all peak and match counts above are unchanged
+when the maximum step is halved to 0.01; several $g=1$ and $g=2$ runs
+change counts at that resolution. These sensitive runs are not converged,
+and no Lyapunov test establishes chaos. Neither the prescribed substitution,
+frequency ratio and threshold nor the dimer follows from Q-ball
+perturbations; the Fibonacci word has combinatorial Fibonacci structure by
+construction. Controls, convergence and an independently derived physical
+escape process remain necessary.
+
 `simulation.py --mode qball` provides a separate flat-space numerical
 exercise: it relaxes the radial Q-ball boundary-value equation on a finite
 uniform grid, imposes regularity at the origin and a decaying Robin
@@ -790,6 +890,12 @@ constrain or support a model, not prove that it explains everything.
    simulations before drawing physical conclusions; measure breather
    spectra, damping and whether any echo sequence is genuinely
    Fibonacci-spaced.
+   The separate `--mode emergence --sweep` surrogate compares imposed
+   golden-ratio substitution and nonlinear dimer dynamics. Event-only
+   matches are geometrically excluded; dense-sampled matches also occur in
+   the uncoupled control and are accompanied by many extra peaks. Some
+   stronger-coupling counts are resolution-sensitive. This is not evidence
+   that the Q-ball produces such echoes; see Section 6.2.
 3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,
    out-of-source backgrounds, detector-quality flags and independent
    trials corrections. Preserve the distinction between soliton
