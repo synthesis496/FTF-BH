@@ -778,14 +778,54 @@ candidate counts, in that phase order, are:
 | 1 | 2/45 | 4/54 | 0/48 | 1/45 |
 | 2 | 1/63 | 2/105 | 1/92 | 1/93 |
 
+The same selected peaks are also scored **after detection** with the
+piecewise $u_{\text{exact}}$ ruler of Section 2. A peak matches if
+$|u_{\text{exact}}-\operatorname{round}(u_{\text{exact}})|\le0.25$.
+Peaks before $\tau_0$ are outside the ruler's domain and excluded from
+the warped denominator; no extrapolation below the first knot is used.
+The ruler extends to the next knot beyond the observation window if
+necessary, unlike the linear metric, which searches in-window targets
+only. The CSV also records the signed coordinate residual, successive
+peak spacing $\Delta u_{\text{exact}}$, the residual from unit spacing,
+and whether both adjacent peaks match successive integers. The latter
+requires both individual tolerances and an integer advance of one; it
+does not itself require $|\Delta u_{\text{exact}}-1|\le0.25$, which is
+reported separately.
+
+The dense-sampled warped matches / scored peaks are listed below, with
+the number of adjacent matched pairs advancing exactly one integer in
+parentheses, in the same phase order:
+
+| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 22/42 (1) | 23/42 (0) | 22/42 (1) | 23/42 (0) |
+| 0.25 | 21/41 (0) | 22/42 (0) | 24/42 (1) | 20/41 (0) |
+| 0.5 | 22/40 (2) | 21/41 (1) | 21/41 (1) | 19/40 (0) |
+| 1 | 25/45 (3) | 29/54 (1) | 23/48 (0) | 24/45 (0) |
+| 2 | 33/63 (1) | 56/105 (1) | 49/92 (1) | 48/92 (1) |
+
+The final entry excludes one peak before $\tau_0$. For the uncoupled
+zero-offset control, 22/42 peaks match in $u_{\text{exact}}$ but cover
+only seven distinct integer knots, and only 1/41 adjacent pairs both
+match successive integers. This contrasts with 5/42 linear-time matches.
+The broader physical window at later times and multiple peaks near the
+same knot make an increased match count expected from the changed ruler,
+not evidence of an emergent sequence. A uniform coordinate-phase
+reference would put half its points within 0.25 of an integer, but is not
+a calibrated null for these nonuniformly warped, correlated peaks.
+
 For the baseline phase, the five dense matches occur near $21,34,55,89,144$
 but are accompanied by 37 unmatched peaks. The imposed beat period
 $\varphi^3\tau_0$ is itself related to the Fibonacci recurrence, so these
 coincidences are not independent validation or proof of a Fibonacci-only
 sequence. At $g=0.25$ and $0.5$ all peak and match counts above are unchanged
 when the maximum step is halved to 0.01; several $g=1$ and $g=2$ runs
-change counts at that resolution. These sensitive runs are not converged,
-and no Lyapunov test establishes chaos. Neither the prescribed substitution,
+change counts at that resolution. For example, at zero offset the warped
+counts change from 25/45 to 26/44 at $g=1$, and from 33/63 to 37/66 at
+$g=2$. These sensitive runs are not converged,
+and results can also vary between numerical environments: the earlier
+checked-in $g=2$, zero-offset run had 61 dense candidates, versus 63 in
+this regeneration. No Lyapunov test establishes chaos. Neither the prescribed substitution,
 frequency ratio and threshold nor the dimer follows from Q-ball
 perturbations; the Fibonacci word has combinatorial Fibonacci structure by
 construction. Controls, convergence and an independently derived physical
@@ -893,7 +933,11 @@ constrain or support a model, not prove that it explains everything.
    The separate `--mode emergence --sweep` surrogate compares imposed
    golden-ratio substitution and nonlinear dimer dynamics. Event-only
    matches are geometrically excluded; dense-sampled matches also occur in
-   the uncoupled control and are accompanied by many extra peaks. Some
+   the uncoupled control and are accompanied by many extra peaks. In the
+   $u_{\text{exact}}$ ruler the uncoupled zero-offset case has 22/42
+   individual matches but only 1/41 adjacent pairs matching successive
+   integers; repeated peaks around one knot do not show unit-spaced echoes.
+   Some
    stronger-coupling counts are resolution-sensitive. This is not evidence
    that the Q-ball produces such echoes; see Section 6.2.
 3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,

@@ -203,7 +203,7 @@ outputs generated with the commands below:
 | [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy with explicit Binet pairing, ten Fibonacci intervals with `dt_unit = 0.1`; the final unpaired partial-sum RMS is about 7.748 and paired RMS about 8.545. |
 | [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
 | [`qball_scattering.csv`](results/qball_scattering.csv) | Flat-space relaxed Q-ball profile scattered by the illustrative barrier $U(x)=\lambda f(|x|)^2$; default reflection is 0.9759, 0.2117, 0.01042 and 0.001144 at energies 1.1, 1.5, 2 and 3. |
-| [`emergence_results.csv`](results/emergence_results.csv) | Two-mode coupling and phase sweep; event-only and dense-sampled peak candidates compared with Fibonacci times. |
+| [`emergence_results.csv`](results/emergence_results.csv) | Two-mode coupling and phase sweep; peak candidates scored in both linear time and $u_{\text{exact}}$. |
 
 Regenerate these files from the repository root with:
 
@@ -291,6 +291,42 @@ change when the integration step is halved, so these runs are not
 converged; no chaos diagnosis was performed. Self-trapping, physical
 escape, and a Q-ball origin remain unproven. See Section 6.2 of
 [THEORY.md](THEORY.md).
+
+The same peaks are also scored using the exact piecewise Fibonacci ruler
+$u_{\text{exact}}$: individual matches satisfy
+$|u_{\text{exact}}-\operatorname{round}(u_{\text{exact}})|\le0.25$.
+Dense-sampled matched/scored counts are shown below; parentheses count
+adjacent peak pairs whose individual matches advance by one integer:
+
+| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 22/42 (1) | 23/42 (0) | 22/42 (1) | 23/42 (0) |
+| 0.25 | 21/41 (0) | 22/42 (0) | 24/42 (1) | 20/41 (0) |
+| 0.5 | 22/40 (2) | 21/41 (1) | 21/41 (1) | 19/40 (0) |
+| 1 | 25/45 (3) | 29/54 (1) | 23/48 (0) | 24/45 (0) |
+| 2 | 33/63 (1) | 56/105 (1) | 49/92 (1) | 48/92 (1) |
+
+The last run excludes one peak before $\tau_0$, where the ruler is
+undefined. The zero-offset uncoupled control's 22 matches cover seven
+distinct knots, with just 1/41 adjacent pairs matching successive
+integers. A warped match admits a growing physical-time window, so more
+individual matches do not establish a Fibonacci-spaced sequence.
+With the step halved to 0.01, the zero-offset warped counts change from
+25/45 to 26/44 at $g=1$ and from 33/63 to 37/66 at $g=2$.
+The earlier checked-in $g=2$, zero-offset run had 61 dense candidates,
+versus 63 in this regeneration; numerical environments can also matter.
+
+The CSV records `u_exact`, `nearest_u_integer`, signed `u_residual` and
+`u_match` for each eligible peak, plus `u_spacing`, its residual from
+one, and flags for unit spacing and for two individually matched peaks
+advancing one integer. The two pair criteria are distinct. Fields are
+blank for non-peaks, pre-$\tau_0$ peaks, or the first eligible peak's
+spacing. Repeated `event_u_` and `continuous_u_` summary columns use only
+eligible peaks and adjacent eligible pairs; `matched_knot_count` counts
+distinct integer knots. The ruler can use the next knot outside the
+observation window, whereas the linear metric only uses in-window targets.
+The 0.25 tolerance covers half of each coordinate unit; comparisons are
+not calibrated for chance matches or repeated correlated peaks.
 
 ## GW150914 comparison
 
