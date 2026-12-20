@@ -53,10 +53,9 @@ wave structures (effective solitons). Fibonacci timing alone does not imply
 constructive interference, localization, nonlinear self-trapping, or
 stability: those require a specified evolution equation, boundary
 conditions, and a stability analysis. In particular, this proposal does not
-show that time-domain geometry generates solitons or accounts for dark
-matter, and it does not rule out particle dark matter. These are hypotheses
-to test against competing models, not established consequences of the
-Fibonacci sequence.
+show that time-domain geometry generates solitons. These are hypotheses to
+test against competing dynamical models, not established consequences of
+the Fibonacci sequence.
 
 ---
 
@@ -262,13 +261,9 @@ In some quasiperiodic wave systems, interference and mode locking associated
 with an irrational frequency ratio can produce fractal spectral gaps
 (as in Hofstadter-type spectra) or staircase-like plateaus in response
 quantities (devil's-staircase behavior). By analogy, a Fibonacci-time wave
-medium might yield fragmented resonance bands or discrete energy-transfer
-plateaus without requiring each feature to be a fundamental particle state.
-Such a **quasiperiodic energy staircase** could be tested for discrete
-nuclear-recoil resonances in laboratory detectors or discrete characteristic
+medium might yield fragmented resonance bands or discrete characteristic
 core scales in astrophysical systems. These structures are model-dependent:
-the present ansatz does not derive gaps, plateaus, quantized energies, or a
-particle-free explanation of dark matter.
+the present ansatz does not derive gaps, plateaus, or quantized scales.
 
 Fractal spectra and staircase structures are established in particular
 condensed-matter quasiperiodic models; their emergence from spacetime or
@@ -280,21 +275,6 @@ mathematical derivation and independent empirical tests.
   horizonless remnants and Fibonacci-spaced post-merger gravitational-wave
   echoes in LIGO/GWOSC strain data. Neither the core nor the echo pattern is
   established by this spectral ansatz.
-* **Quantum/nuclear regime:** For a separately specified nuclear or atomic
-  timescale $\tau_0$, the model could be tested for spectral features at
-  angular frequencies $\omega$ that correspond to energy transfers
-  $E=\hbar\omega$. The formula for $\Psi_\varphi$ alone does not predict
-  discrete recoil energies or a 248 keV feature: a detector-level prediction
-  requires deriving the response spectrum, fixing $\tau_0$ and all
-  couplings in advance, and folding the predicted signal through the target
-  and detector response. LUX-ZEPLIN's [high-energy nuclear-recoil
-  search](https://link.aps.org/doi/10.1103/zh6b-1771) reported one
-  candidate event at $248\pm23_{\rm stat}\pm23_{\rm sys}$ keV$_{\rm nr}$;
-  that single event is not an established narrow excess or evidence for
-  either a particle or a Fibonacci-time explanation. Any proposed
-  non-particle interpretation is speculative and must be compared with
-  particle and background hypotheses using independent data.
-
 ---
 
 ## 4. Cross-Scale Solitonic Manifestations and Interior Core Dynamics
@@ -303,54 +283,13 @@ The unified proposal is that a common recurrence/spectral ansatz might be
 tested at different scales by changing $\tau_0$, while the field dynamics
 and detector coupling are specified for each regime. This is a research
 hypothesis, not a demonstrated unification: rescaling a parameter in
-$\Psi_\varphi$ does not itself derive either a gravitational soliton or a
-nuclear recoil spectrum. The astrophysical and quantum/laboratory
-applications require independent models and falsification tests.
+$\Psi_\varphi$ does not itself derive a gravitational soliton or an
+observable gravitational-wave signal. The spacetime and spectral
+applications require explicit dynamics and independent falsification tests.
 
 **Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. A dynamical model remains to be specified; a stable soliton in a merger remnant or a replacement for a singular black-hole interior has not been established.
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
-
-**Target-mass discrete resonant ladder (exploratory Track B prediction):**
-One phenomenological scaling ansatz links the electron rest energy,
-$m_ec^2=510.999\ {\rm keV}$, the target mass number $A$, and the Xenon-131
-reference:
-
-$$
-E_{\rm recoil}(A)
-=\frac{m_ec^2}{\varphi^{3/2}}\frac{A}{131}.
-$$
-
-The proposed values are approximately
-$248.28$ keV$_{\rm nr}$ for Xenon-131, $140.25$ keV$_{\rm nr}$ for
-Germanium-74, and $75.81$ keV$_{\rm nr}$ for Argon-40. These
-benchmarks are discrete, target-mass-dependent resonance scales. They should
-not be interpreted as derivations of nuclear-recoil kinematics or as
-predictions of fixed WIMP masses. Standard WIMP scattering generally yields
-continuous recoil spectra controlled by target mass, dark-matter mass,
-velocity distribution and interaction form factors. The ladder instead
-requires a specified FVS interaction and detector response model, and must
-be rejected or constrained against continuous particle and background
-models using the same exposure and efficiency.
-
-**Sidereal diurnal phase-locking (exploratory Track B signature):**
-The stationary-lattice hypothesis predicts event-rate modulation in local
-sidereal time rather than in a 24-hour solar period,
-
-$$
-A_{\rm sidereal}(t)
-=A_0\left[1+\kappa
-\cos\left(\frac{2\pi(t_{\rm sidereal}-t_0)}
-{23.9344\ {\rm hours}}\right)\right],
-$$
-
-where $t_{\rm sidereal}$ is sidereal time and $\kappa$ is a fitted modulation
-amplitude. A stationary galactic soliton structure would phase-lock to
-sidereal orientation, whereas an isotropic halo has no such terrestrial
-phase preference. Real detectors can produce sidereal-aligned systematics,
-so the signature requires geometric corrections, a joint solar/sidereal
-periodogram, and independent replication; $23.9344$ hours should not be
-used to discard the annual modulation or a non-sidereal background.
 
 **Fibonacci-time soliton halo (exploratory Track C hypothesis):**
 The earlier fixed scaling,
@@ -392,22 +331,25 @@ not the geometric normalization or a parameter-free Fibonacci-time
 prediction. The global constant $\eta_{\rm geom}$ remains fixed in the
 original ansatz, not a fitted parameter.
 
-Separately, `--fit-mode zero-param` tests a peak-anchored phenomenological
-prescription using only the sampled baryonic template:
+Alongside the cored profile, a local scale-invariant coupling is a
+zero-free-parameter phenomenological limit:
 
 $$
-v_{\rm sol,\infty}^2=\varphi\eta_{\rm geom}\max_i v_{\rm baryon}^2(r_i)
-=\frac{212}{248}\max_i v_{\rm baryon}^2(r_i),
-\qquad r_c=\frac{r_{\rm max}}{\varphi^2},
-\qquad r_{\rm max}=r_{\operatorname{argmax}_i v_{\rm baryon}^2(r_i)}.
+v_{\rm halo}^2(r)=\eta_{\rm geom}
+\max\!\left(v_{\rm baryon}^2(r),0\right),
+\qquad
+\eta_{\rm geom}=\frac{212}{248\varphi},\qquad
+\varphi=\frac{1+\sqrt{5}}{2}.
 $$
 
-The first input row wins a tie. The peak must be positive and the resulting
-total $v^2$ nonnegative at each sampled radius. The prescription has no
-parameters fitted to observed velocities, but depends on the sampled
-radii and fixed baryonic inputs, including assumed stellar mass-to-light
-ratios. The scaling was refined using initial diagnostic ratios; it is an
-ansatz to test on independent data, not a derivation from Fibonacci time.
+Here the halo contribution at each radius is proportional to the nonnegative
+local baryonic velocity-squared template; the ratio is fixed rather than
+fitted. The predicted total $v^2=v_{\rm baryon}^2+v_{\rm halo}^2$ must be
+nonnegative at every sampled radius. This ansatz has no fitted parameters,
+but depends on the supplied baryonic templates and, for SPARC stars, fixed
+mass-to-light ratios. It is a testable phenomenological prescription, not a
+derived phase-lag law or an independently validated consequence of
+Fibonacci-time dynamics.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -430,7 +372,7 @@ $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
 $r\to\infty$. This infinite-radius idealization has divergent total soliton
 mass and needs an outer cutoff or cosmological completion in a physical
 model. The field profile, core radius and baryonic coupling are assumptions,
-not derived consequences of Fibonacci time or proof that particle dark matter
+not derived consequences of Fibonacci time or proof that other halo physics
 is unnecessary.
 
 An optional phenomenological ripple multiplies the soliton contribution to
@@ -440,7 +382,7 @@ undamped nonzero ripple oscillates indefinitely and does not have a strict
 velocity limit. Neither the ripple nor the smooth profile is derived from
 the field equations; a consistent positive-density field solution and its
 stability remain to be established. Compare both against SPARC, JWST
-high-$z$ data and particle-halo models with uncertainties and selection
+high-$z$ data and standard halo models with uncertainties and selection
 effects accounted for.
 
 ### Finite-mass halo alternative
@@ -483,10 +425,8 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 ## 5. Proposed route toward a common dynamical model
 
 The improvements above resolve specific mathematical issues, not the
-physical origin of the Fibonacci hierarchy. A theory of everything would
-also need to account for the Standard Model, quantum gravity, cosmology and
-their established tests; nothing in this document does so. The following
-is a narrower, falsifiable **research program**, not a proven unification.
+physical origin of the Fibonacci hierarchy. The following is a narrow,
+falsifiable **research program**, not a proven unification.
 
 ### 5.1 Model development and falsification
 
@@ -506,18 +446,17 @@ couplings cannot be silently refitted independently for each track.
    Demonstrate any Fibonacci arrival pattern from the dynamics rather than
    inserting it into a template. A non-relativistic equilibrium alone
    cannot establish a nonsingular black-hole interior.
-3. **Connect detectors and galaxies:** Derive target-dependent scattering
-   and detector response from the same specified interaction; derive the halo
-   density and rotation curves from the field solutions. In particular,
-   neither the target-mass ladder nor the cutoff halo above follows from
-   the phenomenological ansatz alone. Check laboratory, gravitational and cosmological
-   constraints before comparing the model with observations.
+3. **Connect spacetime dynamics and galaxies:** Derive the halo density and
+   rotation curves from the field solutions. In particular, the cutoff halo
+   above does not follow from the phenomenological ansatz alone. Check
+   gravitational and cosmological constraints before comparing the model
+   with observations.
 4. **Preregister and falsify:** Fix priors, parameters, analysis windows
    and detection statistics before inspecting independent data. Include
    measurement uncertainties, selection effects, instrumental backgrounds
    and trials factors; calibrate recovery and false alarms with injections.
-   Compare held-out predictions with conventional gravity, particle and
-   background models using the same datasets and likelihoods. Report
+   Compare held-out predictions with conventional relativistic, halo and
+   astrophysical models using the same datasets and likelihoods. Report
    failed predictions and parameter exclusions as well as successes.
 
 ## 6. Cross-Scale Validation Strategy
@@ -572,26 +511,15 @@ couplings cannot be silently refitted independently for each track.
    preclude treating these rates as blind-search
    sensitivity or significance.
 
-### Track B — Quantum and direct-detection benchmarks
+### Track C — Galactic rotation curves: validation and roadmap
 
-1. `track_b_detectors/fvs_detector_predictions.py` generates the formula's
-   $75.81$, $140.25$, and $248.28$ keV$_{\rm nr}$ benchmarks with illustrative
-   Gaussian resolution and an exponential background; it does not fit data.
-2. Its joint-signal periodogram shows that the 30-day solar and sidereal
-   components are not resolved; a three-year noiseless synthetic control
-   resolves the two peaks. Future tests must model annual periods, detector
-   systematics, observing windows and efficiency modulation.
-3. Preregister comparisons against public LZ, SuperCDMS and DarkSide-20k
-   data when suitable datasets and detector responses are available. Compare
-   likelihoods with particle-interaction and background-only models.
-
-### Track C — Galactic rotation curves
-
-1. The checked-in Track C results use public SPARC Rotmod rotation curves
-   (`source=sparc`): 20 galaxies and 503 velocity measurements. The
+1. The checked-in fitted Track C results use public SPARC Rotmod rotation
+   curves (`source=sparc`): 20 galaxies and 503 velocity measurements. The
    downloader selects evenly spaced filenames from the archive and tries
    the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
-   first; this is not a representative or held-out sample.
+   first; this is not a representative or held-out sample. The checked-in
+   zero-parameter CSV and plot still record the superseded peak-anchored
+   prescription and must be regenerated to report the local-coupling model.
    `track_c_galaxies/galaxy_rotation_test.py` reads local files without
    network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
@@ -608,9 +536,9 @@ couplings cannot be silently refitted independently for each track.
    stellar mass-to-light ratios are 0.5 for disks and 0.7 for bulges, and
    the gas template is used as supplied. The earlier total-mass normalization
    above is not enforced on fitted models. The separate `zero-param` mode
-   uses the peak-anchored ansatz above and compares it against independent
-   fitted FVS and NFW models; it requires the synthetic thin-disk template
-   and does not support a fitted ripple. Bounded differential evolution and local refinement
+   uses the local geometric-coupling ansatz above and compares it against
+   independently fitted uncut/cutoff FVS and NFW models; it uses the
+   supplied baryonic template and does not support a fitted ripple. Bounded differential evolution and local refinement
    minimize the summed per-galaxy $\chi^2$.
 3. Report $\chi^2_{\rm red}$, AIC and BIC for each galaxy and the combined
    sample, counting every independently fitted parameter. These diagnostics
@@ -621,36 +549,44 @@ couplings cannot be silently refitted independently for each track.
    ripple parameter; NFW has $2N$. Shared-fit per-galaxy reduced $\chi^2$
    and information criteria are left blank. The zero-parameter prediction
    uses $k=0$ both per galaxy and combined, so AIC and BIC equal $\chi^2$
-   and $\chi^2_{\rm red}=\chi^2/n$. For the checked-in SPARC subset,
+   and $\chi^2_{\rm red}=\chi^2/n$. For the checked-in 20-galaxy SPARC subset,
    independent uncut FVS gives $\chi^2=1207.23$, AIC $1287.23$
    ($k=40$); cutoff FVS with independent ripples gives $\chi^2=936.82$,
    AIC $1096.82$ ($k=80$). Two-parameter-per-galaxy NFW gives
    $\chi^2=1657.90$, AIC $1737.90$ ($k=40$). The global uncut FVS fit
    gives $\chi^2=4640.56$, AIC $4682.56$ ($k=21$); its shared-ripple
    counterpart gives $\chi^2=4397.88$, AIC $4441.88$ ($k=22$). The
-   peak-anchored zero-parameter prescription gives $\chi^2=62630.52$
-   ($k=0$), including contributions of $27168.86$ from NGC6946 and
-   $18397.58$ from UGC05253. Its sampled baryonic-peak anchoring can be
-   sensitive to central bulge contributions, but the summaries do not
-   establish the radial cause of those residuals. The reported global
+   legacy peak-anchored zero-parameter prescription gives
+   $\chi^2=62630.52$ ($k=0$), including contributions of $27168.86$ from
+   NGC6946 and $18397.58$ from UGC05253. This is not a result for the new
+   local-coupling prescription. The reported global
    cutoff fit is worse than the uncut fit; bounded numerical optimization
    does not establish a global optimum. See the [README](README.md) for all
    modes, BIC values, plots and full-precision CSV links. These exploratory
    comparisons are not evidence for a dark-matter replacement or a physical
    soliton.
-4. Future validation must address inclination, distance, mass-to-light
-   uncertainties, beam smearing, correlated errors, radial selection and
-   JWST high-$z$ catalogs, then compare against standard alternatives using
-   held-out data and out-of-sample predictive scoring. Do not describe the
-   shared fit as parameter-free: its scaling is fitted on the same sample,
-   not independently validated. The peak-anchored prediction fixes the
-   baryonic inputs rather than fitting them. Expand the 20-galaxy subset
-   to the full 175-galaxy SPARC catalog and use independent validation.
-   CI downloads SPARC data and fails if the download is unavailable;
-   local runs without SPARC files instead use synthetic data.
+4. Roadmap, with decisions and scoring fixed before examining outcomes:
+   (i) evaluate all 175 SPARC galaxies with the zero-parameter local
+   coupling, global shared-$\Sigma_0$, per-galaxy FVS and NFW models on
+   identical data, and report residual diagnostics plus information
+   criteria; the shared scaling is fitted on this sample, not independently
+   validated. (ii) Test whether a local
+   $\eta_{\rm geom}v_{\rm baryon}^2$ term plus a universal macroscopic
+   topological-tension/surface-density floor can improve held-out
+   low-surface-brightness dwarf fits without per-galaxy tuning. The suggested
+   $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
+   measured or derived surface density: the dimensional mapping to
+   $\Sigma_0$ and its uncertainty must be specified independently before
+   fitting, and the added term must be compared with the same standard
+   baselines. (iii) Define and test an instantaneous flat-rotation-plateau
+   observable in high-redshift ($z>10$) JWST galaxy kinematics, including
+   selection, beam-smearing and baryonic uncertainties, against preregistered
+   alternatives. This is a proposed test, not an existing result or
+   established prediction. CI downloads the full SPARC archive and fails if
+   it is unavailable; local runs without SPARC files use synthetic data.
 
-These cross-scale formulas are exploratory phenomenological predictions,
-not established derivations or detections. Independent empirical verification
-and preregistered statistical comparison against standard $\Lambda$CDM,
-particle dark-matter models, detector backgrounds and conventional
-astrophysical dynamics are required across Tracks A, B and C.
+These spacetime and spectral formulas are exploratory phenomenological
+hypotheses, not established derivations or detections. Independent empirical
+verification and preregistered statistical comparison against standard
+relativistic, astrophysical and halo-dynamical alternatives are required
+across Tracks A and C.

@@ -159,24 +159,19 @@ def sparc_baryon_squared(curve):
 
 
 def zero_param_prediction(curve, baryon_squared):
-    """Predict an uncut halo from the sampled baryonic velocity peak."""
+    """Predict the halo from the local scale-invariant baryonic coupling."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
     if baryon_squared.shape != curve.radius.shape or not np.all(np.isfinite(baryon_squared)):
         raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
-    peak_index = np.argmax(baryon_squared)
-    peak = baryon_squared[peak_index]
-    if peak <= 0:
-        raise ValueError(f"{curve.name}: baryonic velocity-squared peak must be positive")
-    amplitude = np.sqrt(PHI * ETA_GEOM * peak)
-    core = curve.radius[peak_index] / PHI**2
-    total = baryon_squared + halo_velocity_squared(curve.radius, "fvs_uncut", [amplitude, core])
+    halo_squared = ETA_GEOM * np.maximum(baryon_squared, 0)
+    total = baryon_squared + halo_squared
     if np.any(~np.isfinite(total)) or np.any(total < 0):
         raise ValueError(f"{curve.name}: zero-parameter prediction has invalid total velocity squared")
     predicted = np.sqrt(total)
     chi2 = float(np.sum(((predicted - curve.observed) / curve.error)**2))
     if not np.isfinite(chi2):
         raise ValueError(f"{curve.name}: zero-parameter chi-squared is not finite")
-    return [amplitude, core], chi2, predicted
+    return [], chi2, predicted
 
 
 def halo_velocity_squared(radius, model, parameters, ripple=0.0):
@@ -365,14 +360,14 @@ def main(argv=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or peak-anchored prediction")
+                        help="independent fits, shared density, or zero-parameter local coupling")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     args = parser.parse_args(argv)
     if args.fit_mode == "zero-param" and args.fit_ripple:
         parser.error("--fit-ripple is not supported with --fit-mode zero-param")
     if args.fit_mode == "zero-param" and args.baryon_model != "disk":
-        parser.error("--fit-mode zero-param requires the thin-disk synthetic baryon template")
+        parser.error("--fit-mode zero-param supports the disk baryonic template")
     sparc = load_sparc_directory(args.data_dir)
     if sparc and args.baryon_model != "disk":
         parser.error("--baryon-model spherical requires synthetic profiles; SPARC "

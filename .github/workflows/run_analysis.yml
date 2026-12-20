@@ -58,7 +58,7 @@ jobs:
       - name: Generate and verify Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
-          python3 scripts/fetch_sparc.py --subset 20
+          python3 scripts/fetch_sparc.py
           shopt -s nullglob
           files=(data/sparc/*.dat)
           count=${#files[@]}
@@ -71,7 +71,20 @@ jobs:
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
-          python3 -c "import csv; from pathlib import Path; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; paths = [Path(f'results/track_c_galaxy_summary{s}.csv') for s in suffixes]; assert all({r['source'] for r in csv.DictReader(p.open())} == {'sparc'} for p in paths), 'Expected SPARC input for all Track C outputs'"
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']
+          for suffix in suffixes:
+              path = Path(f'results/track_c_galaxy_summary{suffix}.csv')
+              rows = list(csv.DictReader(path.open()))
+              galaxies = [row for row in rows if row['galaxy'] != 'ALL']
+              assert len({row['galaxy'] for row in galaxies}) == 175, f'{path}: expected 175 SPARC galaxies'
+              models = {row['model'] for row in galaxies}
+              assert all(sum(row['model'] == model for row in galaxies) == 175
+                         for model in models), f'{path}: each model must cover all 175 galaxies'
+              assert {row['source'] for row in rows} == {'sparc'}, f'{path}: expected SPARC input'
+          PY
           python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; files = ['results/track_b_detector_summary.csv'] + [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png'] + [f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]; assert all(image.imread(f).size > 0 for f in plots)"
 
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries

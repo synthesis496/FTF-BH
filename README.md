@@ -95,7 +95,7 @@ python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
-# Compare the fixed peak-anchored prediction with fitted FVS and NFW:
+# Compare the zero-parameter local coupling with fitted FVS and NFW:
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
 
@@ -105,12 +105,13 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI downloads a 20-galaxy SPARC subset (the downloader tries the
+provided. CI downloads the full SPARC archive (175 galaxies; the downloader
+tries the
 [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
-first) and fails if the download is
-unavailable; it checks that every Track C summary uses SPARC data. Global fits
-require at least two SPARC galaxies. Local runs still fall back to synthetic
-data when no SPARC files are present.
+first) and fails if the download is unavailable; it checks that each mode
+contains all 175 galaxies and uses SPARC data. Global fits require at least
+two SPARC galaxies.
+Local runs still fall back to synthetic data when no SPARC files are present.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
@@ -126,21 +127,19 @@ global mode. This is a phenomenological velocity modulation; positive
 density is not guaranteed, and an uncut nonzero ripple has no strict
 asymptotic velocity limit.
 
-`--fit-mode zero-param` additionally predicts an uncut halo without fitting
-its parameters: at the sampled maximum of the baryonic velocity-squared
-template, $v_{\rm sol,\infty}^2=\varphi\eta_{\rm geom}v_{\rm baryon,max}^2
-=(212/248)v_{\rm baryon,max}^2$ and
-$r_c=r_{\rm max}/\varphi^2$, where $\eta_{\rm geom}=212/(248\varphi)$. Ties
-use the first input row. It compares that prediction with independently
-fitted uncut/cutoff FVS and NFW on the same data. The peak must be positive
-and the predicted total velocity squared nonnegative at every radius;
-otherwise the run fails. This mode requires the thin-disk synthetic template
-and cannot be combined with `--fit-ripple`. It uses fixed baryonic inputs
-(including SPARC mass-to-light ratios), not parameters fitted to the
-rotation curve; their uncertainties are not included. The geometric
-prescription was refined using initial diagnostic ratios; it is a
-phenomenological ansatz, not derived from Fibonacci-time dynamics or an
-independently validated prediction.
+`--fit-mode zero-param` predicts a local halo contribution with no fitted
+parameters,
+$v_{\rm halo}^2(r)=\eta_{\rm geom}\max(v_{\rm baryon}^2(r),0)$, where
+$\eta_{\rm geom}=212/(248\varphi)$ and
+$\varphi=(1+\sqrt{5})/2$. It compares that prescription with independently
+fitted uncut/cutoff FVS and NFW on the same data. The predicted total velocity
+squared must be nonnegative at every radius or the run fails. This mode uses
+the selected fixed baryonic inputs (synthetic disk or SPARC templates,
+including the adopted stellar mass-to-light ratios), not parameters fitted
+to the rotation curve, and cannot be combined with `--fit-ripple`. Baryonic
+and observational uncertainties are not included. This is a phenomenological
+local-coupling ansatz, not a derived phase-lag law or an independently
+validated prediction.
 
 The earlier normalization using total baryonic mass and disk scale is
 **not imposed** on the fitted models. The shared law is estimated on the
@@ -162,8 +161,9 @@ The script writes per-galaxy and combined fit metrics to
 and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
-The checked-in summaries and plots use 20 real SPARC galaxies
-(`source=sparc`) and 503 velocity measurements. The combined objective sums
+The checked-in fitted summaries and plots use 20 real SPARC galaxies
+(`source=sparc`) and 503 velocity measurements. The CI downloads the full
+175-galaxy catalog and regenerates all five modes. The combined objective sums
 per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
@@ -191,7 +191,7 @@ $k$ counts fitted parameters across all galaxies):
 | Global | FVS cutoff | 22 | 4821.06 | 10.02 | 4865.06 | 4957.92 |
 | Global + ripple | FVS uncut + ripple | 22 | 4397.88 | 9.14 | 4441.88 | 4534.73 |
 | Global + ripple | FVS cutoff + ripple | 23 | 4584.54 | 9.55 | 4630.54 | 4727.61 |
-| Zero-param | Peak-anchored FVS | 0 | 62630.52 | 124.51 | 62630.52 | 62630.52 |
+| Legacy zero-param output | Superseded peak-anchored FVS | 0 | 62630.52 | 124.51 | 62630.52 | 62630.52 |
 | All comparisons | NFW (two parameters per galaxy) | 40 | 1657.90 | 3.58 | 1737.90 | 1906.72 |
 
 On this subset, independently fitted uncut FVS and cutoff FVS with ripple
@@ -200,14 +200,15 @@ parameters as NFW. AIC and BIC penalize the added parameters differently.
 The reported global cutoff fit is worse than the uncut fit; the bounded
 numerical search does not establish a global optimum. The shared-density
 global fits are substantially worse,
-and the peak-anchored zero-parameter prescription performs particularly
-poorly. NGC6946 and UGC05253 alone contribute 27168.86 and 18397.58 to
-its $\chi^2$, respectively. The prescription is sensitive to the sampled
-baryonic peak, including possible central bulge contributions; these summary
-rows do not establish which radial components cause the residuals. The subset
-is selected by evenly spaced filenames, not a representative or held-out
-sample. Expand to the full 175-galaxy SPARC catalog and independently test
-the prescriptions before drawing broader physical conclusions.
+the historical peak-anchored zero-parameter prescription performed
+particularly poorly: NGC6946 and UGC05253 contributed 27168.86 and 18397.58
+to its $\chi^2$, respectively. That sampled-peak model is superseded by the
+local-coupling prescription described above, so this legacy row is not a
+result for the current model. The checked-in zero-parameter CSV and plot
+will be regenerated when the full-catalog CI runs; the 20-galaxy sample for
+the other four modes was selected by evenly spaced filenames and is not
+representative or held out. Broader conclusions require the full catalog and
+independent validation.
 
 Each plot shows the first four galaxies, not the entire subset; linked CSVs
 contain all 20 and the combined metrics.
@@ -218,7 +219,7 @@ contain all 20 and the combined metrics.
 | [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
 | [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
-| [Zero-param](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
+| [Legacy zero-param output](results/track_c_galaxy_summary_zero_param.csv) | ![Legacy peak-anchored SPARC comparison; to be regenerated for the local-coupling model](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
 The current
 [injection summary](results/injection_summary.csv) records 22/200 null and
