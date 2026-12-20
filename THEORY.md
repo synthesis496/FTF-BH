@@ -307,18 +307,7 @@ $\Psi_\varphi$ does not itself derive either a gravitational soliton or a
 nuclear recoil spectrum. The astrophysical and quantum/laboratory
 applications require independent models and falsification tests.
 
-The conjectural discrete interior map is replaced here by a
-field-equilibrium description. As one illustrative non-relativistic model,
-a stationary self-gravitating condensate with contact self-interaction can
-be described in units $\hbar=c=1$ by the Gross--Pitaevskii--Poisson system:
-
-$$\psi(\mathbf{x},t)=e^{-i\mu t}\psi_0(\mathbf{x}),\qquad
-\left[-\frac{\nabla^2}{2m}+m\Phi+g|\psi_0|^2\right]\psi_0=\mu\psi_0,\qquad
-\nabla^2\Phi=4\pi Gm|\psi_0|^2.$$
-
-Here $\psi_0$ is the stationary wave profile, $m$ is the field mass, $\mu$ is the chemical potential, $g$ is the nonlinear contact-coupling parameter, and $\Phi$ is the gravitational potential. With $|\psi_0|^2$ interpreted as number density, the source $m|\psi_0|^2$ is the mass density. The gradient term supplies dispersive (wave) pressure, while the self-interaction and gravitational terms modify the balance. A localized equilibrium requires appropriate finite-norm and asymptotic boundary conditions. Relativistic regimes require a nonlinear Klein--Gordon or other relativistic field model rather than this non-relativistic approximation.
-
-**Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. The equations above illustrate a possible equilibrium; they do not establish that a stable soliton forms in a merger remnant or that it replaces a singular interior in astrophysical black holes.
+**Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. A dynamical model remains to be specified; a stable soliton in a merger remnant or a replacement for a singular black-hole interior has not been established.
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
 
