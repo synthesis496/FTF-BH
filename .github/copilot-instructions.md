@@ -19,5 +19,5 @@ Apply these standards to all changes in this repository.
 
 ## Notation consistency
 
-- Preserve the defined notation consistently across `THEORY.md`, `README.md`, and code: `\\varphi`, `F_n`, `\\tau_0`, `\\tau_{\\text{Kerr}}`, `u_{\\text{exact}}`, and `k_u`.
+- Preserve the defined notation consistently across `THEORY.md`, `README.md`, and code: `\varphi`, `F_n`, `\tau_0`, `\tau_{\text{Kerr}}`, `u_{\text{exact}}`, and `k_u`.
 - Do not silently rename, redefine, or substitute these symbols. When referring to the same quantities in prose, equations, documentation, tests, and code, retain their established meaning and notation.
