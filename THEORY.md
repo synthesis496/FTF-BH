@@ -442,14 +442,37 @@ For example, the following spherical cored-isothermal profile gives
 $$
 \rho_{\rm sol}(r)=\frac{v_{\rm sol,\infty}^2}
 {4\pi G(r^2+r_c^2)},\qquad
-v_{\rm FVS}^2(r)=\frac{G M_{\rm baryon}(r)}{r}
+v_{\rm FVS}^2(r)=v_{\rm baryon}^2(r)
 +v_{\rm sol,\infty}^2
 \left(1-\frac{r_c}{r}\arctan\frac{r}{r_c}\right),
 \qquad
-v_{\rm sol,\infty}^2=\eta_{\rm geom}\frac{G M_{\rm baryon,tot}}{r_d}.
+v_{\rm sol,\infty}^2\stackrel{\rm ansatz}{=}
+\eta_{\rm geom}\frac{G M_{\rm baryon,tot}}{r_d}.
 $$
 
-Here $r_c>0$ is a core radius and $r_d$ a baryonic disk scale. For finite
+Here $r_c>0$ is a core radius and $r_d$ a baryonic disk scale. Track C
+fits $v_{\rm sol,\infty}$ and $r_c$ independently for each galaxy: the last
+relation is an earlier proposed normalization, **not imposed in these
+fits**. The six SPARC rotation-curve columns do not provide the total
+baryonic mass and disk scale needed to impose it. Thus the fit tests an
+assumed halo shape, not the geometric normalization or a parameter-free
+Fibonacci-time prediction. The global constant $\eta_{\rm geom}$ remains
+fixed in the original ansatz, not a fitted parameter.
+
+For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
+Track C uses its exact mid-plane potential:
+
+$$
+v_{\rm baryon}^2(r)=\frac{2GM_d}{r_d}y^2
+\left[I_0(y)K_0(y)-I_1(y)K_1(y)\right],\qquad y=\frac{r}{2r_d}.
+$$
+
+The previous $GM_{\rm baryon}(<r)/r$ spherical approximation is retained
+for synthetic comparisons. For SPARC, Track C instead uses the supplied
+gas, stellar-disk, and bulge velocity templates; it does not pretend these
+columns specify a unique exponential-disk mass and scale.
+
+For finite
 $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
 $r\to\infty$. This infinite-radius idealization has divergent total soliton
 mass and needs an outer cutoff or cosmological completion in a physical
@@ -486,18 +509,18 @@ $$
 M_{\rm cut}(\infty)
 =\frac{\pi v_{\rm sol,\infty}^2 R^2}{2G(R+r_c)}<\infty,
 \qquad
-v_{\rm cut}^2(r)=\frac{G[M_{\rm baryon}(r)+M_{\rm cut}(r)]}{r}.
+v_{\rm cut}^2(r)=v_{\rm baryon}^2(r)+\frac{G M_{\rm cut}(r)}{r}.
 $$
 
-The circular-velocity expression uses a spherical baryonic approximation;
-an actual disk requires its own gravitational potential. When $R\gg r_c$,
+Track C fits $R$ separately for each galaxy in addition to the amplitude
+and $r_c$. When $R\gg r_c$,
 the halo can approximate the previous flat-curve profile over an
 intermediate range $r_c\ll r\ll R$. For finite total baryonic mass,
 $v_{\rm cut}\to0$ as $r\to\infty$: finite mass and a strictly nonzero
 asymptotic circular speed cannot both hold in this isolated Newtonian
-spherical model. The outer scale $R$ is a new model parameter to derive or
-constrain, not a solution of the field equations. The existing Track C
-code and checked-in results still use the uncut profile above.
+model. The outer scale $R$ is a phenomenological fit parameter, not a
+solution of the field equations; a fit may hit its search bound when the
+observations do not constrain the cutoff.
 
 **Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
 $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
@@ -614,18 +637,31 @@ constrain or support a model, not prove that it explains everything.
 
 ### Track C — Galactic rotation curves
 
-1. `track_c_galaxies/galaxy_rotation_test.py` compares the assumed cored
-   soliton halo, with and without a log-periodic ripple, against synthetic
-   exponential baryonic profiles and NFW halos. It uses a spherical
-   enclosed-mass approximation rather than an exact disk potential; its
-   high-redshift parameters are illustrative, not fits.
-2. Test SPARC and JWST high-$z$ rotation catalogs using inclination,
-   mass-to-light, beam-smearing, radial-range and baryonic-uncertainty
-   treatments. Do not fit each galaxy's normalization independently when
-   claiming a parameter-free comparison.
-3. Compare the geometric ansatz against particle-halo and standard modified
-   gravity fits using held-out data, residual structure and out-of-sample
-   predictive scoring.
+1. `track_c_galaxies/galaxy_rotation_test.py` reads local SPARC Rotmod
+   files when present; otherwise it fits deterministic synthetic $z=6,11$
+   NFW-generated benchmarks, not observations. It uses an exact thin-disk
+   potential for synthetic baryons by default and the supplied SPARC
+   components for observed galaxies. No network access is required.
+2. The per-galaxy fitted parameters are the uncut soliton amplitude and
+   core radius; the cutoff model also fits $R$; and NFW fits a velocity
+   normalization and scale radius. The fixed global SPARC stellar
+   mass-to-light ratios are 0.5 for disks and 0.7 for bulges; the gas
+   template is used as supplied. The ripple amplitude is fixed to zero.
+   There are no shared fitted parameters across galaxies, and the geometric
+   normalization above is not enforced. Differential evolution searches
+   bounded parameters globally before local refinement; the combined
+   objective is the sum of independent per-galaxy $\chi^2$ values.
+3. Report $\chi^2_{\rm red}$, AIC and BIC for each galaxy and the combined
+   sample, counting every independently fitted parameter. These diagnostics
+   assume independent Gaussian velocity errors with fixed variances and
+   omit a common data-dependent likelihood constant. Compare only models
+   fitted to the same data. The resulting empirical fits do not establish
+   a dark-matter replacement or a physical soliton.
+4. Future validation must address inclination, distance, mass-to-light
+   uncertainties, beam smearing, correlated errors, radial selection and
+   JWST high-$z$ catalogs, then compare against standard alternatives using
+   held-out data and out-of-sample predictive scoring. Do not describe the
+   current per-galaxy normalization fits as parameter-free.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification
