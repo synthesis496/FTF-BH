@@ -158,6 +158,17 @@ class GalaxyRotationTest(unittest.TestCase):
                 self.assertTrue(all(row["source"] == "sparc" for row in rows))
                 self.assertTrue(all(row["baryon_model"] == "sparc_templates" for row in rows))
                 self.assertEqual(sum(row["galaxy"] == "ALL" for row in rows), 3)
+                galaxy.main(["--data-dir", str(data), "--fit-mode", "zero-param"])
+                with (root / "results" / "track_c_galaxy_summary_zero_param.csv").open() as stream:
+                    rows = list(csv.DictReader(stream))
+                zero = next(row for row in rows if row["model"] == "fvs_zero_param"
+                            and row["galaxy"] == "Example")
+                self.assertEqual(zero["source"], "sparc")
+                self.assertEqual(int(zero["n_fitted"]), 0)
+                peak = np.argmax(baryon_squared)
+                self.assertAlmostEqual(float(zero["amplitude_km_s"])**2,
+                                       galaxy.ETA_GEOM * baryon_squared[peak])
+                self.assertAlmostEqual(float(zero["scale_kpc"]), galaxy.PHI * radii[peak])
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     galaxy.main(["--data-dir", str(data), "--baryon-model", "spherical"])
 
@@ -172,6 +183,62 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual({row["source"] for row in rows}, {"synthetic"})
             self.assertEqual({row["galaxy"] for row in rows},
                              {"Synthetic z=6", "Synthetic z=11", "ALL"})
+
+    def test_zero_param_prediction_and_combined_metrics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "track_c_galaxies").mkdir()
+            with patch.object(galaxy, "ROOT", root):
+                galaxy.main(["--data-dir", str(root / "absent"), "--fit-mode", "zero-param"])
+            path = root / "results" / "track_c_galaxy_summary_zero_param.csv"
+            with path.open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertTrue((root / "track_c_galaxies" /
+                             "galaxy_rotation_comparison_zero_param.png").is_file())
+            self.assertEqual({row["model"] for row in rows},
+                             {"fvs_zero_param", "fvs_uncut", "fvs_cut", "nfw"})
+            zero = [row for row in rows if row["model"] == "fvs_zero_param"]
+            self.assertEqual(len(zero), 3)
+            for curve, baryon in galaxy.synthetic_curves("disk"):
+                row = next(row for row in zero if row["galaxy"] == curve.name)
+                peak = np.argmax(baryon)
+                amplitude = np.sqrt(galaxy.ETA_GEOM * baryon[peak])
+                core = galaxy.PHI * curve.radius[peak]
+                x = curve.radius / core
+                expected = np.sqrt(baryon + amplitude**2 * (1 - np.arctan(x) / x))
+                chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
+                self.assertAlmostEqual(float(row["amplitude_km_s"]), amplitude)
+                self.assertAlmostEqual(float(row["scale_kpc"]), core)
+                self.assertAlmostEqual(float(row["chi2"]), chi2)
+            for row in zero:
+                self.assertEqual(int(row["n_fitted"]), 0)
+                chi2 = float(row["chi2"])
+                self.assertTrue(np.isfinite(chi2))
+                self.assertAlmostEqual(float(row["aic"]), chi2)
+                self.assertAlmostEqual(float(row["bic"]), chi2)
+                self.assertAlmostEqual(float(row["chi2_red"]), chi2 / int(row["n_points"]))
+            combined = next(row for row in zero if row["galaxy"] == "ALL")
+            self.assertAlmostEqual(float(combined["chi2"]),
+                                   sum(float(row["chi2"]) for row in zero if row is not combined))
+            for row in rows:
+                if row["model"] == "nfw":
+                    self.assertEqual(int(row["n_fitted"]), 4 if row["galaxy"] == "ALL" else 2)
+
+    def test_zero_param_signed_baryons_and_invalid_prediction(self):
+        from sparc_loader import RotationCurve
+
+        r = np.array([1., 2., 3., 4.])
+        curve = RotationCurve("example", r, np.full(4, 20.), np.ones(4),
+                              np.array([-1., 2., 1., 0.]),
+                              np.array([2., 4., 8., 2.]), np.zeros(4))
+        baryon = galaxy.sparc_baryon_squared(curve)
+        params, _, _ = galaxy.zero_param_prediction(curve, baryon)
+        self.assertAlmostEqual(params[0]**2, galaxy.ETA_GEOM * 33)
+        self.assertAlmostEqual(params[1], galaxy.PHI * 3)
+        with self.assertRaisesRegex(ValueError, "peak must be positive"):
+            galaxy.zero_param_prediction(curve, -np.ones(4))
+        with self.assertRaisesRegex(ValueError, "invalid total velocity"):
+            galaxy.zero_param_prediction(curve, np.array([-1000., 4., 2., 1.]))
 
     def test_global_shared_density_and_ripple_comparison(self):
         with tempfile.TemporaryDirectory() as temporary:

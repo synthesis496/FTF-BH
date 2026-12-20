@@ -95,6 +95,8 @@ python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
+# Compare the fixed peak-anchored prediction with fitted FVS and NFW:
+python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
 
 For synthetic profiles, the default `--baryon-model disk` uses the exact
@@ -120,13 +122,24 @@ global mode. This is a phenomenological velocity modulation; positive
 density is not guaranteed, and an uncut nonzero ripple has no strict
 asymptotic velocity limit.
 
-The global geometric factor
-$\eta_{\rm geom}=212/(248\varphi)$ is fixed in the earlier normalization
-ansatz, but that ansatz is **not imposed** on these fits. The shared law is
-estimated on the same galaxies it describes, not validated on held-out
-galaxies or parameter-free. The uncut soliton has divergent total mass; the
-smooth cutoff variant has finite mass. Neither is derived from
-Fibonacci-time dynamics.
+`--fit-mode zero-param` additionally predicts an uncut halo without fitting
+its parameters: at the sampled maximum of the baryonic velocity-squared
+template, $v_{\rm sol,\infty}^2=\eta_{\rm geom}v_{\rm baryon,max}^2$ and
+$r_c=\varphi r_{\rm max}$, where $\eta_{\rm geom}=212/(248\varphi)$. Ties
+use the first input row. It compares that prediction with independently
+fitted uncut/cutoff FVS and NFW on the same data. The peak must be positive
+and the predicted total velocity squared nonnegative at every radius;
+otherwise the run fails. This mode requires the thin-disk synthetic template
+and cannot be combined with `--fit-ripple`. It uses fixed baryonic inputs
+(including SPARC mass-to-light ratios), not parameters fitted to the
+rotation curve; their uncertainties are not included. The geometric
+prescription is a phenomenological ansatz, not derived from Fibonacci-time
+dynamics.
+
+The earlier normalization using total baryonic mass and disk scale is
+**not imposed** on the fitted models. The shared law is estimated on the
+same galaxies it describes, not validated on held-out galaxies. The uncut
+soliton has divergent total mass; the smooth cutoff variant has finite mass.
 
 For the soliton, the fitted amplitude is $v_{\rm sol,\infty}$ in the
 uncut profile (the same density normalization is used for the cutoff
@@ -142,7 +155,10 @@ The script writes per-galaxy and combined fit metrics to
 [`results/track_c_galaxy_summary.csv`](results/track_c_galaxy_summary.csv)
 and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
-`_global`, `_ripple`, or `_global_ripple` to both filenames. The combined
+`_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
+The [zero-parameter summary](results/track_c_galaxy_summary_zero_param.csv)
+and [plot](track_c_galaxies/galaxy_rotation_comparison_zero_param.png)
+are synthetic benchmarks until SPARC data are supplied. The combined
 objective sums per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
@@ -156,6 +172,11 @@ data. They assume independent Gaussian errors with fixed variances and do
 not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
+
+For the NFW-generated synthetic sample, the zero-parameter prediction gives
+combined $\chi^2=2504.34$ ($k=0$), compared with $83.15$ for fitted uncut
+FVS ($k=4$) and approximately zero for NFW ($k=4$). This is a synthetic
+comparison, not an observational result.
 
 The following numerical benchmarks describe the synthetic fallback. CI
 replaces the linked summaries and plots with SPARC results when files are

@@ -158,6 +158,27 @@ def sparc_baryon_squared(curve):
             + BULGE_MASS_TO_LIGHT * signed_square(curve.bulge))
 
 
+def zero_param_prediction(curve, baryon_squared):
+    """Predict an uncut halo from the sampled baryonic velocity peak."""
+    baryon_squared = np.asarray(baryon_squared, dtype=float)
+    if baryon_squared.shape != curve.radius.shape or not np.all(np.isfinite(baryon_squared)):
+        raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
+    peak_index = np.argmax(baryon_squared)
+    peak = baryon_squared[peak_index]
+    if peak <= 0:
+        raise ValueError(f"{curve.name}: baryonic velocity-squared peak must be positive")
+    amplitude = np.sqrt(ETA_GEOM * peak)
+    core = PHI * curve.radius[peak_index]
+    total = baryon_squared + halo_velocity_squared(curve.radius, "fvs_uncut", [amplitude, core])
+    if np.any(~np.isfinite(total)) or np.any(total < 0):
+        raise ValueError(f"{curve.name}: zero-parameter prediction has invalid total velocity squared")
+    predicted = np.sqrt(total)
+    chi2 = float(np.sum(((predicted - curve.observed) / curve.error)**2))
+    if not np.isfinite(chi2):
+        raise ValueError(f"{curve.name}: zero-parameter chi-squared is not finite")
+    return [amplitude, core], chi2, predicted
+
+
 def halo_velocity_squared(radius, model, parameters, ripple=0.0):
     amplitude, scale = parameters[:2]
     if not np.isfinite(ripple) or abs(ripple) >= 0.5:
@@ -342,11 +363,16 @@ def main(argv=None):
     parser.add_argument("--baryon-model", choices=("disk", "spherical"), default="disk",
                         help="synthetic baryons only; SPARC uses its tabulated components")
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
-    parser.add_argument("--fit-mode", choices=("per-galaxy", "global"), default="per-galaxy",
-                        help="independent fits or shared FVS surface density")
+    parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
+                        default="per-galaxy",
+                        help="independent fits, shared density, or peak-anchored prediction")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     args = parser.parse_args(argv)
+    if args.fit_mode == "zero-param" and args.fit_ripple:
+        parser.error("--fit-ripple is not supported with --fit-mode zero-param")
+    if args.fit_mode == "zero-param" and args.baryon_model != "disk":
+        parser.error("--fit-mode zero-param requires the thin-disk synthetic baryon template")
     sparc = load_sparc_directory(args.data_dir)
     if sparc and args.baryon_model != "disk":
         parser.error("--baryon-model spherical requires synthetic profiles; SPARC "
@@ -361,12 +387,23 @@ def main(argv=None):
     results.mkdir(parents=True, exist_ok=True)
     rows = []
     variants = [(model, False) for model in MODELS]
+    if args.fit_mode == "zero-param":
+        variants.insert(0, ("fvs_zero_param", False))
     if args.fit_ripple:
         variants.extend((model, True) for model in ("fvs_uncut", "fvs_cut"))
     fit_results = {}
     for model, ripple_enabled in variants:
         label = model + ("_ripple" if ripple_enabled else "")
-        if args.fit_mode == "global" and model != "nfw":
+        if model == "fvs_zero_param":
+            density = ratio = epsilon = None
+            fits = []
+            for curve, baryon in curves:
+                params, chi2, predicted = zero_param_prediction(curve, baryon)
+                rows.append(metric_row(curve.name, source, label, len(curve.radius), 0,
+                                       chi2, params, baryon_model, args.fit_mode))
+                fits.append((params, chi2, predicted))
+            k_total = 0
+        elif args.fit_mode == "global" and model != "nfw":
             density, ratio, epsilon, fits = fit_shared(curves, model, ripple_enabled)
             shared = 1 + (model == "fvs_cut") + ripple_enabled
             k_total = len(curves) + shared
@@ -412,7 +449,8 @@ def main(argv=None):
         if ax is not None:
             ax.set(xlabel="Radius (kpc)", ylabel="Circular speed (km/s)", title=curve.name)
             ax.legend(fontsize="small")
-    suffix = ("_global" if args.fit_mode == "global" else "") + ("_ripple" if args.fit_ripple else "")
+    suffix = {"per-galaxy": "", "global": "_global", "zero-param": "_zero_param"}[args.fit_mode]
+    suffix += "_ripple" if args.fit_ripple else ""
     path = results / f"track_c_galaxy_summary{suffix}.csv"
     with path.open("w", newline="", encoding="utf-8") as out:
         writer = csv.DictWriter(out, fieldnames=list(rows[0]), lineterminator="\n")
