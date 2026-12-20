@@ -50,6 +50,7 @@ jobs:
           python simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
           python simulation.py --mode qball
           python simulation.py --mode waveform --csv results/waveform_results.csv
+          python simulation.py --mode emergence
 
       - name: Generate and verify Track B and C outputs
         run: |
@@ -111,7 +112,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png track_c_galaxies/galaxy_rotation_comparison_global_ripple.png results/operator_results.csv results/waveform_results.csv results/qball_scattering.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv results/track_c_galaxy_summary_global_ripple.csv
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png track_c_galaxies/galaxy_rotation_comparison_global_ripple.png results/operator_results.csv results/waveform_results.csv results/qball_scattering.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv results/track_c_galaxy_summary_global_ripple.csv
           if [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png
           fi

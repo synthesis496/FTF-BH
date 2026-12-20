@@ -1,4 +1,5 @@
 import math
+import cmath
 import csv
 import io
 import tempfile
@@ -18,6 +19,9 @@ from simulation import (
     add_binet_pairing,
     solve_qball_profile,
     qball_scattering,
+    folding_field,
+    simulate_emergence,
+    PHI,
 )
 
 
@@ -142,6 +146,76 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(len(rows), 4)
             self.assertIn("reflection", rows[0])
             self.assertIn("transmission", rows[0])
+
+    def test_folding_mirror_and_two_mode_evolution(self):
+        x, first, second = 0.25, 0.5 + 0j, -1.5 + 0j
+        folded, output = folding_field(x, first, second, offset=0.3)
+        self.assertAlmostEqual(folded, (PHI * x) % 1)
+        field = lambda u: first * cmath.exp(2j * math.pi * u) + second * cmath.exp(-2j * math.pi * u)
+        self.assertAlmostEqual(abs(output - (field(folded) + 0.3 - field(-folded))), 0)
+        rows = simulate_emergence(generations=2)
+        self.assertEqual("".join(row["interval"] for row in rows), "ABA")
+        self.assertAlmostEqual(rows[1]["arrival_time"], 1 + PHI)
+        self.assertAlmostEqual(rows[0]["mode_1_amplitude"], 1 - 0.5 * math.exp(-0.1))
+        self.assertAlmostEqual(rows[0]["mode_2_amplitude"], 1 + 0.5 * math.exp(-0.1))
+        expected_phase = 2 * math.pi / PHI * (1 - 1 / PHI)
+        self.assertAlmostEqual(rows[0]["phase_lock_residual_rad"], expected_phase)
+        self.assertTrue(all(0 <= row["normalized_interference"] <= 1 + 1e-14 for row in rows))
+
+    def test_emergence_peaks_and_matching_do_not_set_peak_times(self):
+        rows = simulate_emergence()
+        peaks = [row for row in rows if row["is_escape_peak"]]
+        self.assertEqual(len(rows), 144)
+        self.assertGreater(len(peaks), 0)
+        targets = {value for value in fibonacci_intervals(20)
+                   if value <= rows[-1]["arrival_time"]}
+        for i, row in enumerate(rows):
+            if row["is_escape_peak"]:
+                self.assertGreater(row["normalized_interference"], rows[i-1]["normalized_interference"])
+                self.assertGreater(row["normalized_interference"], rows[i+1]["normalized_interference"])
+                self.assertGreaterEqual(row["normalized_interference"], 0.8)
+                self.assertAlmostEqual(row["fibonacci_residual"],
+                                       row["arrival_time"] - row["nearest_fibonacci_time"])
+                self.assertAlmostEqual(abs(row["fibonacci_residual"]),
+                                       min(abs(row["arrival_time"] - target)
+                                           for target in targets))
+                self.assertEqual(row["fibonacci_match"],
+                                 int(abs(row["fibonacci_residual"]) <= 0.25))
+        self.assertEqual(rows[0]["matched_peak_count"],
+                         sum(row["fibonacci_match"] for row in peaks))
+        scaled = simulate_emergence(tau_0=2)
+        for one, two in zip(rows, scaled):
+            self.assertAlmostEqual(two["arrival_time"], 2 * one["arrival_time"])
+            self.assertEqual(one["is_escape_peak"], two["is_escape_peak"])
+            self.assertEqual(one["fibonacci_match"], two["fibonacci_match"])
+        self.assertEqual(simulate_emergence(generations=1)[0]["peak_match_fraction"], "")
+        self.assertAlmostEqual(simulate_emergence(generations=2, damping=0)[-1]["mode_1_amplitude"], 0.5)
+        self.assertTrue(all(math.isfinite(row["mode_1_amplitude"])
+                            for row in simulate_emergence(generations=2, damping=-1000)))
+
+    def test_emergence_cli_and_invalid_inputs(self):
+        script = Path(__file__).with_name("simulation.py")
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([sys.executable, str(script), "--mode", "emergence"],
+                           cwd=directory, check=True, capture_output=True, text=True)
+            with (Path(directory) / "results" / "emergence_results.csv").open(newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual(len(rows), 144)
+            self.assertEqual(rows[0]["peak_count"], str(sum(row["is_escape_peak"] == "1"
+                                                             for row in rows)))
+            alternate = Path(directory) / "alternate.csv"
+            subprocess.run([sys.executable, str(script), "--mode", "emergence",
+                            "--steps", "2", "--csv", str(alternate)],
+                           cwd=directory, check=True, capture_output=True, text=True)
+            with alternate.open(newline="") as stream:
+                self.assertEqual(len(list(csv.DictReader(stream))), 3)
+            for arguments in (("--steps", "0"), ("--steps", "17"), ("--tau-0", "nan"),
+                              ("--tau-0", "0"), ("--damping", "0.1"),
+                              ("--damping", "nan")):
+                result = subprocess.run([sys.executable, str(script), "--mode", "emergence",
+                                         *arguments], cwd=directory, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("error:", result.stderr)
 
     def test_operator_cli_periodic_and_default(self):
         script = Path(__file__).with_name("simulation.py")
