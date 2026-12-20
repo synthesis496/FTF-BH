@@ -2,6 +2,7 @@
 """Toy simulation of a two-component state on Fibonacci-spaced time steps."""
 
 import argparse
+import cmath
 import csv
 import math
 import sys
@@ -226,6 +227,92 @@ def add_binet_pairing(rows, dt_unit=0.1,
     return rows
 
 
+def folding_field(x, first, second, offset=0.0):
+    """Apply I + M after fractional folding to a two-mode periodic field."""
+    folded = (PHI * x) % 1
+
+    def field(position):
+        phase = cmath.exp(2j * math.pi * position)
+        return first * phase + second / phase
+
+    return folded, field(folded) + offset - field(-folded)
+
+
+def simulate_emergence(generations=10, tau_0=1.0, damping=-0.1):
+    """Sample a prescribed substitution-driven two-oscillator toy model."""
+    if (not isinstance(generations, int) or isinstance(generations, bool)
+            or not 1 <= generations <= 16):
+        raise ValueError("emergence steps must be an integer between 1 and 16")
+    if not math.isfinite(tau_0) or tau_0 <= 0:
+        raise ValueError("tau_0 must be finite and positive")
+    if not math.isfinite(damping) or damping > 0:
+        raise ValueError("emergence damping must be finite and non-positive")
+
+    word = "A"
+    for _ in range(generations):
+        word = "".join("AB" if symbol == "A" else "A" for symbol in word)
+
+    beta = 2 * math.pi / PHI
+    states = [0.5 + 0j, -1.5 + 0j]
+    elapsed = 0.0
+    rows = []
+    for index, symbol in enumerate(word, 1):
+        scaled_duration = 1 if symbol == "A" else PHI
+        duration = tau_0 * scaled_duration
+        elapsed += duration
+        if not math.isfinite(elapsed):
+            raise ValueError("emergence elapsed time exceeds the finite range")
+        decay = math.exp(damping * scaled_duration)
+        for mode, frequency_ratio in enumerate((1.0, 1 / PHI)):
+            # Radial relaxation supplies the nonlinear unit-cycle completion.
+            radius = 1 + (abs(states[mode]) - 1) * decay
+            phase_factor = cmath.exp(1j * beta * frequency_ratio * scaled_duration)
+            states[mode] = radius * states[mode] / abs(states[mode]) * phase_factor
+        folded, output = folding_field(0.25, *states)
+        phase_difference = states[0] * (-states[1]).conjugate()
+        residual = math.atan2(phase_difference.imag, phase_difference.real)
+        # Divide out the fixed probe projection and current mode amplitudes.
+        power = abs(output) ** 2 / (
+            4 * math.sin(2 * math.pi * folded) ** 2
+            * (abs(states[0]) + abs(states[1])) ** 2
+        )
+        rows.append({
+            "event": index, "interval": symbol, "arrival_time": elapsed,
+            "folded_coordinate": folded, "mode_1_amplitude": abs(states[0]),
+            "mode_2_amplitude": abs(states[1]), "escape_power": abs(output) ** 2,
+            "normalized_interference": power, "phase_lock_residual_rad": residual,
+            "is_escape_peak": 0, "nearest_fibonacci_index": "",
+            "nearest_fibonacci_time": "", "fibonacci_residual": "",
+            "fibonacci_match": "",
+        })
+
+    targets = [(1, tau_0)]
+    previous, current, fib_index = 1, 2, 3
+    while current * tau_0 <= elapsed:
+        targets.append((fib_index, current * tau_0))
+        previous, current = current, previous + current
+        fib_index += 1
+    peaks = []
+    for i in range(1, len(rows) - 1):
+        value = rows[i]["normalized_interference"]
+        if (value >= 0.8 and value > rows[i - 1]["normalized_interference"]
+                and value > rows[i + 1]["normalized_interference"]):
+            row = rows[i]
+            fib_n, target = min(targets, key=lambda item: abs(row["arrival_time"] - item[1]))
+            difference = row["arrival_time"] - target
+            row.update(is_escape_peak=1, nearest_fibonacci_index=fib_n,
+                       nearest_fibonacci_time=target, fibonacci_residual=difference,
+                       fibonacci_match=int(abs(difference) <= 0.25 * tau_0))
+            peaks.append(row)
+    matches = sum(row["fibonacci_match"] for row in peaks)
+    for row in rows:
+        row["peak_count"] = len(peaks)
+        row["matched_peak_count"] = matches
+        row["fibonacci_target_count"] = len(targets)
+        row["peak_match_fraction"] = matches / len(peaks) if peaks else ""
+    return rows
+
+
 def _rk4_step(function, radius, state, step):
     """Take one classical fourth-order Runge-Kutta step."""
     k1 = function(radius, state)
@@ -414,13 +501,15 @@ def qball_scattering(profile, energies=(1.1, 1.5, 2.0, 3.0), box_radius=20.0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("operator", "waveform", "qball"), default="operator",
+    parser.add_argument("--mode", choices=("operator", "waveform", "qball", "emergence"), default="operator",
                         help="simulation mode (default: operator)")
-    parser.add_argument("--steps", type=int, default=10, help="number of Fibonacci time steps")
+    parser.add_argument("--steps", type=int, default=10,
+                        help="operator time steps or emergence substitution generations")
     parser.add_argument("--dt-unit", type=float, default=0.1, help="arbitrary time unit per Fibonacci interval")
     parser.add_argument("--boundary", choices=("open", "periodic"), default="open",
                         help="operator boundary condition (default: open)")
-    parser.add_argument("--tau-0", type=float, default=1.0, help="characteristic time scale for waveform mode")
+    parser.add_argument("--tau-0", type=float, default=1.0,
+                        help="characteristic time scale for waveform or emergence mode")
     parser.add_argument("--sigma", type=float, default=0.1, help="Gaussian pulse width for waveform mode")
     parser.add_argument("--t-max", type=float, default=10.0, help="maximum waveform time")
     parser.add_argument("--dt", type=float, default=0.1, help="waveform time step")
@@ -432,6 +521,8 @@ def main():
     parser.add_argument("--lambda", dest="coupling", type=float, default=1.0,
                         help="Q-ball quartic coupling")
     parser.add_argument("--xi", type=float, default=0.5, help="Q-ball sextic coupling")
+    parser.add_argument("--damping", type=float, default=-0.1,
+                        help="non-positive emergence radial relaxation rate (default: -0.1)")
     parser.add_argument("--csv", metavar="PATH", help="write the output table to PATH instead of stdout")
     args = parser.parse_args()
 
@@ -441,6 +532,8 @@ def main():
         if args.mode == "qball":
             profile = solve_qball_profile(args.mass, args.omega, args.coupling, args.xi)
             rows = qball_scattering(profile)
+        elif args.mode == "emergence":
+            rows = simulate_emergence(args.steps, args.tau_0, args.damping)
         elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")
@@ -464,7 +557,8 @@ def main():
     except ValueError as error:
         parser.error(str(error))
 
-    default_path = "results/qball_scattering.csv" if args.mode == "qball" else None
+    default_path = {"qball": "results/qball_scattering.csv",
+                    "emergence": "results/emergence_results.csv"}.get(args.mode)
     path = args.csv or default_path
     if path:
         from pathlib import Path

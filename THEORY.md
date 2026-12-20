@@ -691,6 +691,56 @@ frequencies, its evolution under perturbation, and the mapping from return
 counts to physical arrival times must be outputs of the model, not fixed
 to $\varphi$ or $F_n$ during the calculation.
 
+As an exploratory bridge, `simulation.py --mode emergence` tests a
+prescribed two-mode surrogate, not the Q-ball equations. For a periodic
+complex field $S(x)=z_1e^{2\pi ix}+z_2e^{-2\pi ix}$ it forms
+
+$$
+(M_{\rm fold}S)(x)=S(\{\varphi x\}),\quad
+(MS)(x)=C-S(-x),\quad
+E(x)=(I+M)S(\{\varphi x\})=S(u)+C-S(-u),
+\quad u=\{\varphi x\}.
+$$
+
+The implementation takes $C=0$ and samples the fixed probe $x=1/4$.
+It uses the proposed exponential map $T(z)=e^{(a+i\beta)z}$ with
+$\beta=2\pi/\varphi$, $a\leq0$, only at the **real nonnegative**
+step $z=s=\Delta t/\tau_0$. Its modulus $d=e^{as}$ supplies radial
+relaxation while its phase rotates the first mode. A nonlinear completion
+with $z_j=r_je^{i\theta_j}$ is
+
+$$
+r_j' = 1+(r_j-1)e^{as},\qquad
+\theta_1'=\theta_1+\beta s,\qquad
+\theta_2'=\theta_2+(\beta/\varphi)s.
+$$
+
+For $a<0$ the two radii approach one; $a=0$ is neutrally stable.
+This imposed radial relaxation is not a demonstration that a Q-ball
+filters non-resonant modes. Nor is the complex map generally bounded
+under iteration: $|T(z)|=e^{a\Re z-\beta\Im z}$, so $a\leq0$ alone
+does not guarantee an attractor for complex $z$.
+
+The time steps follow the explicitly imposed substitution $A\to AB$,
+$B\to A$, starting from $A$, with
+$\Delta t_A=\tau_0$ and $\Delta t_B=\varphi\tau_0$. Oscillators evolve
+between all these events; the folded-mirror output is measured at each
+event. A normalized interference power of at least 0.8 and a strict local
+maximum among adjacent event samples define an escape-peak candidate;
+continuous-time maxima between events are not searched. Peak times are
+then compared, without using Fibonacci targets in peak selection, to the
+nearest distinct $F_n\tau_0$ inside the observation window using tolerance
+$0.25\tau_0$. In the default ten-generation experiment, 37 of 144 events
+are peak candidates and **0/37** lie within this tolerance of the 11
+distinct target times (the repeated $F_1=F_2=1$ counts once). This toy
+therefore does not demonstrate Fibonacci-spaced arrivals. Its substitution,
+frequency ratio and threshold are prescribed, folding only affects the
+fixed-probe readout, and no coupled field dynamics or physical escape
+mechanism is solved. In particular, the Fibonacci word has combinatorial
+Fibonacci structure by construction, which is not an independent derivation
+of echo times. Further experiments must derive the map and sampling from
+Q-ball perturbations and test controls, phase choices and tolerances.
+
 `simulation.py --mode qball` provides a separate flat-space numerical
 exercise: it relaxes the radial Q-ball boundary-value equation on a finite
 uniform grid, imposes regularity at the origin and a decaying Robin
@@ -790,6 +840,11 @@ constrain or support a model, not prove that it explains everything.
    simulations before drawing physical conclusions; measure breather
    spectra, damping and whether any echo sequence is genuinely
    Fibonacci-spaced.
+   The separate `--mode emergence` surrogate imposes a golden-ratio
+   two-interval substitution and phase dynamics: 0 of its 37 selected
+   peaks match the 11 distinct in-window Fibonacci times within
+   $0.25\tau_0$ under default settings. It is not evidence that the Q-ball
+   produces such echoes; see Section 6.2.
 3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,
    out-of-source backgrounds, detector-quality flags and independent
    trials corrections. Preserve the distinction between soliton
