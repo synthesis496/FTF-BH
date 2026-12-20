@@ -18,8 +18,9 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# Raw observational data; keep data/README.md tracked
+# Large raw observational data; small data/sparc/*.dat files are tracked
 *.hdf5
 *.h5
 *.fits
 *.tar.gz
+*.zip

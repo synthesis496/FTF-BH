@@ -1,0 +1,61 @@
+import io
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import fetch_sparc
+from fetch_sparc import extract_rotmod
+
+
+def make_archive(entries):
+    data = io.BytesIO()
+    with ZipFile(data, "w") as archive:
+        for name, contents in entries:
+            archive.writestr(name, contents)
+    return data.getvalue()
+
+
+class FetchSparcTests(unittest.TestCase):
+    def test_main_downloads_to_configured_directory(self):
+        archive = make_archive([("nested/one.dat", "one")])
+        with tempfile.TemporaryDirectory() as temporary:
+            response = io.BytesIO(archive)
+            with patch.object(fetch_sparc, "OUTPUT_DIR", Path(temporary)), \
+                    patch.object(fetch_sparc, "urlopen", return_value=response) as download, \
+                    patch("sys.argv", ["fetch_sparc.py", "--subset", "1"]):
+                fetch_sparc.main()
+            download.assert_called_once_with(fetch_sparc.ARCHIVE_URL, timeout=60)
+            self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
+
+    def test_extract_all_and_even_subset(self):
+        archive = make_archive([(f"rotmod/{name}_rotmod.dat", name)
+                                for name in ("E", "C", "A", "D", "B")]
+                               + [("readme.txt", "ignored")])
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary)
+            names = extract_rotmod(archive, destination, 3)
+            self.assertEqual(names, ["A_rotmod.dat", "C_rotmod.dat", "E_rotmod.dat"])
+            self.assertEqual((destination / names[1]).read_text(), "C")
+            self.assertEqual(len(extract_rotmod(archive, destination)), 5)
+            self.assertEqual(extract_rotmod(archive, destination, 1), ["C_rotmod.dat"])
+
+    def test_invalid_archive_or_subset_does_not_write(self):
+        cases = [
+            (make_archive([("other.txt", "x")]), None),
+            (make_archive([("../outside.dat", "x")]), None),
+            (make_archive([("a/same.dat", "x"), ("b/same.dat", "y")]), None),
+            (make_archive([("one.dat", "x")]), 0),
+            (make_archive([("one.dat", "x")]), 2),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "data"
+            for archive, subset in cases:
+                with self.subTest(subset=subset), self.assertRaises(ValueError):
+                    extract_rotmod(archive, destination, subset)
+                self.assertFalse(destination.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

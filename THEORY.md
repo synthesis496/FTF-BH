@@ -605,8 +605,8 @@ couplings cannot be silently refitted independently for each track.
    JWST high-$z$ catalogs, then compare against standard alternatives using
    held-out data and out-of-sample predictive scoring. Do not describe the
    current fits as parameter-free: even the shared scaling is fitted on
-   the same sample, not independently validated. CI has no real SPARC
-   `.dat` files.
+   the same sample, not independently validated. CI uses checked-in SPARC
+   `.dat` files when present and otherwise uses synthetic data.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification

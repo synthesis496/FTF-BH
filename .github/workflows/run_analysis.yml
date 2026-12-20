@@ -10,6 +10,9 @@ on:
       - 'analysis/**'
       - 'track_b_detectors/**'
       - 'track_c_galaxies/**'
+      - 'data/sparc/**'
+      - 'scripts/fetch_sparc.py'
+      - 'scripts/test_fetch_sparc.py'
       - 'requirements.txt'
       - '.github/workflows/run_analysis.yml'
 
@@ -43,6 +46,7 @@ jobs:
           python3 -m unittest discover -s analysis
           python3 -m unittest discover -s track_b_detectors
           python3 -m unittest discover -s track_c_galaxies
+          python3 -m unittest discover -s scripts
 
       - name: Generate simulation CSV results
         run: |
@@ -54,9 +58,25 @@ jobs:
       - name: Generate and verify Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
+          shopt -s nullglob
+          files=(data/sparc/*.dat)
+          count=${#files[@]}
+          if [ "$count" -eq 1 ]; then
+            echo "::error::Global Track C fits require at least two SPARC .dat files."
+            exit 1
+          fi
           python3 track_c_galaxies/galaxy_rotation_test.py
+          python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
+          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
-          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; files = ['results/track_b_detector_summary.csv', 'results/track_c_galaxy_summary.csv', 'results/track_c_galaxy_summary_global_ripple.csv']; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png', 'track_c_galaxies/galaxy_rotation_comparison.png', 'track_c_galaxies/galaxy_rotation_comparison_global_ripple.png']; assert all(image.imread(f).size > 0 for f in plots)"
+          if [ "$count" -gt 0 ]; then
+            expected_source=sparc
+          else
+            expected_source=synthetic
+          fi
+          export expected_source
+          python3 -c "import csv, os; from pathlib import Path; suffixes = ['', '_ripple', '_global', '_global_ripple']; expected = os.environ['expected_source']; paths = [Path(f'results/track_c_galaxy_summary{s}.csv') for s in suffixes]; assert all({r['source'] for r in csv.DictReader(p.open())} == {expected} for p in paths), 'Unexpected Track C input source'"
+          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; suffixes = ['', '_ripple', '_global', '_global_ripple']; files = ['results/track_b_detector_summary.csv'] + [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png'] + [f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]; assert all(image.imread(f).size > 0 for f in plots)"
 
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries
       # still require network access even when strain files are cached.
@@ -111,7 +131,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png track_c_galaxies/galaxy_rotation_comparison_global_ripple.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv results/track_c_galaxy_summary_global_ripple.csv
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_global,_global_ripple}.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_global,_global_ripple}.csv
           if [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png
           fi

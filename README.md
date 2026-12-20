@@ -28,7 +28,7 @@ python3 -m unittest discover
 ```text
 THEORY.md                 Core mathematical framework and validation metrics
 EXPLORATORY_NOTES.md      Prototype derivations and toy diagnostics
-data/                     Local observational data conventions (no datasets)
+data/                     Observational data policy and optional SPARC files
 simulation.py             Track A standard-library toy simulation
 analysis/                 Track A gravitational-wave analyses and plots
 track_b_detectors/        Track B detector simulations, tests, and plot
@@ -37,11 +37,11 @@ results/                  Checked-in numerical summaries for all tracks
 .github/workflows/        GitHub Actions validation and output generation
 ```
 
-See [data/README.md](data/README.md) for the proposed local dataset layout
-and data-hygiene rules. The plots remain alongside their existing scripts;
+See [data/README.md](data/README.md) for the dataset layout, SPARC download
+helper and data-hygiene rules. The plots remain alongside their existing scripts;
 no imports or CI paths have been moved. `results/` contains Track A toy,
 catalog, and injection summaries, historical analysis summaries, and the
-synthetic Track B and C CSVs described below.
+Track B and C CSVs described below.
 
 ## Cross-scale tracks
 
@@ -77,11 +77,11 @@ The current [detector summary](results/track_b_detector_summary.csv) gives:
 | Germanium-74 | 140.249 | 5 |
 | Xenon-131 | 248.278 | 5 |
 
-Track C reads local SPARC Rotmod-style `.dat` files from `data/sparc/`.
+Track C reads SPARC Rotmod-style `.dat` files from `data/sparc/`.
 Place one galaxy per file, with whitespace-separated `Rad` (kpc), `Vobs`,
 `errV`, `Vgas`, `Vdisk`, and `Vbul` (km/s) as the first six columns.
 Additional columns and `#` comments are ignored; radii and errors must be
-positive. No data are downloaded. If there are no `.dat` files, the script
+positive. The analysis does not download data. If there are no `.dat` files, it
 automatically fits deterministic synthetic $z=6,11$ profiles generated
 from the existing NFW benchmarks and exact-disk baryons with fixed 5 km/s
 errors; these are not observations and intentionally favor the generating
@@ -91,7 +91,9 @@ model. Changing the fitted baryon model leaves these benchmark data fixed.
 python3 track_c_galaxies/galaxy_rotation_test.py
 # For synthetic profiles only, reproduce the spherical baryon approximation:
 python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
-# Jointly fit shared surface density, with smooth and ripple comparisons:
+# Fit all four independent/global and smooth/ripple configurations:
+python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
+python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
 ```
 
@@ -101,7 +103,8 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI includes no real SPARC `.dat` files.
+provided. CI uses any checked-in SPARC files offline, or synthetic data
+when none are present. Global fits require at least two SPARC galaxies.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
@@ -154,9 +157,13 @@ not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
-![Track C synthetic rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
+The following numerical benchmarks describe the synthetic fallback. CI
+replaces the linked summaries and plots with SPARC results when files are
+available.
 
-For the [global ripple comparison](results/track_c_galaxy_summary_global_ripple.csv),
+![Track C rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
+
+For the synthetic global ripple benchmark (when no SPARC files are present),
 the two NFW-generated synthetic curves give:
 
 | Model | $\chi^2_{\rm red}$ | AIC | BIC |
@@ -173,7 +180,7 @@ its slightly lower $\chi^2$ does not overcome the AIC/BIC penalty. Both
 cutoff fits reach the upper $R/r_c=1000$ bound, not a measured cutoff.
 NFW's advantage is expected because it generated the synthetic data.
 
-![Shared-density synthetic rotation-curve and ripple comparisons](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png)
+![Shared-density rotation-curve and ripple comparisons](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png)
 
 The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
 completed all test, generation, and GWOSC analysis steps successfully. Its
