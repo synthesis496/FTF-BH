@@ -138,8 +138,11 @@ These exploratory benchmarks do not confirm a dark-matter replacement.
 The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
 completed all test, generation, and GWOSC analysis steps successfully. Its
 outputs are checked in; subsequent runs can refresh them. The current
-[injection summary](results/injection_summary.csv) records 2/50 null and
-3/50 echo trials at $p\le0.05$, which does not demonstrate echo recovery.
+[injection summary](results/injection_summary.csv) records 22/200 null and
+46/200 echo trials at $p\le0.05$ for the broadband statistic. Its null
+false-positive fraction is 11.0%, with exact-binomial 95% interval
+[7.0%, 16.2%]; the echo recovery fraction is 23.0% [17.4%, 29.5%].
+These exploratory injection rates are not calibrated detection significance.
 The [catalog summary](results/catalog_summary.csv) contains exploratory
 fixed-bin results, not calibrated detection significances.
 
@@ -155,14 +158,16 @@ outputs generated with the commands below:
 
 | Output | Observations |
 | --- | --- |
-| [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy, ten Fibonacci intervals with `dt_unit = 0.1`; elapsed time reaches 14.3, the state norm remains approximately 1, and the final partial-sum RMS is about 7.748. |
+| [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy with explicit Binet pairing, ten Fibonacci intervals with `dt_unit = 0.1`; the final unpaired partial-sum RMS is about 7.748 and paired RMS about 8.545. |
 | [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
+| [`qball_scattering.csv`](results/qball_scattering.csv) | Flat-space relaxed Q-ball profile scattered by the illustrative barrier $U(x)=\lambda f(|x|)^2$; default reflection is 0.9759, 0.2117, 0.01042 and 0.001144 at energies 1.1, 1.5, 2 and 3. |
 
 Regenerate these files from the repository root with:
 
 ```sh
-python3 simulation.py --mode operator --boundary periodic --csv results/operator_results.csv
+python3 simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
 python3 simulation.py --mode waveform --csv results/waveform_results.csv
+python3 simulation.py --mode qball
 ```
 
 The operator defaults to `--boundary open` and retains its previous
@@ -173,9 +178,28 @@ mode. It records the spatial RMS of $\mathcal C_N$, the weighted increment
 RMS, their ratio to the sum of increment norms, and wrapped reflected-phase
 RMS (excluding near-zero amplitudes). The last increment is 5.5 and the
 normalized sum is about 0.542; neither demonstrates convergence. An even
-state cancels by construction. The circle does not implement Binet
-negative-index dynamics or resolve a black-hole interior; see Section 3 of
-`THEORY.md`.
+state cancels by construction. `--binet-pairing` adds a same-state
+negative-index partner using $F_{-n}=(-1)^{n+1}F_n$: even-index pairs
+cancel by construction, while odd-index pairs double. The CSV compares
+paired and unpaired norms relative to cumulative increment norms; these
+finite-sequence ratios are not proof of convergence or evidence for
+negative-index dynamics. For the default ten steps the paired RMS is 8.545
+with ratio 0.777, versus the unpaired RMS 7.748 and ratio 0.542.
+
+The standard-library-only `--mode qball` solves a flat-space radial
+Q-ball profile by finite-difference relaxation on a uniform grid, with a
+regular origin and finite-radius decaying Robin condition, then integrates
+the 1D wave equation through $U(x)=\lambda f(|x|)^2$. It writes
+`results/qball_scattering.csv`; `--csv PATH` selects another output path.
+With the default dimensionless parameters the central field amplitude is
+1.0041 and the boundary residual is approximately $-1.6\times10^{-22}$.
+The maximum finite-difference equation residual is $1.74\times10^{-9}$.
+Reflection/transmission probabilities at energies $1.1,1.5,2,3$ (in mass
+units) are respectively $0.9759/0.0241$, $0.2117/0.7883$,
+$0.01042/0.98958$, and $0.001144/0.998856$; their flux sums are one to
+numerical precision. This is a toy barrier, **not** the complete
+linearized Q-ball perturbation operator, a gravitating configuration, or
+an astrophysical prediction.
 
 ## GW150914 comparison
 
@@ -480,7 +504,7 @@ exploratory, not a calibrated detection claim.
 python3 analysis/injection_test.py
 ```
 
-The deterministic study uses 50 paired noise realizations per condition
+The deterministic study uses 200 paired noise realizations per condition
 (seed 496), independent Gaussian H1/L1 noise, a known 6.9 ms detector delay
 and opposite sign. A 250 Hz, 4 ms ringdown is added before the ringdown fit,
 35–350 Hz bandpass, adaptive warp and glitch veto.
@@ -496,33 +520,34 @@ its power in $k_u\in[0.2,1)$, with its largest bin near $k_u=0.60$.
 This is a property of the injected waveform and processing, not a result
 from observed gravitational-wave data. Section 7 of
 [`THEORY.md`](THEORY.md) motivates preregistered broadband integration over
-$k_u\in[0.2,1.5]$; the current statistic tests three discrete harmonics and
-does not implement that integration.
+$k_u\in[0.2,1.5]$.
 For each trial the first 100 off-source windows estimate each detector's
 PSD in warped frequency, and the remaining windows calibrate the statistic
-after a background-only glitch veto. Each detector's complex Fourier
-coefficients at bins nearest $k_u=1,2,3$ are projected against the **known
-injected echo waveform** with inverse detector PSD weights. The statistic
-is the negative real cross-product of those two projections; it includes
-cross-harmonic terms and uses the known injected delay rather than scanning
-over delays. Its $z$-score and empirical $p=(1+\mathrm{exceedances})/
-(1+N_{\rm background})$ use the same statistic on the held-out windows.
-The plot's spectrum is a diagnostic fixed-delay CSD, not the stacked
-statistic itself.
+after a background-only glitch veto. The negative real H1+L1 cross-spectrum
+is integrated over the available bins in $k_u\in[0.2,1.5]$, weighted by
+the inverse product of detector PSDs and by the known injected template's
+power in each bin. The finite warped window gives coarse frequency bins;
+integration uses bins whose centers fall within the interval. The
+statistic uses the **known injected echo waveform** and the known detector
+delay rather than scanning over delays. Its $z$-score and empirical
+$p=(1+\mathrm{exceedances})/(1+N_{\rm background})$ use the same statistic
+on held-out windows. This is not a blind-search statistic; the plot's
+spectrum is a diagnostic fixed-delay CSD, not the integrated statistic.
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
-The fixed-seed run yielded **2/50 null** and **3/50 echo** trials with
-empirical $p\le0.05$. The exact binomial 95% intervals are [0.005, 0.137]
-and [0.013, 0.165]. A separate seed 897 yielded **4/50 null** and
-**7/50 echo**. The previously reported baseline was 3/50 null and 4/50
-echo for a different delay-scanned, single-bin statistic; the new primary
-result does **not** exceed that echo count. The method was explored after
-inspecting the primary sample, and the fixed waveform and delay provide
-information unavailable in a blind search. These small studies do not
-establish improved sensitivity or controlled false-positive rates; the
-background-only veto, fitted ringdown, noise stationarity and restricted
-waveform also limit calibration. The full primary summary is in
+The fixed-seed run yielded **22/200 null** and **46/200 echo** trials with
+empirical $p\le0.05$. The exact-binomial 95% intervals are [0.070, 0.162]
+for the null false-positive fraction and [0.174, 0.295] for echo recovery.
+The null rate is above the nominal 5% threshold, so this statistic is **not
+calibrated for controlled false positives**; the recovery fraction must
+therefore not be read as a detection significance or an unbiased sensitivity
+estimate. The method uses a fixed synthetic waveform and known delay; the
+statistic and band were motivated by earlier injections, so this is not a
+preregistered blind-search calibration. Independent Gaussian noise,
+background-only vetoing, fitted ringdown subtraction, finite off-source
+windows, and this single injected waveform limit generalization. The exact
+summary is in
 [`results/injection_summary.csv`](results/injection_summary.csv).
 
 ## Out-of-sample O3 catalog diagnostic

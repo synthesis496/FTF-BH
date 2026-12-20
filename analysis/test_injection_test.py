@@ -30,9 +30,9 @@ class InjectionTests(unittest.TestCase):
                                           second[2][condition][0]["spectrum"])
             self.assertGreaterEqual(result["p"], 1 / (warp.BACKGROUND_COUNT + 1))
             self.assertLessEqual(result["p"], 1)
-            self.assertEqual(len(result["harmonic_bins"]), 3)
+            self.assertGreaterEqual(result["broadband_bins"], 6)
 
-    def test_harmonics_use_inverse_psd_and_one_shared_delay(self):
+    def test_broadband_uses_inverse_psd_and_template_phasing(self):
         rng = np.random.default_rng(108)
         size = 1000
         times = np.arange(size) * warp.DU
@@ -44,20 +44,18 @@ class InjectionTests(unittest.TestCase):
         background_l1 = rng.normal(size=(3, 30, size))
         frequencies, _, result = injection.coherent_harmonic_comparison(
             on_h1, on_l1, background_h1, background_l1, on_h1, psd_windows=10)
-        indices = [np.argmin(abs(frequencies - k)) for k in (1, 2, 3)]
+        indices = np.flatnonzero((frequencies >= 0.2) & (frequencies <= 1.5))
         _, psd_h1 = warp.power_spectrum(background_h1[:10])
         _, psd_l1 = warp.power_spectrum(background_l1[1, :10])
-        def coefficients(signal):
-            return np.fft.rfft((signal - signal.mean()) * np.hanning(size))[indices]
-
-        template_fft = coefficients(on_h1)
-        h1_projection = np.sum(coefficients(on_h1) * np.conj(template_fft)
-                               / psd_h1.mean(axis=0)[indices])
+        _, template_power = warp.power_spectrum(on_h1)
+        psd_product = psd_h1.mean(axis=0) * psd_l1.mean(axis=0)
+        expected_weights = template_power[indices] / psd_product[indices]
+        expected_weights /= expected_weights.sum()
+        np.testing.assert_allclose(result["integration_weights"], expected_weights)
         scores = []
         for delayed in on_l1:
-            l1_projection = np.sum(coefficients(delayed) * np.conj(template_fft)
-                                   / psd_l1.mean(axis=0)[indices])
-            scores.append(-np.real(h1_projection * np.conj(l1_projection)))
+            _, cross = warp._negative_cross_spectrum(on_h1, delayed)
+            scores.append(cross[indices] @ expected_weights)
         self.assertAlmostEqual(result["on_score"], max(scores))
         self.assertEqual(result["p"], (1 + np.count_nonzero(
             result["null_scores"] >= result["on_score"])) / (result["background_count"] + 1))
@@ -69,8 +67,10 @@ class InjectionTests(unittest.TestCase):
     def test_summary_and_figure_report_empirical_rates(self):
         frequencies = np.array([0., 1., 2.])
         output = {
-            "null": [{"z": 0.0, "p": 0.5, "spectrum": np.zeros(3), "background_count": 500}],
-            "echo": [{"z": 3.0, "p": 0.01, "spectrum": np.ones(3), "background_count": 499}],
+            "null": [{"z": 0.0, "p": 0.5, "spectrum": np.zeros(3), "background_count": 500,
+                      "broadband_bins": 2}],
+            "echo": [{"z": 3.0, "p": 0.01, "spectrum": np.ones(3), "background_count": 499,
+                      "broadband_bins": 2}],
         }
         with tempfile.TemporaryDirectory() as directory:
             figure = Path(directory) / "injection.png"
@@ -82,6 +82,8 @@ class InjectionTests(unittest.TestCase):
                 written = list(csv.DictReader(stream))
             self.assertEqual([row["seed"] for row in written], ["7", "7"])
             self.assertEqual([row["min_background_count"] for row in written], ["500", "499"])
+            self.assertEqual([row["k_u_band_low"] for row in written], ["0.2", "0.2"])
+            self.assertEqual([row["k_u_band_high"] for row in written], ["1.5", "1.5"])
 
 
 if __name__ == "__main__":
