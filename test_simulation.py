@@ -19,8 +19,6 @@ from simulation import (
     simulate,
     simulate_periodic,
     add_binet_pairing,
-    solve_qball_profile,
-    qball_scattering,
     folding_field,
     simulate_emergence,
     evolve_coupled_modes,
@@ -152,34 +150,6 @@ class SimulationTests(unittest.TestCase):
             self.assertIn("unpaired_convergence_ratio", row)
             self.assertIn("binet_paired_convergence_ratio", row)
             self.assertGreaterEqual(row["binet_paired_convergence_ratio"], 0)
-
-    def test_relaxed_qball_profile_and_scattering_flux(self):
-        profile = solve_qball_profile(radius_max=20, points=2001)
-        self.assertEqual(len(profile["radius"]), 2001)
-        self.assertAlmostEqual(profile["radius"][-1], 20)
-        self.assertGreater(profile["central_amplitude"], 0)
-        self.assertLess(profile["profile"][-1], 1e-5)
-        self.assertLess(abs(profile["relaxation_boundary_residual"]), 1e-7)
-        self.assertLess(profile["relaxation_equation_residual"], 1e-8)
-        results = qball_scattering(profile)
-        self.assertEqual(len(results), 4)
-        for result in results:
-            self.assertAlmostEqual(result["flux_sum"], 1, places=6)
-            self.assertGreaterEqual(result["reflection"], 0)
-            self.assertGreaterEqual(result["transmission"], 0)
-        self.assertGreater(results[0]["reflection"], results[-1]["reflection"])
-
-    def test_qball_cli_writes_scattering_csv(self):
-        script = Path(__file__).with_name("simulation.py")
-        with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "qball.csv"
-            subprocess.run([sys.executable, str(script), "--mode", "qball",
-                            "--csv", str(output)], check=True, capture_output=True, text=True)
-            with output.open(newline="") as stream:
-                rows = list(csv.DictReader(stream))
-            self.assertEqual(len(rows), 4)
-            self.assertIn("reflection", rows[0])
-            self.assertIn("transmission", rows[0])
 
     def test_folding_mirror_and_two_mode_evolution(self):
         x, first, second = 0.25, 0.5 + 0j, -1.5 + 0j

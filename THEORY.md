@@ -4,6 +4,8 @@ This document outlines the core mathematical framework selected and refined for 
 
 > **Note:** This formulation is a work in progress. It isolates the spacetime and spectral dynamics from the broader algebraic notes to establish testable physical definitions.
 
+Prototype derivations and toy diagnostics, including mirror/operator experiments and emergence sweeps, are collected in [EXPLORATORY_NOTES.md](./EXPLORATORY_NOTES.md).
+
 ---
 
 ## 1. Fundamental Constants & Units
@@ -178,119 +180,7 @@ $k_u=1$.
 
 ---
 
-## 3. Mirror Symmetry & Anti-Cascade Condition
-
-To address horizon reflection without requiring states to trivially vanish, the mirror operator $M$ is defined with a symmetry baseline constant $C$:
-
-$$M S(x) = C - S(-x)$$
-
-* **Parameters:**
-  * $S(x)$: Field or wave state profile across the horizon coordinate $x$.
-  * $S(-x)$: Parity-inverted (reflected) state.
-  * $C$: Baseline offset for the reflected state; its physical value and role must be specified by a model.
-
-**Physical interpretation (hypothesis):** In a horizonless non-linear gravitational soliton, the interior field profile is regular at the center and transitions smoothly to an exterior scattering region; there is no event-horizon boundary imposing perfect absorption. The mirror operator can be treated as an effective relation between perturbations on opposite sides of this smooth core region, with $C$ encoding a background offset rather than requiring the field to vanish. In a particular soliton model, the combination of wave-dispersion (gradient) pressure, self-gravity, and non-linear self-interaction can support a finite core and resist singular collapse. The resulting spatially varying effective potential may act as a **soft** scattering barrier: incoming gravitational perturbations can be partly reflected and partly transmitted or absorbed, with a frequency- and model-dependent response. This reflection arises from propagation through the soliton profile, not an imposed hard wall. Soliton existence, stability, and nonzero reflection are model-dependent and are not consequences of the mirror operator alone; no Fibonacci-spaced echo sequence follows from this boundary/scattering picture.
-
-**Binet parity-cancellation hypothesis:** Binet's negative-index identity
-$F_{-n}=(-1)^{n+1}F_n$ gives negative-index Fibonacci terms opposite parity
-at successive $n$. As a proposed phase-stabilization mechanism, temporal
-parity inversion could pair positive and negative recurrence amplitudes,
-
-$$
-F_{-n}\,\Psi_{-n}=(-1)^{n+1}F_n\,\Psi_n .
-$$
-
-For a parity-symmetric soliton state, the finite partial sum of the mirrored
-contributions is tested using
-
-$$
-\mathcal C_N=\sum_{n=1}^{N}F_n\tau_0\,(I+M)\Psi_n .
-$$
-
-The exploratory cancellation claim is
-\[
-\lim_{N\to\infty}\sum_{n=1}^{N}F_n\tau_0\,(I+M)\Psi_n=0
-\]
-when the states obey the parity relation and the series is
-normalized/convergent. This would be a proposed mechanism
-for suppressing accumulated high-frequency phase, not a consequence of
-Binet's identity alone. The cancellation is model-dependent and must be
-demonstrated from the dynamical equations; it does not establish a stable
-soliton or Fibonacci echo spacing.
-
-### Centered mirror condition and the limits of cancellation
-
-The affine operator $M$ is not linear, so its action on perturbations must
-be distinguished from its action on the full field. For constant $C$, let
-$s(x)=S(x)-C/2$ and define the induced linear operator $m s(x)=-s(-x)$.
-Then $M S-C/2=m s$ and
-
-$$
-(I+m)s(x)=s(x)-s(-x).
-$$
-
-Thus an even perturbation $s(x)=s(-x)$ gives pointwise cancellation; this is
-a sufficient symmetry condition, not a consequence of Fibonacci indices.
-Conversely, an integral of $(I+m)s$ over a symmetric interval vanishes
-for any integrable $s$, even when $s$ is not even, so the integral alone
-cannot establish pointwise cancellation. The earlier uncentered expression
-$\int_{\mathbb R}[S+MS]\,dx$ generally diverges when $C\ne0$: symmetric
-cutoffs give $2LC$ on $[-L,L]$ if $S$ is integrable there.
-
-To turn the cancellation hypothesis above into a result, specify whether
-$\Psi_n$ is a full field or a centered perturbation, its function space,
-the dynamics preserving the proposed parity, and a convergent sequence of
-partial sums. A vanishing mirror integral is not itself a flux-conservation
-law; a physical flux must be derived from the chosen dynamics and boundary
-conditions.
-
-The optional `simulation.py --mode operator --boundary periodic` diagnostic
-implements a **centered toy model**, not a soliton or a negative-index
-evolution. On a 64-point circle let $\theta_j=2\pi j/64$ and evolve
-
-$$
-s_n(\theta_j)=a_+e^{-it_n}\cos\theta_j+a_-e^{it_n}\sin\theta_j,
-\qquad t_n=\tau_0\sum_{m=1}^n F_m,\qquad
-(ms_n)(\theta_j)=-s_n(-\theta_j).
-$$
-
-The mirror wraps indices modulo 64. Here `dt_unit` is the operator's
-$\tau_0$; the separate `--tau-0` flag retains its waveform meaning.
-The code computes $\mathcal C_N=\sum F_n\tau_0(I+m)s_n$ at every
-point, and reports its spatial RMS, the RMS of the latest weighted
-increment, the ratio of the partial-sum RMS to the sum of increment RMS
-values, and the RMS wrapped phase difference between reflected field values
-(excluding values below $10^{-14}$; zero if none remain). The ratio is a
-cancellation diagnostic, not proof of convergence. For the default mixture
-the tenth-step increment RMS is 5.5 and the partial-sum RMS is about 7.748:
-there is no demonstrated cancellation or convergence. A purely even state
-cancels pointwise by construction. The circle identifies spatial endpoints
-and does not impose temporal periodicity. Without `--binet-pairing`, this
-calculation has no
-negative-index terms; the optional flag adds the proposed pairing to the
-toy model. The pairing remains a hypothesis rather than a consequence of
-the unpaired test. The flag imposes
-$\Psi_{-n}=\Psi_n$ on this toy field, where here
-$\Psi_n=(I+m)s_n$, and adds each negative-index term to its
-positive-index partner:
-
-$$
-F_n\tau_0\Psi_n+F_{-n}\tau_0\Psi_{-n}
-=\left[1+(-1)^{n+1}\right]F_n\tau_0\Psi_n.
-$$
-
-Thus even-index pairs cancel exactly by construction and odd-index pairs
-double. The CSV reports paired and unpaired partial-sum norms divided by
-their respective cumulative increment norms. A smaller ratio is only a
-finite-sequence cancellation diagnostic: it is not evidence that the sum
-converges, nor a dynamical derivation of $\Psi_{-n}$ or its phase relation.
-For the default ten-step mixture, the paired RMS is about 8.545 and its
-ratio is 0.777, versus the unpaired RMS 7.748 and ratio 0.542. In this
-example pairing does not improve the normalized partial-sum diagnostic.
-
----
-
-## 4. Spectral Density (Frequency Domain)
+## 3. Spectral Density (Frequency Domain)
 
 For comparison with frequency-domain features, an independent
 phenomenological cosine series is proposed:
@@ -407,7 +297,7 @@ mathematical derivation and independent empirical tests.
 
 ---
 
-## 5. Cross-Scale Solitonic Manifestations and Interior Core Dynamics
+## 4. Cross-Scale Solitonic Manifestations and Interior Core Dynamics
 
 The unified proposal is that a common recurrence/spectral ansatz might be
 tested at different scales by changing $\tau_0$, while the field dynamics
@@ -431,19 +321,6 @@ Here $\psi_0$ is the stationary wave profile, $m$ is the field mass, $\mu$ is th
 **Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. The equations above illustrate a possible equilibrium; they do not establish that a stable soliton forms in a merger remnant or that it replaces a singular interior in astrophysical black holes.
 
 **Breather modes and perturbations:** Some stable nonlinear solitons support internal oscillatory or breather modes when perturbed. Their frequencies, damping, and coupling to exterior gravitational waves must be computed for the chosen model. Fibonacci-spaced echo arrivals do not follow from equilibrium or breather physics; the proposal that post-merger soliton perturbations generate such arrivals is exploratory and requires direct dynamical simulations and observational tests.
-
-**Candidate origin of a Fibonacci hierarchy (hypothesis):** A possible
-dynamical route is a weakly coupled, nearly integrable system with two
-internal or orbital phases. If a Poincaré return map has rotation number
-$\alpha=\Omega_1/\Omega_2=1/\varphi$, its continued-fraction convergents
-are $F_n/F_{n+1}$, so the best rational near-resonances have Fibonacci
-denominators. A model could hypothesize that enhanced returns at those
-denominators excite successive pulses, with $t_n=F_n\tau_0$ after specifying
-how one return maps to the time scale $\tau_0$. Neither the return map nor
-that pulse-selection rule follows from the equilibrium equations above.
-Finite-width and damping effects must be calculated from the perturbed
-field equations; the proposed chain from a soliton to the return map and
-then to echo times is a falsifiable mechanism, not a derivation.
 
 **Target-mass discrete resonant ladder (exploratory Track B prediction):**
 One phenomenological scaling ansatz links the electron rest energy,
@@ -594,7 +471,7 @@ $r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\tex
 
 ---
 
-## 6. Proposed route toward a common dynamical model
+## 5. Proposed route toward a common dynamical model
 
 The improvements above resolve specific mathematical issues, not the
 physical origin of the Fibonacci hierarchy. A theory of everything would
@@ -602,248 +479,7 @@ also need to account for the Standard Model, quantum gravity, cosmology and
 their established tests; nothing in this document does so. The following
 is a narrower, falsifiable **research program**, not a proven unification.
 
-### 6.1 A shared starting point, not yet a prediction
-
-As one candidate to investigate, choose a complex scalar field $\Phi$ with
-a global $U(1)$ symmetry and an interaction with ordinary matter. In units
-$c=\hbar=1$ and metric signature $(-,+,+,+)$, consider the explicit
-self-interacting potential
-
-$$
-X=|\Phi|^2,\qquad V(X)=m^2X-\lambda X^2+\xi X^3,
-\qquad m^2>0,\quad\lambda>0,\quad\xi>0.
-$$
-
-In four spacetime dimensions, $[\Phi]=$ mass, $[m]=$ mass,
-$[\lambda]=1$, and $[\xi]=$ mass$^{-2}$.
-For example, $\lambda^2<4m^2\xi$ makes $V(X)>0$ for $X>0$, while
-$\min_{X>0}V(X)/X=m^2-\lambda^2/(4\xi)<m^2$. These are useful
-non-topological-soliton/Q-ball existence conditions for this potential;
-they do not guarantee stability, gravitational viability, or an
-astrophysical solution.
-
-$$
-S=\int d^4x\sqrt{-g}\left[
-\frac{\mathcal R}{16\pi G}
--g^{\mu\nu}\partial_\mu\Phi^*\partial_\nu\Phi
--V(X)\right]
-+S_{\rm SM}[g,\psi]+S_{\rm int}[g,\Phi,\psi].
-$$
-
-Here $\mathcal R$ is the Ricci scalar, $\psi$ denotes Standard Model
-fields, and $S_{\rm int}$ remains unspecified. Variation with respect to
-$\Phi^*$ gives
-
-$$
-\Box_g\Phi-(m^2-2\lambda|\Phi|^2+3\xi|\Phi|^4)\Phi
-=J_{\rm int},\qquad
-J_{\rm int}=-\frac{1}{\sqrt{-g}}\frac{\delta S_{\rm int}}{\delta\Phi^*},
-\qquad \Box_g=\nabla_\mu\nabla^\mu.
-$$
-
-With $S_{\rm int}=0$, the source vanishes; the conjugate equation follows
-by complex conjugation. The Einstein equation is
-
-$$
-G_{\mu\nu}=8\pi G\left(T^{\Phi}_{\mu\nu}
-+T^{\rm SM}_{\mu\nu}+T^{\rm int}_{\mu\nu}\right),
-\quad
-T^{\Phi}_{\mu\nu}=
-\partial_\mu\Phi^*\partial_\nu\Phi+
-\partial_\nu\Phi^*\partial_\mu\Phi
--g_{\mu\nu}\left(
-g^{\alpha\beta}\partial_\alpha\Phi^*\partial_\beta\Phi+V(X)
-\right),
-$$
-
-where $T^{\rm int}_{\mu\nu}$ is the contribution from the specified
-interaction action (zero if absent). For a global $U(1)$-invariant
-interaction, the scalar current
-$j^\mu=i(\Phi^*\nabla^\mu\Phi-\Phi\nabla^\mu\Phi^*)$ is conserved on
-solutions. Matter couplings that break this symmetry need not conserve
-the scalar charge.
-
-In flat spacetime a spherical stationary Q-ball ansatz
-$\Phi=e^{-i\omega t}f(r)$, with real $f$, reduces the scalar equation to
-
-$$
-f''+\frac{2}{r}f'
-+\left[\omega^2-m^2+2\lambda f^2-3\xi f^4\right]f=0,
-\quad f'(0)=0,\quad f(\infty)=0,
-\quad m^2-\frac{\lambda^2}{4\xi}<\omega^2<m^2.
-$$
-
-The frequency interval states the usual flat-space existence window for
-this example, not the stability range of every charge or its extension to
-gravity. A gravitating configuration requires solving the coupled Einstein
-and scalar equations with regular-center and asymptotic boundary
-conditions. This effective field model does not quantize gravity or
-predict Fibonacci echoes, nuclear recoils, or galaxy profiles. Its
-couplings must satisfy applicable constraints; different field content
-may be required if the model fails.
-
-### 6.2 Candidate dynamics and required derivation
-
-The route from a localized solution to observable recurrence remains
-unspecified. One candidate is the nearly integrable two-phase return-map
-hypothesis described in Section 5: perturb a Q-ball, calculate its internal
-and orbital mode frequencies and their nonlinear coupling, and derive the
-Poincaré map and pulse-selection rule from those equations. The ratio of
-frequencies, its evolution under perturbation, and the mapping from return
-counts to physical arrival times must be outputs of the model, not fixed
-to $\varphi$ or $F_n$ during the calculation.
-
-As an exploratory bridge, `simulation.py --mode emergence` tests a
-prescribed two-mode surrogate, not the Q-ball equations. For a periodic
-complex field $S(x)=z_1e^{2\pi ix}+z_2e^{-2\pi ix}$ it forms
-
-$$
-(M_{\rm fold}S)(x)=S(\{\varphi x\}),\quad
-(MS)(x)=C-S(-x),\quad
-E(x)=(I+M)S(\{\varphi x\})=S(u)+C-S(-u),
-\quad u=\{\varphi x\}.
-$$
-
-The implementation takes $C=0$ and samples the fixed probe $x=1/4$.
-It uses the proposed exponential map $T(z)=e^{(a+i\beta)z}$ with
-$\beta=2\pi/\varphi$, $a\leq0$, only at the **real nonnegative**
-step $z=s=\Delta t/\tau_0$. Its modulus $d=e^{as}$ supplies radial
-relaxation while its phase rotates the first mode. A nonlinear completion
-with $z_j=r_je^{i\theta_j}$ is
-
-$$
-r_j' = 1+(r_j-1)e^{as},\qquad
-\theta_1'=\theta_1+\beta s,\qquad
-\theta_2'=\theta_2+(\beta/\varphi)s.
-$$
-
-For $a<0$ the two radii approach one; $a=0$ is neutrally stable.
-This imposed radial relaxation is not a demonstration that a Q-ball
-filters non-resonant modes. Nor is the complex map generally bounded
-under iteration: $|T(z)|=e^{a\Re z-\beta\Im z}$, so $a\leq0$ alone
-does not guarantee an attractor for complex $z$.
-
-The explicitly imposed substitution $A\to AB$, $B\to A$, starting from
-$A$, sets intervals $\Delta t_A=\tau_0$, $\Delta t_B=\varphi\tau_0$.
-The original uncoupled case has relative phase drift
-$\Delta\theta=\beta(1-1/\varphi)t/\tau_0$ and continuous beat period
-$\varphi^3\tau_0\approx4.236\tau_0$. Radial relaxation equalizes the
-amplitudes but does not lock their phases; the fixed folded probe merely
-rescales their interference. With the original event-only detector, 37
-of 144 events are candidates and **0/37** match the 11 distinct in-window
-$F_n\tau_0$ targets to within $0.25\tau_0$. In fact, the only event in
-that tolerance of any target is the first event at $\tau_0$, which cannot
-be a strict local maximum because the event-only rule excludes endpoints.
-The next closest eligible event is $0.2918\tau_0$ from a target. Thus
-this sampling geometry alone makes a match impossible for *any* dynamics
-using those events and that detector; the result does not diagnose
-suppressed coherent interference or prove that phase drift caused failure.
-
-The optional nonlinear test uses a dimensionless two-site Kerr-type dimer
-with $s=t/\tau_0$:
-
-$$
-\frac{dz_j}{ds}=
-a\left(1-\frac1{|z_j|}\right)z_j+
-i\left[(\omega_j+g|z_j|^2)z_j+J_{A/B}z_{3-j}\right],
-\quad(\omega_1,\omega_2)=(\beta,\beta/\varphi),
-$$
-$$
-J_{A/B}=\frac g4\sin^2(2\pi\{\varphi x_{A/B}\}),\quad
-(x_A,x_B)=(1/4,1/2),\quad g\ge0.
-$$
-
-The cubic term can shift frequencies with amplitude, while the
-fold-modulated linear exchange transfers amplitude between modes. The
-model is motivated by nonlinear dimers, but neither self-trapping nor
-locking is assumed or established. The radial term is singular at zero
-amplitude; the calculation stops if it encounters that point. With $g=0$
-it recovers the original uncoupled evolution. A split-step method exactly
-integrates the radial, onsite and exchange substeps; a maximum dimensionless
-step of 0.02 samples both uncoupled and coupled runs. In addition to the
-original event-only detector, the same normalized threshold 0.8 and strict
-adjacent-sample maximum rule are applied to dense samples for **all** runs.
-These are peak candidates, not solved outgoing-wave flux. Only after peak
-selection are they compared to the nearest distinct in-window target;
-$F_1=F_2=1$ counts once.
-
-The fixed sweep uses $g=(0,0.25,0.5,1,2)$ and initial relative offsets
-$(0,\pi/2,\pi,3\pi/2)$, with no random seeds or target-dependent tuning.
-Event-only matches remain zero throughout. Dense-sampled matched/total
-candidate counts, in that phase order, are:
-
-| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
-| ---: | ---: | ---: | ---: | ---: |
-| 0 | 5/42 | 1/42 | 1/42 | 1/42 |
-| 0.25 | 0/41 | 3/42 | 3/42 | 0/41 |
-| 0.5 | 0/40 | 0/41 | 0/41 | 0/40 |
-| 1 | 2/45 | 4/54 | 0/48 | 1/45 |
-| 2 | 1/61 | 2/105 | 1/92 | 1/93 |
-
-The same selected peaks are also scored **after detection** with the
-piecewise $u_{\text{exact}}$ ruler of Section 2. A peak matches if
-$|u_{\text{exact}}-\operatorname{round}(u_{\text{exact}})|\le0.25$.
-Peaks before $\tau_0$ are outside the ruler's domain and excluded from
-the warped denominator; no extrapolation below the first knot is used.
-The ruler extends to the next knot beyond the observation window if
-necessary, unlike the linear metric, which searches in-window targets
-only. The CSV also records the signed coordinate residual, successive
-peak spacing $\Delta u_{\text{exact}}$, the residual from unit spacing,
-and whether both adjacent peaks match successive integers. The latter
-requires both individual tolerances and an integer advance of one; it
-does not itself require $|\Delta u_{\text{exact}}-1|\le0.25$, which is
-reported separately.
-
-The dense-sampled warped matches / scored peaks are listed below, with
-the number of adjacent matched pairs advancing exactly one integer in
-parentheses, in the same phase order:
-
-| $g$ | $0$ | $\pi/2$ | $\pi$ | $3\pi/2$ |
-| ---: | ---: | ---: | ---: | ---: |
-| 0 | 22/42 (1) | 23/42 (0) | 22/42 (1) | 23/42 (0) |
-| 0.25 | 21/41 (0) | 22/42 (0) | 24/42 (1) | 20/41 (0) |
-| 0.5 | 22/40 (2) | 21/41 (1) | 21/41 (1) | 19/40 (0) |
-| 1 | 25/45 (3) | 29/54 (1) | 23/48 (0) | 24/45 (0) |
-| 2 | 31/61 (1) | 56/105 (1) | 49/92 (1) | 48/92 (1) |
-
-The final entry excludes one peak before $\tau_0$. For the uncoupled
-zero-offset control, 22/42 peaks match in $u_{\text{exact}}$ but cover
-only seven distinct integer knots, and only 1/41 adjacent pairs both
-match successive integers. This contrasts with 5/42 linear-time matches.
-The broader physical window at later times and multiple peaks near the
-same knot make an increased match count expected from the changed ruler,
-not evidence of an emergent sequence. A uniform coordinate-phase
-reference would put half its points within 0.25 of an integer, but is not
-a calibrated null for these nonuniformly warped, correlated peaks.
-
-For the baseline phase, the five dense matches occur near $21,34,55,89,144$
-but are accompanied by 37 unmatched peaks. The imposed beat period
-$\varphi^3\tau_0$ is itself related to the Fibonacci recurrence, so these
-coincidences are not independent validation or proof of a Fibonacci-only
-sequence. At $g=0.25$ and $0.5$ all peak and match counts above are unchanged
-when the maximum step is halved to 0.01; several $g=1$ and $g=2$ runs
-change counts at that resolution. For example, at zero offset the warped
-counts change from 25/45 to 26/44 at $g=1$, and from 31/61 to 37/66 at
-$g=2$. The checked-in results are the step-0.02 values, not converged
-strong-coupling estimates. No Lyapunov test establishes chaos. Neither the
-prescribed substitution, frequency ratio and threshold nor the dimer
-follows from Q-ball perturbations; the Fibonacci word has combinatorial
-Fibonacci structure by construction. Controls, convergence and an
-independently derived physical escape process remain necessary.
-
-`simulation.py --mode qball` provides a separate flat-space numerical
-exercise: it relaxes the radial Q-ball boundary-value equation on a finite
-uniform grid, imposes regularity at the origin and a decaying Robin
-condition at the outer boundary, and reports the boundary residual. It
-then scatters plane waves from the phenomenological one-dimensional barrier
-$U(x)=\lambda f(|x|)^2$ by integrating
-$\chi''+[k^2-U(x)]\chi=0$. The finite-difference relaxation and transfer
-integration are numerical diagnostics, not a gravitating solution or the
-complete coupled perturbation operator of a rotating Q-ball. Their
-reflection/transmission values must not be interpreted as predictions for
-black-hole interiors or calibrated gravitational-wave echoes.
-
-### 6.3 Model development and falsification
+### 5.1 Model development and falsification
 
 The following steps must use one fixed set of field parameters and an
 explicit mapping from each system's measured initial conditions to its
@@ -862,10 +498,10 @@ couplings cannot be silently refitted independently for each track.
    inserting it into a template. A non-relativistic equilibrium alone
    cannot establish a nonsingular black-hole interior.
 3. **Connect detectors and galaxies:** Derive target-dependent scattering
-   and detector response from the same $S_{\rm int}$; derive the halo
+   and detector response from the same specified interaction; derive the halo
    density and rotation curves from the field solutions. In particular,
    neither the target-mass ladder nor the cutoff halo above follows from
-   this action as written. Check laboratory, gravitational and cosmological
+   the phenomenological ansatz alone. Check laboratory, gravitational and cosmological
    constraints before comparing the model with observations.
 4. **Preregister and falsify:** Fix priors, parameters, analysis windows
    and detection statistics before inspecting independent data. Include
@@ -875,42 +511,7 @@ couplings cannot be silently refitted independently for each track.
    background models using the same datasets and likelihoods. Report
    failed predictions and parameter exclusions as well as successes.
 
-### 6.4 KAM motivation and golden-ratio stability hypothesis
-
-The Kolmogorov--Arnold--Moser (KAM) theorem says, under suitable
-smoothness, non-degeneracy (twist), and sufficiently small perturbations,
-many invariant tori of a nearly integrable Hamiltonian system persist.
-The relevant frequency vectors must satisfy a Diophantine non-resonance
-condition; a common one-frequency form is
-$|q\alpha-p|\ge c/|q|^\nu$ for integers $p,q\ne0$, with constants
-$c>0$ and $\nu>1$. The golden ratio and its reciprocal are badly
-approximable: their continued fractions have all partial quotients equal
-to one, and their rational approximants are the Fibonacci ratios
-$F_n/F_{n+1}$. This makes $\varphi$ a useful candidate rotation number
-resistant to low-order rational resonance in some twist-map settings;
-"most irrational" refers here to this continued-fraction/badly-approximable
-sense, not to a unique universal KAM optimum.
-
-This is motivation, not a theorem that a scalar soliton selects
-$\varphi$. KAM does not select a unique irrational, guarantees persistence
-only under its hypotheses, and does not imply Fibonacci-spaced pulses,
-black-hole interior regularity, or gravitational-wave echoes. A test would
-derive a return map from the field equations, measure its rotation number
-and torus stability as coupling and perturbation strength vary, and compare
-the golden-ratio case with other Diophantine ratios and non-KAM controls.
-It should then test whether the same map predicts Fibonacci return counts
-and pulse times without inserting those times as a template. Loss of
-invariant tori, frequency drift, resonance overlap, or failure of the
-predicted pulse selection would falsify this proposed mechanism.
-
-Mathematical proofs establish statements conditional on the assumptions;
-numerical convergence checks support, but do not by themselves prove,
-continuum stability or geodesic completeness. Empirical agreement can
-constrain or support a model, not prove that it explains everything.
-
----
-
-## 7. Cross-Scale Validation Strategy
+## 6. Cross-Scale Validation Strategy
 
 ### Track A — Astrophysical black holes and soliton scattering
 
@@ -918,28 +519,16 @@ constrain or support a model, not prove that it explains everything.
    examine finite-$N$ Fibonacci-weighted sums, phase residuals and increment
    norms. It is not a dynamical derivation of the Binet parity hypothesis;
    investigate non-toy dynamics and convergence separately.
-2. `simulation.py --mode qball` relaxes the flat-space radial Q-ball
-   equation for $m=1,\omega=0.8,\lambda=1,\xi=0.5$ on a finite grid,
-   then scatters a 1D wave from the toy barrier $U(x)=\lambda f(|x|)^2$.
-   The default reflection fractions at energies $1.1,1.5,2,3$ (mass
-   units) are $0.9759,0.2117,0.01042,0.001144$; transmission is the
-   complement to numerical precision. These are diagnostics for the
-   selected scalar profile and phenomenological barrier, not relativistic
-   Q-ball perturbation predictions or black-hole scattering. Extend to
-   the full coupled perturbation equations and higher-dimensional
-   wave-scattering simulations before drawing physical conclusions; measure
-   breather spectra, damping and whether any echo sequence is genuinely
-   Fibonacci-spaced.
-   The separate `--mode emergence --sweep` surrogate compares imposed
+2. The `--mode emergence --sweep` surrogate compares imposed
    golden-ratio substitution and nonlinear dimer dynamics. Event-only
    matches are geometrically excluded; dense-sampled matches also occur in
    the uncoupled control and are accompanied by many extra peaks. In the
    $u_{\text{exact}}$ ruler the uncoupled zero-offset case has 22/42
    individual matches but only 1/41 adjacent pairs matching successive
    integers; repeated peaks around one knot do not show unit-spaced echoes.
-   Some
-   stronger-coupling counts are resolution-sensitive. This is not evidence
-   that the Q-ball produces such echoes; see Section 6.2.
+   Some stronger-coupling counts are resolution-sensitive. This is not
+   evidence of a physical echo mechanism; see
+   [EXPLORATORY_NOTES.md](./EXPLORATORY_NOTES.md).
 3. Expand LIGO/GWOSC catalog scans using preregistered Kerr scaling,
    out-of-source backgrounds, detector-quality flags and independent
    trials corrections. Preserve the distinction between soliton

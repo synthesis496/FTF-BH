@@ -7,12 +7,11 @@ toy simulations and an illustrative comparison with GW150914 strain data.
 **Scientific disclaimer:** This is an exploratory, speculative model, not an
 established description of black holes or evidence that echoes exist.
 
-See [THEORY.md](./THEORY.md) for the full mathematical formulation and
-working equations. Sections 5 and 6.1–6.4 outline a candidate
-self-interacting scalar/Q-ball model and a KAM-motivated golden-ratio
-stability hypothesis. They are proposed mechanisms to derive and test,
-not established origins of Fibonacci timing or evidence for solitons in
-astrophysical remnants.
+See [THEORY.md](./THEORY.md) for the core phenomenological formulation and
+working equations. Prototype derivations and toy diagnostics are separated in
+[EXPLORATORY_NOTES.md](./EXPLORATORY_NOTES.md); they include mirror/operator
+experiments and emergence sweeps. These are toy diagnostics rather than
+established origins of Fibonacci timing or evidence for solitons.
 
 ## Quick Start / Usage
 
@@ -27,7 +26,8 @@ python3 -m unittest discover
 ## Repository structure
 
 ```text
-THEORY.md                 Mathematical framework and exploratory hypotheses
+THEORY.md                 Core mathematical framework and validation metrics
+EXPLORATORY_NOTES.md      Prototype derivations and toy diagnostics
 data/                     Local observational data conventions (no datasets)
 simulation.py             Track A standard-library toy simulation
 analysis/                 Track A gravitational-wave analyses and plots
@@ -202,7 +202,6 @@ outputs generated with the commands below:
 | --- | --- |
 | [`operator_results.csv`](results/operator_results.csv) | Periodic centered-mirror toy with explicit Binet pairing, ten Fibonacci intervals with `dt_unit = 0.1`; the final unpaired partial-sum RMS is about 7.748 and paired RMS about 8.545. |
 | [`waveform_results.csv`](results/waveform_results.csv) | The smooth and folded envelopes are sampled from 0 to 10 in steps of 0.1, with $\tau_0=1$, $\sigma=0.1$, and 10 terms. The smooth envelope reaches 2 at $t=1$ because the first two Fibonacci arrivals coincide; later sampled peaks at $t=2,3,5,8$ are approximately 1. |
-| [`qball_scattering.csv`](results/qball_scattering.csv) | Flat-space relaxed Q-ball profile scattered by the illustrative barrier $U(x)=\lambda f(|x|)^2$; default reflection is 0.9759, 0.2117, 0.01042 and 0.001144 at energies 1.1, 1.5, 2 and 3. |
 | [`emergence_results.csv`](results/emergence_results.csv) | Two-mode coupling and phase sweep; peak candidates scored in both linear time and $u_{\text{exact}}$. |
 
 Regenerate these files from the repository root with:
@@ -210,7 +209,6 @@ Regenerate these files from the repository root with:
 ```sh
 python3 simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
 python3 simulation.py --mode waveform --csv results/waveform_results.csv
-python3 simulation.py --mode qball
 python3 simulation.py --mode emergence --sweep
 ```
 
@@ -230,21 +228,6 @@ finite-sequence ratios are not proof of convergence or evidence for
 negative-index dynamics. For the default ten steps the paired RMS is 8.545
 with ratio 0.777, versus the unpaired RMS 7.748 and ratio 0.542.
 
-The standard-library-only `--mode qball` solves a flat-space radial
-Q-ball profile by finite-difference relaxation on a uniform grid, with a
-regular origin and finite-radius decaying Robin condition, then integrates
-the 1D wave equation through $U(x)=\lambda f(|x|)^2$. It writes
-`results/qball_scattering.csv`; `--csv PATH` selects another output path.
-With the default dimensionless parameters the central field amplitude is
-1.0041 and the boundary residual is approximately $-1.6\times10^{-22}$.
-The maximum finite-difference equation residual is $1.74\times10^{-9}$.
-Reflection/transmission probabilities at energies $1.1,1.5,2,3$ (in mass
-units) are respectively $0.9759/0.0241$, $0.2117/0.7883$,
-$0.01042/0.98958$, and $0.001144/0.998856$; their flux sums are one to
-numerical precision. This is a toy barrier, **not** the complete
-linearized Q-ball perturbation operator, a gravitating configuration, or
-an astrophysical prediction.
-
 `--mode emergence` tests a folded two-mode toy with prescribed
 $A\to AB$, $B\to A$ intervals $\tau_0$ and $\varphi\tau_0$. The uncoupled
 control's amplitudes relax but its phases drift with beat period
@@ -253,8 +236,8 @@ $\varphi^3\tau_0\approx4.236\tau_0$. Its original event-only detector has
 target, regardless of the dynamics.
 
 The optional Kerr-type cubic term and folded, interval-dependent mode
-exchange are a phenomenological nonlinear dimer, not a derived Q-ball
-perturbation. `--nonlinear-coupling 0.5` runs the uncoupled and selected
+exchange are a phenomenological nonlinear dimer, not a derived physical
+mechanism. `--nonlinear-coupling 0.5` runs the uncoupled and selected
 coupled case together; `--sweep` instead runs couplings
 $g=(0,0.25,0.5,1,2)$ at initial offsets $(0,\pi/2,\pi,3\pi/2)$.
 `--steps`, `--tau-0`, `--damping`, and `--csv PATH` set the substitution
@@ -288,9 +271,9 @@ The five baseline coincidences come with 37 extra peaks; the imposed
 golden-ratio beat itself has Fibonacci-related near-integer multiples.
 They do not establish a Fibonacci-only sequence. Some $g=1,2$ counts
 change when the integration step is halved, so these runs are not
-converged; no chaos diagnosis was performed. Self-trapping, physical
-escape, and a Q-ball origin remain unproven. See Section 6.2 of
-[THEORY.md](THEORY.md).
+converged; no chaos diagnosis was performed. Self-trapping and physical
+escape remain unproven. See the emergence diagnostics in
+[EXPLORATORY_NOTES.md](EXPLORATORY_NOTES.md).
 
 The same peaks are also scored using the exact piecewise Fibonacci ruler
 $u_{\text{exact}}$: individual matches satisfy
@@ -645,7 +628,7 @@ spread the warped-template spectrum: the noiseless, bandpassed and warped
 echo template generated by `analysis/injection_test.py` has about 46% of
 its power in $k_u\in[0.2,1)$, with its largest bin near $k_u=0.60$.
 This is a property of the injected waveform and processing, not a result
-from observed gravitational-wave data. Section 7 of
+from observed gravitational-wave data. Section 6 of
 [`THEORY.md`](THEORY.md) describes the implemented broadband integration
 over $k_u\in[0.2,1.5]$; independent preregistered calibration remains
 necessary.
