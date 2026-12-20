@@ -55,7 +55,8 @@ jobs:
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
           python3 track_c_galaxies/galaxy_rotation_test.py
-          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; files = ['results/track_b_detector_summary.csv', 'results/track_c_galaxy_summary.csv', 'results/qball_scattering.csv']; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png', 'track_c_galaxies/galaxy_rotation_comparison.png']; assert all(image.imread(f).size > 0 for f in plots)"
+          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
+          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; files = ['results/track_b_detector_summary.csv', 'results/track_c_galaxy_summary.csv', 'results/track_c_galaxy_summary_global_ripple.csv', 'results/qball_scattering.csv']; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png', 'track_c_galaxies/galaxy_rotation_comparison.png', 'track_c_galaxies/galaxy_rotation_comparison_global_ripple.png']; assert all(image.imread(f).size > 0 for f in plots)"
 
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries
       # still require network access even when strain files are cached.
@@ -110,7 +111,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png results/operator_results.csv results/waveform_results.csv results/qball_scattering.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison.png track_c_galaxies/galaxy_rotation_comparison_global_ripple.png results/operator_results.csv results/waveform_results.csv results/qball_scattering.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary.csv results/track_c_galaxy_summary_global_ripple.csv
           if [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png
           fi

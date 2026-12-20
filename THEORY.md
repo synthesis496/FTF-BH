@@ -513,13 +513,16 @@ v_{\rm sol,\infty}^2\stackrel{\rm ansatz}{=}
 $$
 
 Here $r_c>0$ is a core radius and $r_d$ a baryonic disk scale. Track C
-fits $v_{\rm sol,\infty}$ and $r_c$ independently for each galaxy: the last
-relation is an earlier proposed normalization, **not imposed in these
-fits**. The six SPARC rotation-curve columns do not provide the total
-baryonic mass and disk scale needed to impose it. Thus the fit tests an
-assumed halo shape, not the geometric normalization or a parameter-free
-Fibonacci-time prediction. The global constant $\eta_{\rm geom}$ remains
-fixed in the original ansatz, not a fitted parameter.
+either fits $v_{\rm sol,\infty}$ and $r_c$ independently for each galaxy,
+or jointly fits a shared
+$\Sigma_0=v_{\rm sol,\infty}^2/(4\pi G r_c)$ and one $r_c$ per galaxy.
+In both cases the last relation is an earlier proposed normalization,
+**not imposed in these fits**. The six SPARC rotation-curve columns do not
+provide the total baryonic mass and disk scale needed to impose it. Thus
+the fit tests an assumed halo shape and, optionally, a shared scaling law,
+not the geometric normalization or a parameter-free Fibonacci-time
+prediction. The global constant $\eta_{\rm geom}$ remains fixed in the
+original ansatz, not a fitted parameter.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -840,26 +843,41 @@ constrain or support a model, not prove that it explains everything.
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
    potential for synthetic baryons by default and the supplied SPARC
    components for observed galaxies. No network access is required.
-2. The per-galaxy fitted parameters are the uncut soliton amplitude and
-   core radius; the cutoff model also fits $R$; and NFW fits a velocity
-   normalization and scale radius. The fixed global SPARC stellar
-   mass-to-light ratios are 0.5 for disks and 0.7 for bulges; the gas
-   template is used as supplied. The ripple amplitude is fixed to zero.
-   There are no shared fitted parameters across galaxies, and the geometric
-   normalization above is not enforced. Differential evolution searches
-   bounded parameters globally before local refinement; the combined
-   objective is the sum of independent per-galaxy $\chi^2$ values.
+2. The default fits uncut soliton amplitude and core radius independently
+   for each galaxy, with $R$ also fitted for the cutoff model. The optional
+   global fit shares $\Sigma_0$ across galaxies and fits one core radius
+   per galaxy; the cutoff version additionally fits a shared $R/r_c$.
+   NFW retains an independent velocity normalization and scale radius per
+   galaxy. The optional velocity-squared ripple has
+   $|\epsilon|\leq0.499$, fitted independently per galaxy or shared in
+   global mode; smooth models remain in the comparison. The fixed SPARC
+   stellar mass-to-light ratios are 0.5 for disks and 0.7 for bulges, and
+   the gas template is used as supplied. The geometric normalization above
+   is not enforced. Bounded differential evolution and local refinement
+   minimize the summed per-galaxy $\chi^2$.
 3. Report $\chi^2_{\rm red}$, AIC and BIC for each galaxy and the combined
    sample, counting every independently fitted parameter. These diagnostics
    assume independent Gaussian velocity errors with fixed variances and
    omit a common data-dependent likelihood constant. Compare only models
-   fitted to the same data. The resulting empirical fits do not establish
-   a dark-matter replacement or a physical soliton.
+   fitted to the same data. For $N$ galaxies the global uncut and cutoff
+   models have $N+1$ and $N+2$ parameters, with one additional shared
+   ripple parameter; NFW has $2N$. Shared-fit per-galaxy reduced $\chi^2$
+   and information criteria are left blank. In the two NFW-generated
+   synthetic curves, the global uncut fit gives $\chi^2_{\rm red}=1.462$,
+   AIC $89.316$, BIC $95.599$, and
+   $\Sigma_0=3.682\times10^8 M_\odot/\mathrm{kpc}^2$; adding a shared
+   ripple gives $\epsilon=-0.0214$, AIC $90.662$ and BIC $99.039$.
+   Both cutoff variants hit the $R/r_c=1000$ upper bound. NFW yields AIC
+   $8.000$, BIC $16.377$ on its own generating profiles. These are
+   synthetic benchmarks, not evidence for a dark-matter replacement or a
+   physical soliton.
 4. Future validation must address inclination, distance, mass-to-light
    uncertainties, beam smearing, correlated errors, radial selection and
    JWST high-$z$ catalogs, then compare against standard alternatives using
    held-out data and out-of-sample predictive scoring. Do not describe the
-   current per-galaxy normalization fits as parameter-free.
+   current fits as parameter-free: even the shared scaling is fitted on
+   the same sample, not independently validated. CI has no real SPARC
+   `.dat` files.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification

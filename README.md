@@ -91,6 +91,8 @@ model. Changing the fitted baryon model leaves these benchmark data fixed.
 python3 track_c_galaxies/galaxy_rotation_test.py
 # For synthetic profiles only, reproduce the spherical baryon approximation:
 python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
+# Jointly fit shared surface density, with smooth and ripple comparisons:
+python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
 ```
 
 For synthetic profiles, the default `--baryon-model disk` uses the exact
@@ -99,18 +101,29 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. The ripple amplitude is fixed at zero.
+provided. CI includes no real SPARC `.dat` files.
 
-For each galaxy, bounded global optimization and local refinement fit the
-uncut FVS soliton amplitude and core radius, the cutoff model's amplitude,
-core radius and cutoff $R$, or the NFW velocity amplitude and scale radius.
-These are **independent per-galaxy fitted parameters**: no parameters are
-jointly fitted across galaxies. The global geometric factor
+The default `--fit-mode per-galaxy` independently fits each FVS amplitude
+and core radius, with an additional $R$ for the cutoff model. In `global`
+mode at least two galaxies jointly fit the shared surface density
+$\Sigma_0=v_{\rm sol,\infty}^2/(4\pi G r_c)$ in
+$M_\odot/\mathrm{kpc}^2$, with one galaxy-specific $r_c$ each. The cutoff
+model also fits a shared $R/r_c$. NFW always fits an independent amplitude
+and scale radius per galaxy. `--fit-ripple` adds smooth-versus-ripple
+comparisons, multiplying the halo $v^2$ by
+$1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ with $|\epsilon|\leq0.499$:
+$\epsilon$ is independent per galaxy in the default mode and shared in
+global mode. This is a phenomenological velocity modulation; positive
+density is not guaranteed, and an uncut nonzero ripple has no strict
+asymptotic velocity limit.
+
+The global geometric factor
 $\eta_{\rm geom}=212/(248\varphi)$ is fixed in the earlier normalization
-ansatz, but that ansatz is **not imposed** on these free-amplitude fits.
-Consequently, these fits test halo shapes, not a parameter-free FVS
-prediction. The uncut soliton has divergent total mass; the cutoff variant
-has finite mass. Neither is derived from Fibonacci-time dynamics.
+ansatz, but that ansatz is **not imposed** on these fits. The shared law is
+estimated on the same galaxies it describes, not validated on held-out
+galaxies or parameter-free. The uncut soliton has divergent total mass; the
+smooth cutoff variant has finite mass. Neither is derived from
+Fibonacci-time dynamics.
 
 For the soliton, the fitted amplitude is $v_{\rm sol,\infty}$ in the
 uncut profile (the same density normalization is used for the cutoff
@@ -118,14 +131,22 @@ profile). For NFW it is $\sqrt{4\pi G\rho_s r_s^2}$ and the fitted scale is
 $r_s$. The amplitude bounds are $10^{-3}$ to $100$ times the largest of
 $\max V_{\rm obs}$, $\sqrt{\max|v_{\rm baryon}^2|}$, and 1 km/s;
 radius bounds are $10^{-3}r_{\min}$ to $10^3r_{\max}$. The global
-optimizer emits a warning if it does not converge.
+optimizer emits a warning if it does not converge. Global fits use the
+same bounds on each radius, a shared surface-density search range derived
+from the sample, and $R/r_c\in[10^{-3},10^3]$.
 
 The script writes per-galaxy and combined fit metrics to
 [`results/track_c_galaxy_summary.csv`](results/track_c_galaxy_summary.csv)
 and plots up to the first four galaxies in
-`track_c_galaxies/galaxy_rotation_comparison.png`. The combined objective
-is the sum of independent per-galaxy $\chi^2$ values; `ALL` rows count all
-fitted parameters. AIC is $\chi^2+2k$, BIC is $\chi^2+k\ln n$, and reduced
+`track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
+`_global`, `_ripple`, or `_global_ripple` to both filenames. The combined
+objective sums per-galaxy $\chi^2$ values; `ALL` rows count every fitted
+parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
+and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
+$2N$. A per-galaxy ripple adds $N$ parameters. Individual shared-fit rows
+leave parameter counts, reduced $\chi^2$, AIC and BIC blank because shared
+parameters cannot be uniquely assigned to one galaxy. AIC is $\chi^2+2k$,
+BIC is $\chi^2+k\ln n$, and reduced
 $\chi^2$ is $\chi^2/(n-k)$; the information criteria omit a common
 data-dependent likelihood constant and are comparable only on the same
 data. They assume independent Gaussian errors with fixed variances and do
@@ -135,9 +156,30 @@ These exploratory benchmarks do not confirm a dark-matter replacement.
 
 ![Track C synthetic rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
 
+For the [global ripple comparison](results/track_c_galaxy_summary_global_ripple.csv),
+the two NFW-generated synthetic curves give:
+
+| Model | $\chi^2_{\rm red}$ | AIC | BIC |
+| --- | ---: | ---: | ---: |
+| FVS uncut | 1.462 | 89.316 | 95.599 |
+| FVS cutoff | 1.488 | 91.321 | 99.699 |
+| NFW | $\sim 0$ | 8.000 | 16.377 |
+| FVS uncut + ripple | 1.476 | 90.662 | 99.039 |
+| FVS cutoff + ripple | 1.503 | 92.667 | 103.139 |
+
+The uncut smooth fit gives $\Sigma_0=3.682\times10^8\,
+M_\odot/\mathrm{kpc}^2$. The uncut ripple fit has $\epsilon=-0.0214$;
+its slightly lower $\chi^2$ does not overcome the AIC/BIC penalty. Both
+cutoff fits reach the upper $R/r_c=1000$ bound, not a measured cutoff.
+NFW's advantage is expected because it generated the synthetic data.
+
+![Shared-density synthetic rotation-curve and ripple comparisons](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png)
+
 The [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50492322512)
 completed all test, generation, and GWOSC analysis steps successfully. Its
-outputs are checked in; subsequent runs can refresh them. The current
+observational outputs remain checked in from that run: they were not
+regenerated in the offline update because local GWOSC strain files were
+unavailable. The current
 [injection summary](results/injection_summary.csv) records 22/200 null and
 46/200 echo trials at $p\le0.05$ for the broadband statistic. Its null
 false-positive fraction is 11.0%, with exact-binomial 95% interval
