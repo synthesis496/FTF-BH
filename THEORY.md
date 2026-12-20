@@ -234,8 +234,31 @@ $\Psi_n$ is a full field or a centered perturbation, its function space,
 the dynamics preserving the proposed parity, and a convergent sequence of
 partial sums. A vanishing mirror integral is not itself a flux-conservation
 law; a physical flux must be derived from the chosen dynamics and boundary
-conditions. The simulation and GW150914 scripts do not implement this
-centered mirror model.
+conditions.
+
+The optional `simulation.py --mode operator --boundary periodic` diagnostic
+implements a **centered toy model**, not a soliton or a negative-index
+evolution. On a 64-point circle let $\theta_j=2\pi j/64$ and evolve
+
+$$
+s_n(\theta_j)=a_+e^{-it_n}\cos\theta_j+a_-e^{it_n}\sin\theta_j,
+\qquad t_n=\tau_0\sum_{m=1}^n F_m,\qquad
+(ms_n)(\theta_j)=-s_n(-\theta_j).
+$$
+
+The mirror wraps indices modulo 64. Here `dt_unit` is the operator's
+$\tau_0$; the separate `--tau-0` flag retains its waveform meaning.
+The code computes $\mathcal C_N=\sum F_n\tau_0(I+m)s_n$ at every
+point, and reports its spatial RMS, the RMS of the latest weighted
+increment, the ratio of the partial-sum RMS to the sum of increment RMS
+values, and the RMS wrapped phase difference between reflected field values
+(excluding values below $10^{-14}$; zero if none remain). The ratio is a
+cancellation diagnostic, not proof of convergence. For the default mixture
+the tenth-step increment RMS is 5.5 and the partial-sum RMS is about 7.748:
+there is no demonstrated cancellation or convergence. A purely even state
+cancels pointwise by construction. The circle identifies spatial endpoints;
+it does not impose temporal periodicity or implement Binet's negative-index
+pairing, which remains a hypothesis rather than a consequence of this test.
 
 ---
 
@@ -603,9 +626,10 @@ constrain or support a model, not prove that it explains everything.
 
 ### Track A — Astrophysical black holes and soliton scattering
 
-1. Extend `simulation.py` with Binet parity-cancellation diagnostics,
-   including finite-$N$ sums of $(I+M)\Psi_n$, phase residuals and
-   convergence/failure statistics.
+1. Use the periodic centered-mirror diagnostic in `simulation.py` to
+   examine finite-$N$ Fibonacci-weighted sums, phase residuals and increment
+   norms. It is not a dynamical derivation of the Binet parity hypothesis;
+   investigate non-toy dynamics and convergence separately.
 2. Run 1D and 3D nonlinear wave-scattering simulations off specified
    solitonic profiles. Measure reflection/transmission coefficients,
    breather spectra, damping and whether any echo sequence is genuinely
@@ -618,9 +642,12 @@ constrain or support a model, not prove that it explains everything.
    `analysis/fibonacci_time_warp.py`, `analysis/injection_test.py`, and
    `analysis/catalog_scanner.py` pipeline comparisons as exploratory
    baselines, not as calibrated detections.
-   The current catalog and injection studies are small, unblinded or
-   narrowly blinded, and use uncalibrated fixed-bin statistics; they do not
-   establish echo recovery, solitonic structure or a Fibonacci-spacing signal.
+   The injection study now uses an inverse-PSD-weighted coherent projection
+   at three $k_u$ harmonics, with the injected waveform and detector delay
+   supplied to the statistic. Its disjoint off-source windows provide
+   an empirical null, but the toy study and catalog are small, unblinded or
+   narrowly blinded. They do not establish weak-echo sensitivity,
+   solitonic structure or a Fibonacci-spacing signal.
 
 ### Track B — Quantum and direct-detection benchmarks
 
