@@ -167,8 +167,8 @@ class GalaxyRotationTest(unittest.TestCase):
                 self.assertEqual(int(zero["n_fitted"]), 0)
                 peak = np.argmax(baryon_squared)
                 self.assertAlmostEqual(float(zero["amplitude_km_s"])**2,
-                                       galaxy.ETA_GEOM * baryon_squared[peak])
-                self.assertAlmostEqual(float(zero["scale_kpc"]), galaxy.PHI * radii[peak])
+                                       (212 / 248) * baryon_squared[peak])
+                self.assertAlmostEqual(float(zero["scale_kpc"]), radii[peak] / galaxy.PHI**2)
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                     galaxy.main(["--data-dir", str(data), "--baryon-model", "spherical"])
 
@@ -202,8 +202,8 @@ class GalaxyRotationTest(unittest.TestCase):
             for curve, baryon in galaxy.synthetic_curves("disk"):
                 row = next(row for row in zero if row["galaxy"] == curve.name)
                 peak = np.argmax(baryon)
-                amplitude = np.sqrt(galaxy.ETA_GEOM * baryon[peak])
-                core = galaxy.PHI * curve.radius[peak]
+                amplitude = np.sqrt((212 / 248) * baryon[peak])
+                core = curve.radius[peak] / galaxy.PHI**2
                 x = curve.radius / core
                 expected = np.sqrt(baryon + amplitude**2 * (1 - np.arctan(x) / x))
                 chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
@@ -233,8 +233,8 @@ class GalaxyRotationTest(unittest.TestCase):
                               np.array([2., 4., 8., 2.]), np.zeros(4))
         baryon = galaxy.sparc_baryon_squared(curve)
         params, _, _ = galaxy.zero_param_prediction(curve, baryon)
-        self.assertAlmostEqual(params[0]**2, galaxy.ETA_GEOM * 33)
-        self.assertAlmostEqual(params[1], galaxy.PHI * 3)
+        self.assertAlmostEqual(params[0]**2, (212 / 248) * 33)
+        self.assertAlmostEqual(params[1], 3 / galaxy.PHI**2)
         with self.assertRaisesRegex(ValueError, "peak must be positive"):
             galaxy.zero_param_prediction(curve, -np.ones(4))
         with self.assertRaisesRegex(ValueError, "invalid total velocity"):

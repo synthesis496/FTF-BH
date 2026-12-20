@@ -396,8 +396,9 @@ Separately, `--fit-mode zero-param` tests a peak-anchored phenomenological
 prescription using only the sampled baryonic template:
 
 $$
-v_{\rm sol,\infty}^2=\eta_{\rm geom}\max_i v_{\rm baryon}^2(r_i),
-\qquad r_c=\varphi r_{\rm max},
+v_{\rm sol,\infty}^2=\varphi\eta_{\rm geom}\max_i v_{\rm baryon}^2(r_i)
+=\frac{212}{248}\max_i v_{\rm baryon}^2(r_i),
+\qquad r_c=\frac{r_{\rm max}}{\varphi^2},
 \qquad r_{\rm max}=r_{\operatorname{argmax}_i v_{\rm baryon}^2(r_i)}.
 $$
 
@@ -405,7 +406,8 @@ The first input row wins a tie. The peak must be positive and the resulting
 total $v^2$ nonnegative at each sampled radius. The prescription has no
 parameters fitted to observed velocities, but depends on the sampled
 radii and fixed baryonic inputs, including assumed stellar mass-to-light
-ratios. It is an ansatz to test, not a derivation from Fibonacci time.
+ratios. The scaling was refined using initial diagnostic ratios; it is an
+ansatz to test on independent data, not a derivation from Fibonacci time.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -612,7 +614,7 @@ couplings cannot be silently refitted independently for each track.
    and information criteria are left blank. The zero-parameter prediction
    uses $k=0$ both per galaxy and combined, so AIC and BIC equal $\chi^2$
    and $\chi^2_{\rm red}=\chi^2/n$. In the two NFW-generated synthetic
-   curves its combined $\chi^2$ is $2504.34$, versus $83.15$ for the
+   curves its combined $\chi^2$ is $239.27$, versus $83.15$ for the
    independently fitted uncut FVS ($k=4$) and approximately zero for NFW
    ($k=4$); this is not observational validation. In the two NFW-generated
    synthetic curves, the global uncut fit gives $\chi^2_{\rm red}=1.462$,
@@ -629,8 +631,9 @@ couplings cannot be silently refitted independently for each track.
    held-out data and out-of-sample predictive scoring. Do not describe the
    shared fit as parameter-free: its scaling is fitted on the same sample,
    not independently validated. The peak-anchored prediction fixes the
-   baryonic inputs rather than fitting them. CI uses checked-in SPARC
-   `.dat` files when present and otherwise uses synthetic data.
+   baryonic inputs rather than fitting them. CI attempts to download SPARC
+   data, uses checked-in files if available, and otherwise falls back to
+   synthetic data when the download is unavailable.
 
 These cross-scale formulas are exploratory phenomenological predictions,
 not established derivations or detections. Independent empirical verification

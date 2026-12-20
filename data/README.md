@@ -7,7 +7,7 @@ This directory contains observational data used by the analyses:
 * `sparc/`: public SPARC Rotmod `.dat` rotation-curve files for Track C.
 
 Small public SPARC `.dat` files may be checked in: keep their combined size
-below 1 MB so the same input is available to offline CI. Do not commit large
+below 1 MB so the same input is available when downloads fail. Do not commit large
 or binary datasets such as GWOSC HDF5 files or downloaded ZIP archives.
 The repository's `.gitignore` excludes common raw binary formats, but not
 every possible large format: check `git status` before committing. Record
@@ -25,7 +25,10 @@ Omit `--subset` to extract all `.dat` files. The filename-spaced subset is
 reproducible, not a statistically representative sample. The script does
 not remove existing files; use a clean `data/sparc/` directory when an exact
 subset is required, and review the files and applicable usage terms before
-committing. Downloading requires network access; CI does not download data.
+committing. CI attempts this download and adds the extracted files to any
+checked-in data; it does not commit the downloaded inputs. If the download
+is unavailable, CI uses checked-in files or falls back to synthetic data.
+Other download or extraction errors fail the workflow.
 
 Generated numerical summaries belong in `results/`, not here. Track C
 automatically reads `data/sparc/*.dat` when present and falls back to

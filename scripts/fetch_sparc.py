@@ -4,6 +4,8 @@
 import argparse
 from io import BytesIO
 from pathlib import Path, PurePosixPath
+import sys
+from urllib.error import URLError
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -55,8 +57,12 @@ def main():
     args = parser.parse_args()
     if args.subset is not None and args.subset < 1:
         parser.error("--subset must be a positive integer")
-    with urlopen(ARCHIVE_URL, timeout=60) as response:
-        archive_bytes = response.read()
+    try:
+        with urlopen(ARCHIVE_URL, timeout=60) as response:
+            archive_bytes = response.read()
+    except (URLError, TimeoutError, ConnectionError) as error:
+        print(f"SPARC download failed: {error}", file=sys.stderr)
+        raise SystemExit(75) from error
     names = extract_rotmod(archive_bytes, OUTPUT_DIR, args.subset)
     print(f"Extracted {len(names)} SPARC files to {OUTPUT_DIR}")
 

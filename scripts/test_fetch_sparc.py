@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import URLError
 from zipfile import ZipFile
 
 import fetch_sparc
@@ -28,6 +29,18 @@ class FetchSparcTests(unittest.TestCase):
                 fetch_sparc.main()
             download.assert_called_once_with(fetch_sparc.ARCHIVE_URL, timeout=60)
             self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
+
+    def test_network_failure_is_distinguished_from_invalid_archive(self):
+        with patch("sys.argv", ["fetch_sparc.py"]), \
+                patch.object(fetch_sparc, "urlopen", side_effect=URLError("offline")):
+            with self.assertRaises(SystemExit) as result:
+                fetch_sparc.main()
+            self.assertEqual(result.exception.code, 75)
+        with patch("sys.argv", ["fetch_sparc.py"]), \
+                patch.object(fetch_sparc, "urlopen", return_value=io.BytesIO(b"bad zip")):
+            from zipfile import BadZipFile
+            with self.assertRaises(BadZipFile):
+                fetch_sparc.main()
 
     def test_extract_all_and_even_subset(self):
         archive = make_archive([(f"rotmod/{name}_rotmod.dat", name)

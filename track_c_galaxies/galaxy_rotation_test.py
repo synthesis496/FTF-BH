@@ -167,8 +167,8 @@ def zero_param_prediction(curve, baryon_squared):
     peak = baryon_squared[peak_index]
     if peak <= 0:
         raise ValueError(f"{curve.name}: baryonic velocity-squared peak must be positive")
-    amplitude = np.sqrt(ETA_GEOM * peak)
-    core = PHI * curve.radius[peak_index]
+    amplitude = np.sqrt(PHI * ETA_GEOM * peak)
+    core = curve.radius[peak_index] / PHI**2
     total = baryon_squared + halo_velocity_squared(curve.radius, "fvs_uncut", [amplitude, core])
     if np.any(~np.isfinite(total)) or np.any(total < 0):
         raise ValueError(f"{curve.name}: zero-parameter prediction has invalid total velocity squared")

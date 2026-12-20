@@ -105,8 +105,9 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI uses any checked-in SPARC files offline, or synthetic data
-when none are present. Global fits require at least two SPARC galaxies.
+provided. CI attempts to download 20 SPARC files; if the host is unavailable,
+it uses checked-in files or synthetic data when none are present. Global
+fits require at least two SPARC galaxies.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
@@ -124,8 +125,9 @@ asymptotic velocity limit.
 
 `--fit-mode zero-param` additionally predicts an uncut halo without fitting
 its parameters: at the sampled maximum of the baryonic velocity-squared
-template, $v_{\rm sol,\infty}^2=\eta_{\rm geom}v_{\rm baryon,max}^2$ and
-$r_c=\varphi r_{\rm max}$, where $\eta_{\rm geom}=212/(248\varphi)$. Ties
+template, $v_{\rm sol,\infty}^2=\varphi\eta_{\rm geom}v_{\rm baryon,max}^2
+=(212/248)v_{\rm baryon,max}^2$ and
+$r_c=r_{\rm max}/\varphi^2$, where $\eta_{\rm geom}=212/(248\varphi)$. Ties
 use the first input row. It compares that prediction with independently
 fitted uncut/cutoff FVS and NFW on the same data. The peak must be positive
 and the predicted total velocity squared nonnegative at every radius;
@@ -133,8 +135,9 @@ otherwise the run fails. This mode requires the thin-disk synthetic template
 and cannot be combined with `--fit-ripple`. It uses fixed baryonic inputs
 (including SPARC mass-to-light ratios), not parameters fitted to the
 rotation curve; their uncertainties are not included. The geometric
-prescription is a phenomenological ansatz, not derived from Fibonacci-time
-dynamics.
+prescription was refined using initial diagnostic ratios; it is a
+phenomenological ansatz, not derived from Fibonacci-time dynamics or an
+independently validated prediction.
 
 The earlier normalization using total baryonic mass and disk scale is
 **not imposed** on the fitted models. The shared law is estimated on the
@@ -158,7 +161,7 @@ and plots up to the first four galaxies in
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
 The [zero-parameter summary](results/track_c_galaxy_summary_zero_param.csv)
 and [plot](track_c_galaxies/galaxy_rotation_comparison_zero_param.png)
-are synthetic benchmarks until SPARC data are supplied. The combined
+are synthetic benchmarks until SPARC data are available. The combined
 objective sums per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
@@ -174,12 +177,12 @@ uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
 For the NFW-generated synthetic sample, the zero-parameter prediction gives
-combined $\chi^2=2504.34$ ($k=0$), compared with $83.15$ for fitted uncut
+combined $\chi^2=239.27$ ($k=0$), compared with $83.15$ for fitted uncut
 FVS ($k=4$) and approximately zero for NFW ($k=4$). This is a synthetic
 comparison, not an observational result.
 
 The following numerical benchmarks describe the synthetic fallback. CI
-replaces the linked summaries and plots with SPARC results when files are
+replaces the linked summaries and plots with SPARC results when data are
 available.
 
 ![Track C rotation-curve comparisons](track_c_galaxies/galaxy_rotation_comparison.png)
