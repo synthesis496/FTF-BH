@@ -5,6 +5,11 @@ synthetic detector responses, and galaxy rotation curves. It combines toy
 simulations, exploratory gravitational-wave diagnostics, and comparisons
 with the public SPARC galaxy catalog.
 
+> **Release preparation:** This README and [`CITATION.cff`](CITATION.cff)
+> describe the planned `v1.1.0` source release. The latest published GitHub
+> release is still `v1.0.0`; do not treat `v1.1.0` as published until its tag
+> and release are created.
+
 > **Research status:** Exploratory models and in-sample comparisons—not
 > evidence of gravitational-wave echoes, a physical soliton, or a replacement
 > for dark matter.
@@ -37,7 +42,7 @@ detection claim for observational data.
 [SPARC fit tables and plots](#cross-scale-tracks) ·
 [Ripple-control method and results](#ripple-period-controls) ·
 [Gravitational-wave injection limits](#synthetic-null-and-injection-validation) ·
-[Run the code](#quick-start--usage)
+[Run the code](#getting-started)
 
 The figure is generated from the checked-in
 [rotation-curve](results/track_c_galaxy_summary.csv),
@@ -53,15 +58,35 @@ working equations. Prototype derivations and toy diagnostics are separated in
 experiments and emergence sweeps. These are toy diagnostics rather than
 established origins of Fibonacci timing or evidence for solitons.
 
-## Quick Start / Usage
+## Getting started
 
-From the repository root, run the simulations or the standard-library tests:
+The root toy simulation and its tests use only the Python standard library.
+The observational-analysis scripts additionally require the packages in
+[`requirements.txt`](requirements.txt); install them only if you plan to run
+those analyses:
 
 ```sh
+git clone https://github.com/synthesis496/FTF-BH.git
+cd FTF-BH
+
+# Standard-library toy model and tests
 python3 simulation.py --mode operator
 python3 simulation.py --mode waveform
 python3 -m unittest discover
+
+# Optional scientific analyses and their tests
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s analysis
+python3 -m unittest discover -s track_b_detectors
+python3 -m unittest discover -s track_c_galaxies
+python3 -m unittest discover -s scripts
 ```
+
+The tests and root toy simulations run offline. The GWOSC analysis scripts
+fetch data by default when explicitly run, unless local inputs are supplied.
+Track C uses synthetic profiles if no SPARC files are available; see
+[`data/README.md`](data/README.md) for how to obtain the public dataset and
+its provenance and usage notes.
 
 ## Repository structure
 
@@ -963,4 +988,15 @@ Full-precision results, background thresholds and GPS references are in
 [`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
 
 
-Chutiphong. (2026). synthesis496/FTF-BH: v1.0.0-baseline: Unified Scale-Covariant Fibonacci-Time Framework (Version v1.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25419053
+## Citation
+
+For the planned `v1.1.0` release, use the machine-readable citation metadata
+in [`CITATION.cff`](CITATION.cff), or use GitHub's **Cite this repository**
+interface after the release tag is published. No DOI for `v1.1.0` is recorded
+yet; do not reuse the DOI for the earlier archive.
+
+The following citation identifies the archived `v1.0.0` baseline only:
+
+> Chutiphong. (2026). *synthesis496/FTF-BH: v1.0.0-baseline: Unified
+> Scale-Covariant Fibonacci-Time Framework* (Version v1.0.0) [Computer
+> software]. Zenodo. https://doi.org/10.5281/zenodo.25419053

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite the planned v1.1.0 release using
+  the metadata below. Cite a version-specific DOI only after it has been
+  minted for that release.
+title: "FTF-BH: Fibonacci-Time Black Hole"
+type: software
+authors:
+  - name: Chutiphong
+version: 1.1.0
+license: MIT
+repository-code: "https://github.com/synthesis496/FTF-BH"
+url: "https://github.com/synthesis496/FTF-BH"
+keywords:
+  - black-hole physics
+  - gravitational waves
+  - galaxy rotation curves
+  - Fibonacci time
+abstract: >-
+  Exploratory simulations and phenomenological comparisons of Fibonacci-time
+  hypotheses across black-hole signals, synthetic detector responses, and
+  galaxy rotation curves. Results are not calibrated detections or
+  independent evidence for a replacement for dark matter.
