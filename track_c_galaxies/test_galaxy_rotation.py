@@ -196,9 +196,11 @@ class GalaxyRotationTest(unittest.TestCase):
                 self.assertEqual(zero["amplitude_km_s"], "")
                 self.assertEqual(zero["scale_kpc"], "")
                 floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
-                positive = np.maximum(baryon_squared, 0)
-                local_halo_squared = (galaxy.ETA_GEOM * positive
-                                      + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
+                peak_index = np.argmax(np.abs(baryon_squared))
+                peak = np.abs(baryon_squared[peak_index])
+                soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                local_halo_squared = (galaxy.ETA_GEOM * np.abs(baryon_squared)
+                                      + soliton * radii / (radii + radii[peak_index]))
                 expected = np.sqrt(baryon_squared + local_halo_squared)
                 self.assertAlmostEqual(
                     float(zero["chi2"]),
@@ -236,10 +238,12 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual(len(zero), 3)
             for curve, baryon in galaxy.synthetic_curves("disk"):
                 row = next(row for row in zero if row["galaxy"] == curve.name)
-                positive = np.maximum(baryon, 0)
                 floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
-                halo_squared = (galaxy.ETA_GEOM * positive
-                                + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
+                peak_index = np.argmax(np.abs(baryon))
+                peak = np.abs(baryon[peak_index])
+                soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                halo_squared = (galaxy.ETA_GEOM * np.abs(baryon)
+                                + soliton * curve.radius / (curve.radius + curve.radius[peak_index]))
                 expected = np.sqrt(baryon + halo_squared)
                 chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
                 self.assertEqual(row["amplitude_km_s"], "")
@@ -271,34 +275,59 @@ class GalaxyRotationTest(unittest.TestCase):
         self.assertEqual(params, [])
         self.assertAlmostEqual(galaxy.ETA_GEOM, 212 / (248 * galaxy.PHI))
         floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
-        positive = np.maximum(baryon, 0)
-        halo_squared = (galaxy.ETA_GEOM * positive
-                        + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
+        peak_index = np.argmax(np.abs(baryon))
+        peak = np.abs(baryon[peak_index])
+        soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+        halo_squared = (galaxy.ETA_GEOM * np.abs(baryon)
+                        + soliton * r / (r + r[peak_index]))
         np.testing.assert_allclose(
             galaxy.zero_param_prediction(curve, baryon)[2]**2,
             baryon + halo_squared,
         )
-        with self.assertRaisesRegex(ValueError, "invalid total velocity"):
-            galaxy.zero_param_prediction(curve, np.full(4, -1e6))
-        with self.assertRaisesRegex(ValueError, "invalid total velocity"):
-            galaxy.zero_param_prediction(curve, np.array([-1e6, 4., 2., 1.]))
+        negative = np.array([-1e6, 4., 2., 1.])
+        prediction = galaxy.zero_param_prediction(curve, negative)[2]
+        self.assertEqual(prediction[0], 0.)
+        self.assertTrue(np.all(np.isfinite(prediction)))
         with np.errstate(over="ignore"), self.assertRaisesRegex(
                 ValueError, "total velocity squared is not finite"):
             galaxy.zero_param_prediction(curve, np.full(4, 1.7e308))
 
-    def test_zero_param_self_affine_limits(self):
-        curve = galaxy.synthetic_curves("disk")[0][0]
+    def test_zero_param_ugc01281_positivity_correction(self):
+        from sparc_loader import RotationCurve
+
+        radius = np.array([0.08, 4.99])
+        curve = RotationCurve("UGC01281", radius, np.ones(2), np.ones(2),
+                              np.zeros(2), np.zeros(2), np.zeros(2))
+        baryon = np.array([-33.0975, 584.77805])
+        floor2 = galaxy.V_FLOOR_KM_S**2
+        soliton = floor2 * baryon[1] / (baryon[1] + galaxy.ETA_GEOM * floor2)
+        raw_inner = baryon[0] + galaxy.ETA_GEOM * abs(baryon[0]) + soliton * radius[0] / sum(radius)
+        self.assertLess(raw_inner, 0)
+        prediction = galaxy.zero_param_prediction(curve, baryon)[2]
+        self.assertEqual(prediction[0], 0.)
+        self.assertAlmostEqual(prediction[1]**2,
+                               (1 + galaxy.ETA_GEOM) * baryon[1] + soliton / 2)
+
+    def test_zero_param_plateau_and_radius_fallback(self):
+        from sparc_loader import RotationCurve
+
+        radius = np.array([0., 1., 10., 1e9])
+        curve = RotationCurve("example", radius, np.ones(4), np.ones(4),
+                              np.zeros(4), np.zeros(4), np.zeros(4))
         floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
-        baryon = np.resize(np.array([0., 1e-8, floor2, floor2 * 1e8]), curve.radius.size)
+        baryon = np.array([100., 1., 0., 0.])
         _, _, prediction = galaxy.zero_param_prediction(curve, baryon)
         halo = prediction**2 - baryon
-        self.assertEqual(halo[0], 0.)
-        self.assertAlmostEqual(halo[1] / baryon[1],
-                               galaxy.ETA_GEOM + 1 / galaxy.ETA_GEOM, places=6)
-        self.assertAlmostEqual((halo[3] - galaxy.ETA_GEOM * baryon[3]) / floor2,
-                               1., places=6)
+        soliton = floor2 * 100 / (100 + galaxy.ETA_GEOM * floor2)
+        self.assertAlmostEqual(halo[1], galaxy.ETA_GEOM + soliton / 2)
+        self.assertAlmostEqual(halo[2], soliton * 10 / 11)
+        self.assertAlmostEqual(halo[3], soliton, places=6)
+        zero_radius = RotationCurve("zero", np.zeros(2), np.ones(2), np.ones(2),
+                                    np.zeros(2), np.zeros(2), np.zeros(2))
+        np.testing.assert_allclose(galaxy.zero_param_prediction(zero_radius, [1., 0.])[2]**2,
+                                   [1 + galaxy.ETA_GEOM, 0])
 
-    def test_zero_param_unphysical_galaxy_keeps_incomplete_metrics(self):
+    def test_zero_param_signed_galaxy_has_complete_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             data = root / "data"
@@ -308,16 +337,14 @@ class GalaxyRotationTest(unittest.TestCase):
                 "".join(f"{r} 20 1 -100 0 0\n" for r in range(1, 6)))
             (data / "Good_rotmod.dat").write_text(
                 "".join(f"{r} 20 1 10 0 0\n" for r in range(1, 6)))
-            with patch.object(galaxy, "ROOT", root), self.assertWarnsRegex(
-                    RuntimeWarning, "Bad: zero-parameter.*aggregate metrics unavailable"):
+            with patch.object(galaxy, "ROOT", root):
                 galaxy.main(["--data-dir", str(data), "--fit-mode", "zero-param"])
             with (root / "results" / "track_c_galaxy_summary_zero_param.csv").open() as stream:
                 rows = list(csv.DictReader(stream))
             zero = {row["galaxy"]: row for row in rows if row["model"] == "fvs_zero_param"}
             self.assertEqual(set(zero), {"Bad", "Good", "ALL"})
-            for name in ("Bad", "ALL"):
-                self.assertTrue(all(zero[name][key] == "" for key in ("chi2", "chi2_red", "aic", "bic")))
-            self.assertNotEqual(zero["Good"]["chi2"], "")
+            for name in ("Bad", "Good", "ALL"):
+                self.assertTrue(all(zero[name][key] != "" for key in ("chi2", "chi2_red", "aic", "bic")))
 
     def test_global_shared_density_and_ripple_comparison(self):
         with tempfile.TemporaryDirectory() as temporary:

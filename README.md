@@ -136,7 +136,7 @@ python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
-# Compare the zero-parameter Version 3 staircase with fitted FVS and NFW:
+# Compare the zero-parameter Version 4 plateau with fitted FVS and NFW:
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
 
@@ -179,32 +179,34 @@ density is not guaranteed, and an uncut nonzero ripple has no strict
 asymptotic velocity limit. The spherical spiral profile is a phenomenological
 standing-wave analogy, not a derived vortex or observed spiral structure.
 
-`--fit-mode zero-param` is Version 3 (a Fibonacci-scaled self-affine
-velocity-floor prescription), with no fitted parameters:
+`--fit-mode zero-param` is Version 4, a phenomenological baryon-coupled
+plateau prescription with no fitted parameters:
 
 $$
-v_{\rm halo}^2(r)=\eta_{\rm geom}v_{\rm bar,+}^2(r)
-+v_{\rm floor}^2\frac{v_{\rm bar,+}^2(r)}
-{v_{\rm bar,+}^2(r)+\eta_{\rm geom}v_{\rm floor}^2},
-\qquad
-v_{\rm bar,+}^2(r)=\max(v_{\rm baryon}^2(r),0),\quad
-v_{\rm floor}=c\varphi^{-17},
-\qquad
-\eta_{\rm geom}=\frac{212}{248\varphi},
-\quad \varphi=\frac{1+\sqrt5}{2}.
+B=\max_r |v_{\rm baryon}^2(r)|,\quad
+r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
+v_{\rm sol,0}^2=v_{\rm floor}^2\frac{B}{B+\eta_{\rm geom}v_{\rm floor}^2},
+$$
+$$
+h(r)=\eta_{\rm geom}|v_{\rm baryon}^2(r)|
++v_{\rm sol,0}^2\frac{r}{r+r_{\rm char}},\qquad
+v_{\rm halo}^2(r)=\max(h(r),-v_{\rm baryon}^2(r)),
+$$
+$$
+v_{\rm floor}=c\varphi^{-17},\qquad
+\eta_{\rm geom}=\frac{212}{248\varphi},\quad
+\varphi=\frac{1+\sqrt5}{2}.
 $$
 
 With $c=299792.458\,{\rm km/s}$, $v_{\rm floor}\simeq83.952\,{\rm km/s}$.
-The floor term grows proportionally to the positive baryonic template at
-small amplitudes and saturates at $v_{\rm floor}^2$ for large amplitudes;
-it is not a constant additive velocity floor at all radii. The geometric
-term remains proportional to the baryonic template.
-The prescription compares against independently fitted uncut/cutoff FVS and
-NFW on the same data, while retaining $k=0$ for the fixed prediction. The
-predicted total velocity squared must be nonnegative at every radius. If it
-is negative, the script warns and leaves that galaxy's and the combined
-zero-parameter fit metrics blank rather than reporting an unphysical
-prediction. The formula uses the selected fixed baryonic inputs (synthetic
+The characteristic radius is the sampled peak's radius; if it is zero,
+the smallest positive sampled radius is used, or 1 kpc if none exists.
+The maximum is an explicit positivity correction: the uncorrected $h$
+alone does not ensure nonnegative total $v^2$ for signed templates. The
+soliton term approaches $v_{\rm sol,0}^2$, not a universal floor, if extended
+to large radius. This does not guarantee a monotonic total curve at finite
+radii. The prescription compares against independently fitted uncut/cutoff
+FVS and NFW on the same data, while retaining $k=0$. It uses the selected fixed baryonic inputs (synthetic
 disk or SPARC templates, including adopted stellar mass-to-light ratios),
 not parameters fitted to the rotation curve, and cannot be combined with
 `--fit-ripple`. Baryonic and observational uncertainties are not included.
@@ -238,7 +240,9 @@ and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
 The checked-in summaries and plots use all 175 real SPARC galaxies
-(`source=sparc`) and 3,391 velocity measurements. The combined objective sums
+(`source=sparc`) and 3,391 velocity measurements. The Version 4 results use
+the public [Rotmod mirror at commit 84b581a](https://github.com/carsondowns-cte/Rotmod_LTG/tree/84b581a5a197975ee7b21314a82e843d1e748a07).
+The combined objective sums
 per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
@@ -339,7 +343,7 @@ $k$ counts fitted parameters across all galaxies):
 | Global | FVS cutoff | 177 | 91992.62 | 28.62 | 92346.62 | 93431.43 | 24/175 |
 | Global + ripple | FVS uncut + ripple | 177 | 102595.78 | 31.92 | 102949.78 | 104034.59 | 20/175 |
 | Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
-| Zero-param V3 | Self-affine velocity staircase | 0 | unavailable | unavailable | unavailable | unavailable | 2/174 valid |
+| Zero-param V4 | Baryon-coupled plateau | 0 | 635616.53 | 187.44 | 635616.53 | 635616.53 | 0/175 |
 | All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
@@ -359,15 +363,12 @@ UGC01281 required a core adjustment for physical predictions. In particular,
 the worse reported global cutoff-with-ripple result does not imply that
 adding a parameter intrinsically worsens the optimum.
 
-For UGC01281, the signed baryonic template is negative at a sampled radius:
-the clipped halo terms are zero there, so total $v^2$ is negative. Version 3
-warns and leaves that galaxy's and the full-catalog `ALL` metrics blank.
-For the remaining 174 galaxies (3,366 points), summing the valid rows gives
-$\chi^2=592857.86$, $\chi^2/n=176.13$ and, with $k=0$, partial-sample AIC
-and BIC of 592857.86. NFW gives $\chi^2=20304.41$ on those same 174 galaxies;
-Version 3 has lower raw $\chi^2$ in 2/174. These are not full-catalog
-metrics. Neither the fitted shared law nor the phenomenological prescription
-is independently validated.
+For UGC01281 at 0.08 kpc, the uncorrected Version 4 formula gives
+$v_{\rm total}^2=-0.517\,({\rm km/s})^2$; the positivity correction sets it
+to zero. This is the only corrected point in the 3,391-point catalog.
+Version 4 has higher raw $\chi^2$ than NFW in all 175 galaxies. Neither the
+fitted shared law nor the phenomenological prescription is independently
+validated.
 
 Each updated plot shows the first four galaxies, not the entire catalog;
 linked CSVs contain all 175 and the combined metrics.
@@ -378,7 +379,7 @@ linked CSVs contain all 175 and the combined metrics.
 | [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
 | [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
-| [Zero-parameter V3 staircase](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 3 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
+| [Zero-parameter V4 plateau](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 4 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
 The current [injection summary](results/injection_summary.csv) records 16/200
 null and 48/200 echo trials at $p\le0.05$. The null false-positive fraction

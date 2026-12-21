@@ -331,33 +331,39 @@ not the geometric normalization or a parameter-free Fibonacci-time
 prediction. The global constant $\eta_{\rm geom}$ remains fixed in the
 original ansatz, not a fitted parameter.
 
-Alongside the cored profile, Version 3 is a zero-free-parameter
-phenomenological Fibonacci self-affine velocity staircase:
+Alongside the fitted cored profile, Version 4 is a zero-free-parameter
+phenomenological baryon-coupled plateau prescription:
 
 $$
-v_{\rm halo}^2(r)=\eta_{\rm geom}v_{\rm bar,+}^2(r)
-+v_{\rm floor}^2\frac{v_{\rm bar,+}^2(r)}
-{v_{\rm bar,+}^2(r)+\eta_{\rm geom}v_{\rm floor}^2},
-\qquad
-v_{\rm bar,+}^2(r)=\max(v_{\rm baryon}^2(r),0),\quad
-v_{\rm floor}=c\varphi^{-17},
-\qquad
+B=\max_r |v_{\rm baryon}^2(r)|,\quad
+r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
+v_{\rm sol,0}^2=v_{\rm floor}^2\frac{B}{B+\eta_{\rm geom}v_{\rm floor}^2},
+$$
+$$
+h(r)=\eta_{\rm geom}|v_{\rm baryon}^2(r)|
++v_{\rm sol,0}^2\frac{r}{r+r_{\rm char}},\qquad
+v_{\rm halo}^2(r)=\max(h(r),-v_{\rm baryon}^2(r)),
+$$
+$$
+v_{\rm floor}=c\varphi^{-17},\qquad
 \eta_{\rm geom}=\frac{212}{248\varphi},\qquad
 \varphi=\frac{1+\sqrt{5}}{2}.
 $$
 
 For $c=299792.458\,{\rm km\,s^{-1}}$, the specified exponent gives
-$v_{\rm floor}\simeq83.952\,{\rm km\,s^{-1}}$. The added term is
-approximately $v_{\rm bar,+}^2/\eta_{\rm geom}$ at small positive baryonic
-speeds and saturates to $v_{\rm floor}^2$ at large speeds. The constants are
-fixed, not fitted; the prediction depends on the supplied baryonic templates
-and, for SPARC stars, fixed mass-to-light ratios. The predicted total
-$v^2=v_{\rm baryon}^2+v_{\rm halo}^2$ must be nonnegative at every sampled
-radius; invalid curves trigger an explicit warning and the full combined
-metric is withheld. The Version 3 prescription has $k=0$ free parameters.
-This smooth interpolation is a phenomenological ansatz, not a derivation
-of discrete scale covariance or an independently validated consequence of
-Fibonacci-time dynamics.
+$v_{\rm floor}\simeq83.952\,{\rm km\,s^{-1}}$. The peak and its radius are
+selected from the sampled template (ties use the first occurrence). If the
+peak radius is zero, use the smallest positive sampled radius, or 1 kpc if
+none exists. The uncorrected $h(r)$ can yield negative total $v^2$ for signed
+templates, so the maximum explicitly adds the minimum halo contribution
+needed for positivity. The soliton term approaches $v_{\rm sol,0}^2$ as
+$r\to\infty$; if baryonic $v^2$ also tends to zero, the total approaches
+this plateau. It does not ensure a monotonic total velocity at finite radii.
+The constants are fixed, not fitted; the prescription has $k=0$ and depends
+on the supplied baryonic templates and fixed stellar mass-to-light ratios.
+It is a phenomenological ansatz, not a derivation of discrete scale
+covariance or an independently validated consequence of Fibonacci-time
+dynamics.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -373,8 +379,8 @@ gas, stellar-disk, and bulge velocity templates; it does not pretend these
 columns specify a unique exponential-disk mass and scale. The checked-in
 real-data comparisons use all 175 public SPARC galaxies and 3,391 velocity
 measurements, with the fixed stellar mass-to-light ratios stated in Section 6.
-The Version 3 prediction is unphysical when a signed baryonic template
-produces negative total velocity squared.
+The Version 4 positivity correction prevents negative predicted total
+velocity squared for signed baryonic templates.
 
 For finite
 $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
@@ -561,7 +567,7 @@ couplings cannot be silently refitted independently for each track.
    The downloader tries
    the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
    first. This sample is not held out; the checked-in zero-parameter CSV and
-   plot use the Version 3 self-affine prescription.
+   plot use the Version 4 plateau prescription.
    `track_c_galaxies/galaxy_rotation_test.py` reads local files without
    network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
@@ -579,7 +585,7 @@ couplings cannot be silently refitted independently for each track.
    stellar mass-to-light ratios are 0.5 for disks and 0.7 for bulges, and
    the gas template is used as supplied. The earlier total-mass normalization
    above is not enforced on fitted models. The separate `zero-param` mode
-   uses the Version 3 self-affine velocity prescription above and compares it
+   uses the Version 4 velocity prescription above and compares it
    against independently fitted uncut/cutoff FVS and NFW models; it uses the
    supplied baryonic template and does not support a fitted ripple. Global
    differential evolution is capped at 40 iterations with population
@@ -645,22 +651,25 @@ couplings cannot be silently refitted independently for each track.
    and [per-galaxy results](results/track_c_ripple_controls.csv) for
    assumptions and limitations.
 
-   Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
-   Section 4, with no free parameters. UGC01281 has negative predicted
-   total $v^2$, so its individual and full-catalog combined metrics are
-   withheld with a warning. Summing the other 174 galaxies (3,366 points)
-   gives $\chi^2=592857.86$, $\chi^2/n=176.13$, and partial-sample AIC
-   and BIC of 592857.86 ($k=0$); NFW gives $\chi^2=20304.41$ on the same
-   galaxies. Version 3 beats NFW on raw $\chi^2$ in 2/174 valid galaxies.
+   Version 4 uses the peak-based prescription and positivity correction in
+   Section 4, with no free parameters. The correction applies at one point:
+   UGC01281 at 0.08 kpc, where uncorrected total $v^2$ is
+   $-0.517\,({\rm km/s})^2$. The full-catalog comparison is:
+
+   | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Lower $\chi^2$ than NFW |
+   | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+   | Zero-parameter V4 | 0 | 635616.53 | 187.44 | 635616.53 | 635616.53 | 0/175 |
+   | NFW | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
+
    See the [README](README.md) for all modes, BIC values,
    win counts, plots and full-precision CSV links. These exploratory
    comparisons are not evidence for a dark-matter replacement or a physical
    soliton.
 4. Roadmap, with decisions and scoring fixed before examining outcomes:
-   (i) assess Version 3 residuals and validate the
+   (i) assess Version 4 residuals and validate the
    shared-$\Sigma_0$ fit on independent data; the shared scaling was fitted
    on this sample.
-   (ii) Test whether the fixed Version 3 prescription improves held-out
+   (ii) Test whether the fixed Version 4 prescription improves held-out
    low-surface-brightness dwarf fits without per-galaxy tuning. The suggested
    $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
    measured or derived surface density: the dimensional mapping to

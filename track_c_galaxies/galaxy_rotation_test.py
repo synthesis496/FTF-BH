@@ -170,15 +170,26 @@ class InvalidZeroParameterPrediction(ValueError):
 
 
 def zero_param_prediction(curve, baryon_squared):
-    """Predict the halo from the self-affine velocity-floor prescription."""
+    """Predict the halo from the peak baryonic template and a soliton plateau."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
-    if baryon_squared.shape != curve.radius.shape or not np.all(np.isfinite(baryon_squared)):
+    radius = np.asarray(curve.radius, dtype=float)
+    if (baryon_squared.shape != radius.shape or baryon_squared.size == 0
+            or not np.all(np.isfinite(baryon_squared))):
         raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
-    positive_baryon = np.maximum(baryon_squared, 0)
+    if not np.all(np.isfinite(radius)) or np.any(radius < 0):
+        raise ValueError(f"{curve.name}: radii must be finite and nonnegative")
+    magnitude = np.abs(baryon_squared)
+    peak_index = np.argmax(magnitude)
+    peak = magnitude[peak_index]
+    r_char = radius[peak_index]
+    if r_char <= 0:
+        positive_radii = radius[radius > 0]
+        r_char = np.min(positive_radii) if positive_radii.size else 1.0
     floor_squared = V_FLOOR_KM_S**2
-    halo_squared = (ETA_GEOM * positive_baryon
-                    + floor_squared * (positive_baryon
-                                       / (positive_baryon + ETA_GEOM * floor_squared)))
+    soliton_squared = floor_squared * (peak / (peak + ETA_GEOM * floor_squared))
+    halo_squared = (ETA_GEOM * magnitude
+                    + soliton_squared * (radius / (radius + r_char)))
+    halo_squared = np.maximum(halo_squared, -baryon_squared)
     total = baryon_squared + halo_squared
     if np.any(~np.isfinite(total)):
         raise ValueError(f"{curve.name}: zero-parameter total velocity squared is not finite")
@@ -431,7 +442,7 @@ def main(argv=None, _cache=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or zero-parameter Version 3")
+                        help="independent fits, shared density, or zero-parameter Version 4")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     parser.add_argument("--all-modes", action="store_true",
