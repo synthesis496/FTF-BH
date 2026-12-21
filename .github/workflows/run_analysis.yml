@@ -8,6 +8,11 @@ on:
         required: false
         type: boolean
         default: false
+      run_gw:
+        description: 'Regenerate the slower Track A gravitational-wave & injection results'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
