@@ -97,6 +97,15 @@ class GalaxyRotationTest(unittest.TestCase):
         self.assertLess(galaxy.cut_soliton_velocity_squared(1e6, 1, 2, 8),
                         galaxy.cut_soliton_velocity_squared(1e4, 1, 2, 8))
 
+    def test_cutoff_vectorized_parameters(self):
+        radius = np.array([0.0001, 1., 10., 100.])
+        core = np.array([2., 2., 2., 2.])
+        cutoff = np.array([8., 2., 2.000001, 8.])
+        actual = galaxy.cut_soliton_velocity_squared(radius, 1., core, cutoff)
+        expected = [galaxy.cut_soliton_velocity_squared(r, 1., c, t)
+                    for r, c, t in zip(radius, core, cutoff)]
+        np.testing.assert_allclose(actual, expected)
+
     def test_sparc_parser_and_signed_components(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "NGC0001_rotmod.dat"
@@ -240,6 +249,30 @@ class GalaxyRotationTest(unittest.TestCase):
             galaxy.zero_param_prediction(curve, -np.ones(4))
         with self.assertRaisesRegex(ValueError, "invalid total velocity"):
             galaxy.zero_param_prediction(curve, np.array([-1000., 4., 2., 1.]))
+        with np.errstate(over="ignore"), self.assertRaisesRegex(
+                ValueError, "total velocity squared is not finite"):
+            galaxy.zero_param_prediction(curve, np.full(4, 1.7e308))
+
+    def test_zero_param_unphysical_galaxy_keeps_incomplete_metrics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            data = root / "data"
+            data.mkdir()
+            (root / "track_c_galaxies").mkdir()
+            (data / "Bad_rotmod.dat").write_text(
+                "".join(f"{r} 20 1 -10 0 0\n" for r in range(1, 6)))
+            (data / "Good_rotmod.dat").write_text(
+                "".join(f"{r} 20 1 10 0 0\n" for r in range(1, 6)))
+            with patch.object(galaxy, "ROOT", root), self.assertWarnsRegex(
+                    RuntimeWarning, "Bad: zero-parameter.*aggregate metrics unavailable"):
+                galaxy.main(["--data-dir", str(data), "--fit-mode", "zero-param"])
+            with (root / "results" / "track_c_galaxy_summary_zero_param.csv").open() as stream:
+                rows = list(csv.DictReader(stream))
+            zero = {row["galaxy"]: row for row in rows if row["model"] == "fvs_zero_param"}
+            self.assertEqual(set(zero), {"Bad", "Good", "ALL"})
+            for name in ("Bad", "ALL"):
+                self.assertTrue(all(zero[name][key] == "" for key in ("chi2", "chi2_red", "aic", "bic")))
+            self.assertNotEqual(zero["Good"]["chi2"], "")
 
     def test_global_shared_density_and_ripple_comparison(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -280,6 +313,51 @@ class GalaxyRotationTest(unittest.TestCase):
                     for row in individuals:
                         self.assertAlmostEqual(float(row["cutoff_kpc"]) /
                                                float(row["scale_kpc"]), ratio)
+
+    def test_all_modes_reuses_identical_fits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "track_c_galaxies").mkdir()
+            with (patch.object(galaxy, "ROOT", root),
+                  patch.object(galaxy, "fit_curve", wraps=galaxy.fit_curve) as per_curve,
+                  patch.object(galaxy, "fit_shared", wraps=galaxy.fit_shared) as shared):
+                galaxy.main(["--data-dir", str(root / "absent"), "--all-modes"])
+            self.assertEqual(per_curve.call_count, 10)
+            self.assertEqual(shared.call_count, 4)
+            for suffix in ("", "_ripple", "_global", "_global_ripple", "_zero_param"):
+                self.assertTrue((root / "results" /
+                                 f"track_c_galaxy_summary{suffix}.csv").is_file())
+                self.assertTrue((root / "track_c_galaxies" /
+                                 f"galaxy_rotation_comparison{suffix}.png").is_file())
+
+    def test_physical_shared_core_recovery(self):
+        curve = galaxy.synthetic_curves("disk")[0][0]
+        baryon = np.full_like(curve.radius, -100.)
+        density = 3e8
+        bounds = np.log([curve.radius.min() * 1e-3, curve.radius.max() * 1e3])
+        core = galaxy._physical_shared_core(curve, baryon, "fvs_uncut",
+                                            density, None, 0., bounds)
+        amplitude = np.sqrt(4 * np.pi * galaxy.G * density * core)
+        total = baryon + galaxy.halo_velocity_squared(
+            curve.radius, "fvs_uncut", [amplitude, core])
+        self.assertTrue(np.all(total >= 0))
+        with self.assertRaisesRegex(ValueError, "no physical core"):
+            galaxy._physical_shared_core(curve, baryon * 1e20, "fvs_uncut",
+                                         density, None, 0., bounds)
+
+    def test_shared_fit_has_bounded_search_and_sparse_refinement(self):
+        with (patch.object(galaxy, "differential_evolution",
+                           wraps=galaxy.differential_evolution) as search,
+              patch.object(galaxy, "least_squares",
+                           wraps=galaxy.least_squares) as refine):
+            galaxy.fit_shared(galaxy.synthetic_curves("disk"), "fvs_uncut")
+        self.assertEqual(search.call_args.kwargs["maxiter"], 40)
+        self.assertEqual(search.call_args.kwargs["popsize"], 4)
+        sparsity = refine.call_args.kwargs["jac_sparsity"].toarray()
+        self.assertEqual(sparsity.shape, (60, 3))
+        self.assertTrue(np.all(sparsity[:, 0]))
+        self.assertTrue(np.all(sparsity[:30, 1]) and not np.any(sparsity[:30, 2]))
+        self.assertTrue(np.all(sparsity[30:, 2]) and not np.any(sparsity[30:, 1]))
 
     def test_ripple_modulates_halo_and_enforces_bound(self):
         radius = np.array([1.2, 1.2 * galaxy.PHI, 2.5])

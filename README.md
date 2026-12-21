@@ -95,6 +95,7 @@ python3 track_c_galaxies/galaxy_rotation_test.py --baryon-model spherical
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
+python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
 # Compare the zero-parameter local coupling with fitted FVS and NFW:
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
@@ -110,8 +111,9 @@ tries the
 [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
 first) and fails if the download is unavailable; it checks that each mode
 contains all 175 galaxies and uses SPARC data. Global fits require at least
-two SPARC galaxies.
-Local runs still fall back to synthetic data when no SPARC files are present.
+two SPARC galaxies. `--all-modes` generates all five outputs in one run and
+reuses identical fits. Local runs still fall back to synthetic data when no
+SPARC files are present.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
@@ -133,7 +135,9 @@ $v_{\rm halo}^2(r)=\eta_{\rm geom}\max(v_{\rm baryon}^2(r),0)$, where
 $\eta_{\rm geom}=212/(248\varphi)$ and
 $\varphi=(1+\sqrt{5})/2$. It compares that prescription with independently
 fitted uncut/cutoff FVS and NFW on the same data. The predicted total velocity
-squared must be nonnegative at every radius or the run fails. This mode uses
+squared must be nonnegative at every radius. If it is negative, the script
+warns and leaves that galaxy's and the combined zero-parameter fit metrics
+blank rather than reporting an unphysical prediction. This mode uses
 the selected fixed baryonic inputs (synthetic disk or SPARC templates,
 including the adopted stellar mass-to-light ratios), not parameters fitted
 to the rotation curve, and cannot be combined with `--fit-ripple`. Baryonic
@@ -154,7 +158,13 @@ $\max V_{\rm obs}$, $\sqrt{\max|v_{\rm baryon}^2|}$, and 1 km/s;
 radius bounds are $10^{-3}r_{\min}$ to $10^3r_{\max}$. The global
 optimizer emits a warning if it does not converge. Global fits use the
 same bounds on each radius, a shared surface-density search range derived
-from the sample, and $R/r_c\in[10^{-3},10^3]$.
+from the sample, and $R/r_c\in[10^{-3},10^3]$. Their joint differential
+evolution search is limited to 40 iterations with population multiplier 4,
+followed by sparse least-squares refinement (limited to 200 evaluations for
+catalogs over 20 galaxies). A warning signals a budget-limited result, which
+may not be converged. If a resulting galaxy has negative total velocity
+squared, its core is adjusted at fixed shared parameters to find a physical
+prediction and a warning is emitted.
 
 The script writes per-galaxy and combined fit metrics to
 [`results/track_c_galaxy_summary.csv`](results/track_c_galaxy_summary.csv)

@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GWPY_CACHE: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
 
     steps:
       - name: Checkout repository
@@ -62,27 +64,30 @@ jobs:
           shopt -s nullglob
           files=(data/sparc/*.dat)
           count=${#files[@]}
-          if [ "$count" -lt 2 ]; then
-            echo "::error::Global Track C fits require at least two SPARC .dat files."
+          if [ "$count" -ne 175 ]; then
+            echo "::error::Track C requires 175 SPARC .dat files; found $count."
             exit 1
           fi
-          python3 track_c_galaxies/galaxy_rotation_test.py
-          python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
-          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
-          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
-          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
+          python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
           python3 - <<'PY'
           import csv
           from pathlib import Path
           suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']
+          base = {'fvs_uncut', 'fvs_cut', 'nfw'}
           for suffix in suffixes:
               path = Path(f'results/track_c_galaxy_summary{suffix}.csv')
               rows = list(csv.DictReader(path.open()))
               galaxies = [row for row in rows if row['galaxy'] != 'ALL']
               assert len({row['galaxy'] for row in galaxies}) == 175, f'{path}: expected 175 SPARC galaxies'
               models = {row['model'] for row in galaxies}
+              expected = base | ({'fvs_uncut_ripple', 'fvs_cut_ripple'} if 'ripple' in suffix else set())
+              if suffix == '_zero_param':
+                  expected |= {'fvs_zero_param'}
+              assert models == expected, f'{path}: unexpected model set {models}'
               assert all(sum(row['model'] == model for row in galaxies) == 175
                          for model in models), f'{path}: each model must cover all 175 galaxies'
+              assert all(len({row['galaxy'] for row in galaxies if row['model'] == model}) == 175
+                         for model in models), f'{path}: duplicate or missing galaxy'
               assert {row['source'] for row in rows} == {'sparc'}, f'{path}: expected SPARC input'
           PY
           python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; files = ['results/track_b_detector_summary.csv'] + [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png'] + [f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]; assert all(image.imread(f).size > 0 for f in plots)"

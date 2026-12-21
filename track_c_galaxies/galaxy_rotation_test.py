@@ -10,7 +10,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.optimize import differential_evolution, least_squares
+from scipy.optimize import differential_evolution, least_squares, minimize_scalar
+from scipy.sparse import lil_matrix
 from scipy.special import i0e, i1e, k0e, k1e
 
 if __package__:
@@ -130,19 +131,23 @@ def rotation_curves(radius, galaxy, ripple=0.0, baryon_model="disk"):
 def cut_soliton_velocity_squared(radius, amplitude, core, cutoff):
     """Velocity squared for the finite-mass density in THEORY.md section 5."""
     r = np.asarray(radius, dtype=float)
+    amplitude, core, cutoff = np.broadcast_arrays(
+        np.asarray(amplitude, dtype=float), np.asarray(core, dtype=float),
+        np.asarray(cutoff, dtype=float))
     if (np.any(~np.isfinite(r)) or np.any(r <= 0)
-            or any(not np.isfinite(v) or v <= 0 for v in (amplitude, core, cutoff))):
+            or any(np.any(~np.isfinite(v) | (v <= 0)) for v in (amplitude, core, cutoff))):
         raise ValueError("radii and halo parameters must be finite and positive")
-    small = r / min(core, cutoff) < 1e-3
+    small = r / np.minimum(core, cutoff) < 1e-3
     x = r / core
-    if abs(cutoff - core) / max(cutoff, core) < 1e-5:
-        a = (cutoff + core) / 2
-        t = r / a
-        profile = (cutoff / a)**2 * a / (2 * r) * (np.arctan(t) - t / (1 + t**2))
-    else:
-        profile = cutoff**2 / (cutoff**2 - core**2) * (
-            cutoff * np.arctan(r / cutoff) - core * np.arctan(x)
-        ) / r
+    near = np.abs(cutoff - core) / np.maximum(cutoff, core) < 1e-5
+    a = (cutoff + core) / 2
+    t = r / a
+    equal_profile = (cutoff / a)**2 * a / (2 * r) * (np.arctan(t) - t / (1 + t**2))
+    denominator = np.where(near, 1.0, cutoff**2 - core**2)
+    unequal_profile = cutoff**2 / denominator * (
+        cutoff * np.arctan(r / cutoff) - core * np.arctan(x)
+    ) / r
+    profile = np.where(near, equal_profile, unequal_profile)
     series = x**2 / 3 - r**4 / 5 * (core**-4 + core**-2 * cutoff**-2)
     return amplitude**2 * np.where(small, series, profile)
 
@@ -158,6 +163,10 @@ def sparc_baryon_squared(curve):
             + BULGE_MASS_TO_LIGHT * signed_square(curve.bulge))
 
 
+class InvalidZeroParameterPrediction(ValueError):
+    """The zero-parameter model predicts an unphysical velocity."""
+
+
 def zero_param_prediction(curve, baryon_squared):
     """Predict the halo from the local scale-invariant baryonic coupling."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
@@ -165,8 +174,11 @@ def zero_param_prediction(curve, baryon_squared):
         raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
     halo_squared = ETA_GEOM * np.maximum(baryon_squared, 0)
     total = baryon_squared + halo_squared
-    if np.any(~np.isfinite(total)) or np.any(total < 0):
-        raise ValueError(f"{curve.name}: zero-parameter prediction has invalid total velocity squared")
+    if np.any(~np.isfinite(total)):
+        raise ValueError(f"{curve.name}: zero-parameter total velocity squared is not finite")
+    if np.any(total < 0):
+        raise InvalidZeroParameterPrediction(
+            f"{curve.name}: zero-parameter prediction has invalid total velocity squared")
     predicted = np.sqrt(total)
     chi2 = float(np.sum(((predicted - curve.observed) / curve.error)**2))
     if not np.isfinite(chi2):
@@ -249,6 +261,27 @@ def fit_curve(curve, baryon_squared, model, fit_ripple=False):
             objective(local.x), np.sqrt(total))
 
 
+def _physical_shared_core(curve, baryon, model, density, ratio, ripple, bounds):
+    """Find a physical core at fixed shared parameters after a bounded joint fit."""
+    def evaluate(log_core):
+        core = np.exp(log_core)
+        amplitude = np.sqrt(4 * np.pi * G * density * core)
+        parameters = [amplitude, core] + ([ratio * core] if ratio is not None else [])
+        total = baryon + halo_velocity_squared(curve.radius, model, parameters, ripple)
+        if np.any(total < 0):
+            return np.inf
+        return float(np.sum(((np.sqrt(total) - curve.observed) / curve.error)**2))
+
+    grid = np.linspace(*bounds, 300)
+    scores = np.array([evaluate(value) for value in grid])
+    index = int(np.argmin(scores))
+    if not np.isfinite(scores[index]):
+        raise ValueError(f"{curve.name} {model}: no physical core found at shared parameters")
+    left, right = grid[max(0, index - 1)], grid[min(len(grid) - 1, index + 1)]
+    local = minimize_scalar(evaluate, bounds=(left, right), method="bounded")
+    return np.exp(local.x if local.fun < scores[index] else grid[index])
+
+
 def fit_shared(curves, model, fit_ripple=False):
     """Jointly fit one surface density and one core radius per galaxy."""
     if model not in ("fvs_uncut", "fvs_cut"):
@@ -281,39 +314,58 @@ def fit_shared(curves, model, fit_ripple=False):
         ripple = values[-1] if fit_ripple else 0.0
         return density, cores, ratio, ripple
 
+    radii = np.concatenate([curve.radius for curve, _ in curves])
+    observed = np.concatenate([curve.observed for curve, _ in curves])
+    errors = np.concatenate([curve.error for curve, _ in curves])
+    baryons = np.concatenate([baryon for _, baryon in curves])
+    galaxy_index = np.repeat(np.arange(len(curves)), [len(curve.radius) for curve, _ in curves])
+    speeds = np.asarray([speed for speed, _, _ in limits])[galaxy_index]
+
     def residual(values):
         density, cores, ratio, ripple = unpack(values)
-        residuals = []
-        for (curve, baryon), core, (speed, _, _) in zip(curves, cores, limits):
-            amplitude = np.sqrt(4 * np.pi * G * density * core)
-            parameters = [amplitude, core] + ([ratio * core] if ratio is not None else [])
-            total = baryon + halo_velocity_squared(curve.radius, model, parameters, ripple)
-            residuals.append(np.where(total >= 0,
-                                      (np.sqrt(np.maximum(total, 0)) - curve.observed) / curve.error,
-                                      (np.sqrt(-np.minimum(total, 0)) + curve.observed + speed) / curve.error))
-        return np.concatenate(residuals)
+        core = cores[galaxy_index]
+        amplitude = np.sqrt(4 * np.pi * G * density * core)
+        parameters = [amplitude, core] + ([ratio * core] if ratio is not None else [])
+        total = baryons + halo_velocity_squared(radii, model, parameters, ripple)
+        return np.where(total >= 0, (np.sqrt(np.maximum(total, 0)) - observed) / errors,
+                        (np.sqrt(-np.minimum(total, 0)) + observed + speeds) / errors)
 
     def objective(values):
         errors = residual(values)
         return float(errors @ errors)
 
-    result = differential_evolution(objective, bounds, seed=42, popsize=8, maxiter=500,
+    result = differential_evolution(objective, bounds, seed=42, popsize=4, maxiter=40,
                                     tol=1e-7, polish=False)
     if not result.success:
         warnings.warn(f"shared {model}: global search did not converge: {result.message}",
                       RuntimeWarning)
+    sparsity = lil_matrix((len(radii), len(bounds)), dtype=bool)
+    sparsity[:, 0] = True
+    sparsity[np.arange(len(radii)), 1 + galaxy_index] = True
+    sparsity[:, 1 + len(curves):] = True
     local = least_squares(residual, result.x, bounds=np.asarray(bounds).T,
-                          ftol=1e-11, xtol=1e-11, gtol=1e-11, max_nfev=5000)
-    if not local.success:
+                          jac_sparsity=sparsity.tocsr(),
+                          ftol=1e-11, xtol=1e-11, gtol=1e-11,
+                          max_nfev=200 if len(curves) > 20 else 5000)
+    if local.status == 0:
+        warnings.warn(f"shared {model}: local refinement reached its evaluation limit",
+                      RuntimeWarning)
+    elif not local.success:
         raise RuntimeError(f"shared {model}: optimization failed: {local.message}")
     density, cores, ratio, ripple = unpack(local.x)
     fits = []
-    for (curve, baryon), core in zip(curves, cores):
+    for index, ((curve, baryon), core) in enumerate(zip(curves, cores)):
         amplitude = np.sqrt(4 * np.pi * G * density * core)
         parameters = [amplitude, core] + ([ratio * core] if ratio is not None else [])
         total = baryon + halo_velocity_squared(curve.radius, model, parameters, ripple)
         if np.any(total < 0):
-            raise ValueError(f"{curve.name} {model}: best fit has negative total velocity squared")
+            core = _physical_shared_core(curve, baryon, model, density, ratio, ripple,
+                                         bounds[1 + index])
+            amplitude = np.sqrt(4 * np.pi * G * density * core)
+            parameters = [amplitude, core] + ([ratio * core] if ratio is not None else [])
+            total = baryon + halo_velocity_squared(curve.radius, model, parameters, ripple)
+            warnings.warn(f"{curve.name} {model}: adjusted core to obtain a physical prediction",
+                          RuntimeWarning)
         predicted = np.sqrt(total)
         chi2 = float(np.sum(((predicted - curve.observed) / curve.error)**2))
         fits.append((parameters, chi2, predicted))
@@ -340,10 +392,10 @@ def metric_row(name, source, model, n, k, chi2, parameters=None, baryon_model=""
         "galaxy": name, "source": source, "baryon_model": baryon_model,
         "fit_mode": fit_mode,
         "model": model, "n_points": n,
-        "n_fitted": k if k is not None else "", "chi2": chi2,
-        "chi2_red": chi2 / (n - k) if k is not None and n > k else "",
-        "aic": chi2 + 2 * k if k is not None else "",
-        "bic": chi2 + k * np.log(n) if k is not None else "",
+        "n_fitted": k if k is not None else "", "chi2": chi2 if chi2 is not None else "",
+        "chi2_red": chi2 / (n - k) if chi2 is not None and k is not None and n > k else "",
+        "aic": chi2 + 2 * k if chi2 is not None and k is not None else "",
+        "bic": chi2 + k * np.log(n) if chi2 is not None and k is not None else "",
         "amplitude_km_s": parameters[0] if len(parameters) else "",
         "scale_kpc": parameters[1] if len(parameters) else "",
         "cutoff_kpc": parameters[2] if len(parameters) > 2 else "",
@@ -353,7 +405,7 @@ def metric_row(name, source, model, n, k, chi2, parameters=None, baryon_model=""
     }
 
 
-def main(argv=None):
+def main(argv=None, _cache=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baryon-model", choices=("disk", "spherical"), default="disk",
                         help="synthetic baryons only; SPARC uses its tabulated components")
@@ -363,7 +415,20 @@ def main(argv=None):
                         help="independent fits, shared density, or zero-parameter local coupling")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
+    parser.add_argument("--all-modes", action="store_true",
+                        help="generate all five comparisons, reusing identical fits")
     args = parser.parse_args(argv)
+    if args.all_modes:
+        if args.fit_mode != "per-galaxy" or args.fit_ripple:
+            parser.error("--all-modes cannot be combined with a non-default mode or --fit-ripple")
+        if args.baryon_model != "disk":
+            parser.error("--all-modes includes zero-param, which requires the disk baryonic template")
+        common = ["--data-dir", str(args.data_dir), "--baryon-model", args.baryon_model]
+        cache = {}
+        for mode in ([], ["--fit-ripple"], ["--fit-mode", "global"],
+                     ["--fit-mode", "global", "--fit-ripple"], ["--fit-mode", "zero-param"]):
+            main(common + mode, cache)
+        return
     if args.fit_mode == "zero-param" and args.fit_ripple:
         parser.error("--fit-ripple is not supported with --fit-mode zero-param")
     if args.fit_mode == "zero-param" and args.baryon_model != "disk":
@@ -387,19 +452,29 @@ def main(argv=None):
     if args.fit_ripple:
         variants.extend((model, True) for model in ("fvs_uncut", "fvs_cut"))
     fit_results = {}
+    cache = _cache if _cache is not None else {}
     for model, ripple_enabled in variants:
         label = model + ("_ripple" if ripple_enabled else "")
         if model == "fvs_zero_param":
             density = ratio = epsilon = None
             fits = []
             for curve, baryon in curves:
-                params, chi2, predicted = zero_param_prediction(curve, baryon)
+                try:
+                    params, chi2, predicted = zero_param_prediction(curve, baryon)
+                except InvalidZeroParameterPrediction as error:
+                    warnings.warn(f"{error}; prediction and aggregate metrics unavailable",
+                                  RuntimeWarning)
+                    params, chi2 = [], None
+                    predicted = np.full_like(curve.radius, np.nan)
                 rows.append(metric_row(curve.name, source, label, len(curve.radius), 0,
                                        chi2, params, baryon_model, args.fit_mode))
                 fits.append((params, chi2, predicted))
             k_total = 0
         elif args.fit_mode == "global" and model != "nfw":
-            density, ratio, epsilon, fits = fit_shared(curves, model, ripple_enabled)
+            key = ("shared", model, ripple_enabled)
+            if key not in cache:
+                cache[key] = fit_shared(curves, model, ripple_enabled)
+            density, ratio, epsilon, fits = cache[key]
             shared = 1 + (model == "fvs_cut") + ripple_enabled
             k_total = len(curves) + shared
             for (curve, _), (params, chi2, _) in zip(curves, fits):
@@ -409,8 +484,11 @@ def main(argv=None):
         else:
             density = ratio = None
             fits = []
-            for curve, baryon in curves:
-                params, chi2, predicted = fit_curve(curve, baryon, model, ripple_enabled)
+            for index, (curve, baryon) in enumerate(curves):
+                key = ("curve", index, model, ripple_enabled)
+                if key not in cache:
+                    cache[key] = fit_curve(curve, baryon, model, ripple_enabled)
+                params, chi2, predicted = cache[key]
                 epsilon = params[-1] if ripple_enabled else 0.0
                 physical = params[:-1] if ripple_enabled else params
                 rows.append(metric_row(curve.name, source, label, len(curve.radius),
@@ -420,7 +498,8 @@ def main(argv=None):
             k_total = len(curves) * (2 + (model == "fvs_cut") + ripple_enabled)
             epsilon = None
         n_total = sum(len(curve.radius) for curve, _ in curves)
-        total_chi2 = sum(fit[1] for fit in fits)
+        total_chi2 = (sum(fit[1] for fit in fits)
+                      if all(fit[1] is not None for fit in fits) else None)
         rows.append(metric_row("ALL", source, label, n_total, k_total, total_chi2,
                                baryon_model=baryon_model, fit_mode=args.fit_mode,
                                ripple=epsilon, shared_density=density, shared_ratio=ratio))
