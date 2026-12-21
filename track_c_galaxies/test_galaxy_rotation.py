@@ -54,15 +54,16 @@ class GalaxyRotationTest(unittest.TestCase):
     def test_spiral_profile_and_ripple(self):
         amplitude, core = 120., 2.
         x = np.array([1e-8, 1e-6, 0.1, 1., 4., 10.])
-        radius = x * core
+        radius = core * np.expm1(x * np.log(galaxy.PHI))
+        theta = np.log1p(radius / core) / np.log(galaxy.PHI)
         halo = galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core])
-        np.testing.assert_allclose(halo[:2] / amplitude**2, x[:2]**2 / 6, rtol=1e-12)
-        np.testing.assert_allclose(halo[2:] / amplitude**2, 1 - np.sin(x[2:]) / x[2:],
+        np.testing.assert_allclose(halo[:2] / amplitude**2, theta[:2]**2 / 6, rtol=1e-12)
+        np.testing.assert_allclose(halo[2:] / amplitude**2, 1 - np.sin(theta[2:]) / theta[2:],
                                    rtol=1e-12)
         epsilon = 0.2
         ripple = galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core], epsilon)
         np.testing.assert_allclose(ripple, halo * (
-            1 + epsilon * np.sin(2 * np.pi * np.log(x) / np.log(galaxy.PHI))))
+            1 + epsilon * np.sin(2 * np.pi * np.log(radius / core) / np.log(galaxy.PHI))))
         with self.assertRaises(ValueError):
             galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core], 0.5)
 

@@ -400,19 +400,23 @@ As an exploratory standing-wave analogy, Track C also fits the spherical
 `fvs_spiral` profile
 
 $$
+\theta_\varphi(r)=\frac{\ln(1+r/r_c)}{\ln\varphi},\qquad
 v_{\rm spiral}^2(r)=v_{\rm sol,\infty}^2
-\left[1-\frac{\sin(r/r_c)}{r/r_c}\right].
+\left[1-\frac{\sin\theta_\varphi(r)}{\theta_\varphi(r)}\right].
 $$
 
-The subtraction models phase cancellation at the center: for $x=r/r_c\ll1$,
-the bracket tends to $x^2/6$. The smooth halo approaches the amplitude
-$v_{\rm sol,\infty}$ while displaying radial oscillations. In ripple mode
-the same factor $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds
-$\varphi$-spaced ridges in log radius; the standing-wave oscillations
-themselves are not geometrically spaced. The profile is spherical despite
-the vortex name and is not derived from a vortex field equation, nor does
-it demonstrate actual spiral structure or stability. Its uncut idealization
-has divergent total mass; the ripple may not imply a positive density.
+The subtraction models phase cancellation at the center: for
+$\theta_\varphi\ll1$, the bracket tends to $\theta_\varphi^2/6$, and
+$\theta_\varphi\sim r/(r_c\ln\varphi)$ as $r\to0$. At large radius,
+$\theta_\varphi$ grows logarithmically and $\sin\theta_\varphi/
+\theta_\varphi\to0$, so the smooth halo approaches
+$v_{\rm sol,\infty}^2$ with slowly varying oscillations rather than a phase
+that grows linearly with radius. In ripple mode the separate factor
+$1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds $\varphi$-spaced ridges in
+log radius. The profile is spherical despite the vortex name and is not
+derived from a vortex field equation, nor does it demonstrate actual spiral
+structure or stability. Its uncut idealization has divergent total mass;
+the ripple may not imply a positive density.
 
 ### Finite-mass halo alternative
 
@@ -599,16 +603,17 @@ couplings cannot be silently refitted independently for each track.
 
    | Model | $k$ | $\chi^2$ | AIC | BIC | Wins vs NFW |
    | --- | ---: | ---: | ---: | ---: | ---: |
-   | Spiral | 350 | 29751.51 | 30451.51 | 32596.61 | 96/175 |
-   | Spiral + ripple | 525 | 25962.02 | 27012.02 | 30229.69 | 106/175 |
+   | Spiral | 350 | 21263.77 | 21963.77 | 24108.88 | 126/175 |
+   | Spiral + ripple | 525 | 15686.29 | 16736.29 | 19953.95 | 137/175 |
    | Uncut | 350 | 14715.43 | 15415.43 | 17560.54 | 137/175 |
    | NFW | 350 | 20325.75 | 21025.75 | 23170.86 | — |
 
-   The spiral beats smooth uncut on raw $\chi^2$ in 64/175 galaxies
-   (71/175 with a ripple), but its combined fit is worse than both uncut
-   and NFW. The ripple adds one parameter per galaxy; the oscillatory
-   objectives can have multiple minima and the searches do not prove global
-   optimality.
+   The smooth spiral beats smooth uncut on raw $\chi^2$ in 60/175 galaxies;
+   the ripple spiral beats uncut with ripple in 70/175. The smooth spiral's
+   combined fit is worse than both uncut and NFW, while the ripple spiral
+   improves on NFW's aggregate metrics but is worse than uncut with ripple.
+   The ripple adds one parameter per galaxy; the oscillatory objectives can
+   have multiple minima and the searches do not prove global optimality.
 
    Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
    Section 4, with no free parameters. UGC01281 has negative predicted

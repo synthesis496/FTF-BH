@@ -122,7 +122,8 @@ are present.
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. It also fits
 the two-parameter `fvs_spiral` standing-wave-inspired profile
-$v_{\rm halo}^2=v_{\rm sol,\infty}^2[1-\sin(r/r_c)/(r/r_c)]$.
+$v_{\rm halo}^2=v_{\rm sol,\infty}^2[1-\sin\theta_\varphi/\theta_\varphi]$,
+where $\theta_\varphi=\ln(1+r/r_c)/\ln\varphi$.
 This spherical ansatz is included only in the per-galaxy comparisons, not
 in the shared-density or zero-parameter modes. In `global`
 mode at least two galaxies jointly fit the shared surface density
@@ -218,10 +219,10 @@ $k$ counts fitted parameters across all galaxies):
 | Mode | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Galaxies with lower $\chi^2$ than NFW |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Per-galaxy | FVS uncut | 350 | 14715.43 | 4.84 | 15415.43 | 17560.54 | 137/175 |
-| Per-galaxy | FVS spiral | 350 | 29751.51 | 9.78 | 30451.51 | 32596.61 | 96/175 |
+| Per-galaxy | FVS spiral | 350 | 21263.77 | 6.99 | 21963.77 | 24108.88 | 126/175 |
 | Per-galaxy | FVS cutoff | 525 | 13304.38 | 4.64 | 14354.38 | 17572.05 | 150/175 |
 | Per-galaxy + ripple | FVS uncut + ripple | 525 | 13815.58 | 4.82 | 14865.58 | 18083.24 | 146/175 |
-| Per-galaxy + ripple | FVS spiral + ripple | 525 | 25962.02 | 9.06 | 27012.02 | 30229.69 | 106/175 |
+| Per-galaxy + ripple | FVS spiral + ripple | 525 | 15686.29 | 5.47 | 16736.29 | 19953.95 | 137/175 |
 | Per-galaxy + ripple | FVS cutoff + ripple | 700 | 12764.78 | 4.74 | 14164.78 | 18454.99 | 153/175 |
 | Global | FVS uncut | 176 | 104697.01 | 32.57 | 105049.01 | 106127.69 | 20/175 |
 | Global | FVS cutoff | 177 | 91992.62 | 28.62 | 92346.62 | 93431.43 | 24/175 |
@@ -232,9 +233,11 @@ $k$ counts fitted parameters across all galaxies):
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
 penalize extra parameters. The smooth spiral beats the smooth uncut FVS in
-64/175 galaxies, and the ripple spiral beats it in 71/175, but both have
-higher combined $\chi^2$, AIC and BIC than uncut FVS and NFW. The ripple
-fits use one additional parameter per galaxy. The fitted uncut and cutoff
+60/175 galaxies, and the ripple spiral beats the uncut ripple in 70/175.
+The smooth spiral has higher combined $\chi^2$, AIC and BIC than uncut FVS
+and NFW; the ripple spiral is better than NFW on these combined metrics but
+worse than uncut FVS with ripple. The ripple fits use one additional
+parameter per galaxy. The fitted uncut and cutoff
 variants have lower combined $\chi^2$, AIC and BIC than NFW, while these
 budget-limited global fits are substantially worse. Oscillatory fit objectives
 can have multiple minima; the searches do not establish global optima.

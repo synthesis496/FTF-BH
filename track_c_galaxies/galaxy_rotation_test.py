@@ -203,9 +203,14 @@ def halo_velocity_squared(radius, model, parameters, ripple=0.0):
                            1 - np.arctan(safe_x) / safe_x)
         result = amplitude**2 * profile
     elif model == "fvs_spiral":
-        x = radius / scale
-        profile = np.where(x < 1e-2, x**2 * (1 / 6 - x**2 / 120 + x**4 / 5040),
-                           1 - np.sinc(x / np.pi))
+        theta = np.log1p(radius / scale) / np.log(PHI)
+        # Extend the requested central limit slightly to avoid sinc cancellation.
+        small = theta < 1e-3
+        safe_theta = np.where(small, 1.0, theta)
+        profile = np.where(
+            small, theta**2 * (1 / 6 - theta**2 / 120 + theta**4 / 5040),
+            1 - np.sinc(safe_theta / np.pi),
+        )
         result = amplitude**2 * profile
     elif model == "fvs_cut":
         result = cut_soliton_velocity_squared(radius, amplitude, scale, parameters[2])
