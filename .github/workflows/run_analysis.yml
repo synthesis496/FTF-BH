@@ -2,6 +2,12 @@ name: Run FTF-BH Analysis
 
 on:
   workflow_dispatch:
+    inputs:
+      run_global:
+        description: 'Regenerate the slower Track C global-fit results'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -57,7 +63,7 @@ jobs:
           python simulation.py --mode waveform --csv results/waveform_results.csv
           python simulation.py --mode emergence --sweep
 
-      - name: Generate and verify Track B and C outputs
+      - name: Generate fast Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
           python3 scripts/fetch_sparc.py
@@ -68,11 +74,20 @@ jobs:
             echo "::error::Track C requires 175 SPARC .dat files; found $count."
             exit 1
           fi
-          python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
+          python3 track_c_galaxies/galaxy_rotation_test.py --fast-modes
+      - name: Regenerate Track C global fits
+        id: global_fits
+        if: github.event_name == 'workflow_dispatch' && inputs.run_global
+        run: |
+          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
+          python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
+      - name: Verify Track B and C summaries and plots
+        run: |
           python3 - <<'PY'
           import csv
           from pathlib import Path
-          suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']
+          import matplotlib.image as image
+          suffixes = ['', '_ripple', '_zero_param', '_global', '_global_ripple']
           base = {'fvs_uncut', 'fvs_cut', 'nfw'}
           for suffix in suffixes:
               path = Path(f'results/track_c_galaxy_summary{suffix}.csv')
@@ -89,8 +104,22 @@ jobs:
               assert all(len({row['galaxy'] for row in galaxies if row['model'] == model}) == 175
                          for model in models), f'{path}: duplicate or missing galaxy'
               assert {row['source'] for row in rows} == {'sparc'}, f'{path}: expected SPARC input'
+              if suffix == '_zero_param':
+                  zero = [row for row in rows if row['model'] == 'fvs_zero_param']
+                  assert len(zero) == 176, f'{path}: expected 175 galaxies plus ALL'
+                  assert all(row['n_fitted'] == '0' for row in zero), f'{path}: expected k=0'
+                  invalid = [row for row in zero if row['galaxy'] != 'ALL' and not row['chi2']]
+                  combined = next(row for row in zero if row['galaxy'] == 'ALL')
+                  assert bool(combined['chi2']) == (not invalid), f'{path}: invalid combined metric'
+                  assert all(all(not row[key] for key in ('chi2_red', 'aic', 'bic'))
+                             for row in invalid), f'{path}: invalid prediction has metrics'
+          files = ['results/track_b_detector_summary.csv'] + [
+              f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]
+          assert all(list(csv.DictReader(Path(f).open())) for f in files)
+          plots = ['track_b_detectors/fvs_detector_predictions.png'] + [
+              f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]
+          assert all(image.imread(f).size > 0 for f in plots)
           PY
-          python3 -c "import csv; from pathlib import Path; import matplotlib.image as image; suffixes = ['', '_ripple', '_global', '_global_ripple', '_zero_param']; files = ['results/track_b_detector_summary.csv'] + [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]; assert all(list(csv.DictReader(Path(f).open())) for f in files); plots = ['track_b_detectors/fvs_detector_predictions.png'] + [f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]; assert all(image.imread(f).size > 0 for f in plots)"
 
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries
       # still require network access even when strain files are cached.
@@ -142,10 +171,14 @@ jobs:
           GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
           WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
           CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
+          GLOBAL_OUTCOME: ${{ steps.global_fits.outcome }}
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_global,_global_ripple,_zero_param}.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_global,_global_ripple,_zero_param}.csv
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
+          if [ "$GLOBAL_OUTCOME" = success ]; then
+            git add track_c_galaxies/galaxy_rotation_comparison{_global,_global_ripple}.png results/track_c_galaxy_summary{_global,_global_ripple}.csv
+          fi
           if [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png
           fi

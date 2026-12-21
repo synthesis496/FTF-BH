@@ -176,7 +176,10 @@ class GalaxyRotationTest(unittest.TestCase):
                 self.assertEqual(int(zero["n_fitted"]), 0)
                 self.assertEqual(zero["amplitude_km_s"], "")
                 self.assertEqual(zero["scale_kpc"], "")
-                local_halo_squared = galaxy.ETA_GEOM * np.maximum(baryon_squared, 0)
+                floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
+                positive = np.maximum(baryon_squared, 0)
+                local_halo_squared = (galaxy.ETA_GEOM * positive
+                                      + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
                 expected = np.sqrt(baryon_squared + local_halo_squared)
                 self.assertAlmostEqual(
                     float(zero["chi2"]),
@@ -214,7 +217,10 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual(len(zero), 3)
             for curve, baryon in galaxy.synthetic_curves("disk"):
                 row = next(row for row in zero if row["galaxy"] == curve.name)
-                halo_squared = galaxy.ETA_GEOM * np.maximum(baryon, 0)
+                positive = np.maximum(baryon, 0)
+                floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
+                halo_squared = (galaxy.ETA_GEOM * positive
+                                + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
                 expected = np.sqrt(baryon + halo_squared)
                 chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
                 self.assertEqual(row["amplitude_km_s"], "")
@@ -245,13 +251,33 @@ class GalaxyRotationTest(unittest.TestCase):
         params, _, _ = galaxy.zero_param_prediction(curve, baryon)
         self.assertEqual(params, [])
         self.assertAlmostEqual(galaxy.ETA_GEOM, 212 / (248 * galaxy.PHI))
+        floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
+        positive = np.maximum(baryon, 0)
+        halo_squared = (galaxy.ETA_GEOM * positive
+                        + floor2 * positive / (positive + galaxy.ETA_GEOM * floor2))
+        np.testing.assert_allclose(
+            galaxy.zero_param_prediction(curve, baryon)[2]**2,
+            baryon + halo_squared,
+        )
         with self.assertRaisesRegex(ValueError, "invalid total velocity"):
-            galaxy.zero_param_prediction(curve, -np.ones(4))
+            galaxy.zero_param_prediction(curve, np.full(4, -1e6))
         with self.assertRaisesRegex(ValueError, "invalid total velocity"):
-            galaxy.zero_param_prediction(curve, np.array([-1000., 4., 2., 1.]))
+            galaxy.zero_param_prediction(curve, np.array([-1e6, 4., 2., 1.]))
         with np.errstate(over="ignore"), self.assertRaisesRegex(
                 ValueError, "total velocity squared is not finite"):
             galaxy.zero_param_prediction(curve, np.full(4, 1.7e308))
+
+    def test_zero_param_self_affine_limits(self):
+        curve = galaxy.synthetic_curves("disk")[0][0]
+        floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
+        baryon = np.resize(np.array([0., 1e-8, floor2, floor2 * 1e8]), curve.radius.size)
+        _, _, prediction = galaxy.zero_param_prediction(curve, baryon)
+        halo = prediction**2 - baryon
+        self.assertEqual(halo[0], 0.)
+        self.assertAlmostEqual(halo[1] / baryon[1],
+                               galaxy.ETA_GEOM + 1 / galaxy.ETA_GEOM, places=6)
+        self.assertAlmostEqual((halo[3] - galaxy.ETA_GEOM * baryon[3]) / floor2,
+                               1., places=6)
 
     def test_zero_param_unphysical_galaxy_keeps_incomplete_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -260,7 +286,7 @@ class GalaxyRotationTest(unittest.TestCase):
             data.mkdir()
             (root / "track_c_galaxies").mkdir()
             (data / "Bad_rotmod.dat").write_text(
-                "".join(f"{r} 20 1 -10 0 0\n" for r in range(1, 6)))
+                "".join(f"{r} 20 1 -100 0 0\n" for r in range(1, 6)))
             (data / "Good_rotmod.dat").write_text(
                 "".join(f"{r} 20 1 10 0 0\n" for r in range(1, 6)))
             with patch.object(galaxy, "ROOT", root), self.assertWarnsRegex(
@@ -329,6 +355,21 @@ class GalaxyRotationTest(unittest.TestCase):
                                  f"track_c_galaxy_summary{suffix}.csv").is_file())
                 self.assertTrue((root / "track_c_galaxies" /
                                  f"galaxy_rotation_comparison{suffix}.png").is_file())
+
+    def test_fast_modes_excludes_global_and_reuses_fits(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "track_c_galaxies").mkdir()
+            with (patch.object(galaxy, "ROOT", root),
+                  patch.object(galaxy, "fit_curve", wraps=galaxy.fit_curve) as per_curve,
+                  patch.object(galaxy, "fit_shared") as shared):
+                galaxy.main(["--data-dir", str(root / "absent"), "--fast-modes"])
+            self.assertEqual(per_curve.call_count, 10)
+            shared.assert_not_called()
+            for suffix in ("", "_ripple", "_zero_param"):
+                self.assertTrue((root / "results" /
+                                 f"track_c_galaxy_summary{suffix}.csv").is_file())
+            self.assertFalse((root / "results" / "track_c_galaxy_summary_global.csv").exists())
 
     def test_physical_shared_core_recovery(self):
         curve = galaxy.synthetic_curves("disk")[0][0]

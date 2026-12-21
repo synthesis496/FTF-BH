@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 G = 4.30091e-6  # kpc (km/s)^2 / solar mass
 PHI = (1 + np.sqrt(5)) / 2
 ETA_GEOM = 212 / (248 * PHI)
+C_KM_S = 299792.458
+V_FLOOR_KM_S = C_KM_S * PHI**-17
 DISK_MASS_TO_LIGHT = 0.5
 BULGE_MASS_TO_LIGHT = 0.7
 MODELS = ("fvs_uncut", "fvs_cut", "nfw")
@@ -168,11 +170,15 @@ class InvalidZeroParameterPrediction(ValueError):
 
 
 def zero_param_prediction(curve, baryon_squared):
-    """Predict the halo from the local scale-invariant baryonic coupling."""
+    """Predict the halo from the self-affine velocity-floor prescription."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
     if baryon_squared.shape != curve.radius.shape or not np.all(np.isfinite(baryon_squared)):
         raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
-    halo_squared = ETA_GEOM * np.maximum(baryon_squared, 0)
+    positive_baryon = np.maximum(baryon_squared, 0)
+    floor_squared = V_FLOOR_KM_S**2
+    halo_squared = (ETA_GEOM * positive_baryon
+                    + floor_squared * (positive_baryon
+                                       / (positive_baryon + ETA_GEOM * floor_squared)))
     total = baryon_squared + halo_squared
     if np.any(~np.isfinite(total)):
         raise ValueError(f"{curve.name}: zero-parameter total velocity squared is not finite")
@@ -412,21 +418,29 @@ def main(argv=None, _cache=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or zero-parameter local coupling")
+                        help="independent fits, shared density, or zero-parameter Version 3")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     parser.add_argument("--all-modes", action="store_true",
                         help="generate all five comparisons, reusing identical fits")
+    parser.add_argument("--fast-modes", action="store_true",
+                        help="generate per-galaxy, ripple and zero-parameter comparisons")
     args = parser.parse_args(argv)
-    if args.all_modes:
+    if args.all_modes or args.fast_modes:
+        if args.all_modes and args.fast_modes:
+            parser.error("--all-modes and --fast-modes cannot be combined")
         if args.fit_mode != "per-galaxy" or args.fit_ripple:
-            parser.error("--all-modes cannot be combined with a non-default mode or --fit-ripple")
+            parser.error("combined modes cannot be combined with a non-default mode or --fit-ripple")
         if args.baryon_model != "disk":
-            parser.error("--all-modes includes zero-param, which requires the disk baryonic template")
+            parser.error("combined modes include zero-param, which requires the disk baryonic template")
         common = ["--data-dir", str(args.data_dir), "--baryon-model", args.baryon_model]
         cache = {}
-        for mode in ([], ["--fit-ripple"], ["--fit-mode", "global"],
-                     ["--fit-mode", "global", "--fit-ripple"], ["--fit-mode", "zero-param"]):
+        modes = [[], ["--fit-ripple"]]
+        if args.all_modes:
+            modes.extend([["--fit-mode", "global"],
+                          ["--fit-mode", "global", "--fit-ripple"]])
+        modes.append(["--fit-mode", "zero-param"])
+        for mode in modes:
             main(common + mode, cache)
         return
     if args.fit_mode == "zero-param" and args.fit_ripple:
