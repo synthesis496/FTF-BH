@@ -394,6 +394,26 @@ stability remain to be established. Compare both against SPARC, JWST
 high-$z$ data and standard halo models with uncertainties and selection
 effects accounted for.
 
+### Spiral vortex core and log-periodic ridges
+
+As an exploratory standing-wave analogy, Track C also fits the spherical
+`fvs_spiral` profile
+
+$$
+v_{\rm spiral}^2(r)=v_{\rm sol,\infty}^2
+\left[1-\frac{\sin(r/r_c)}{r/r_c}\right].
+$$
+
+The subtraction models phase cancellation at the center: for $x=r/r_c\ll1$,
+the bracket tends to $x^2/6$. The smooth halo approaches the amplitude
+$v_{\rm sol,\infty}$ while displaying radial oscillations. In ripple mode
+the same factor $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds
+$\varphi$-spaced ridges in log radius; the standing-wave oscillations
+themselves are not geometrically spaced. The profile is spherical despite
+the vortex name and is not derived from a vortex field equation, nor does
+it demonstrate actual spiral structure or stability. Its uncut idealization
+has divergent total mass; the ripple may not imply a positive density.
+
 ### Finite-mass halo alternative
 
 One explicitly finite-mass phenomenological alternative introduces an
@@ -533,8 +553,9 @@ couplings cannot be silently refitted independently for each track.
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
    potential for synthetic baryons by default and the supplied SPARC
    components for observed galaxies.
-2. The default fits uncut soliton amplitude and core radius independently
-   for each galaxy, with $R$ also fitted for the cutoff model. The optional
+2. The default fits uncut and spiral soliton amplitude and core radius
+   independently for each galaxy, with $R$ also fitted for the cutoff model.
+   The spiral is compared only in per-galaxy smooth and ripple modes. The optional
    global fit shares $\Sigma_0$ across galaxies and fits one core radius
    per galaxy; the cutoff version additionally fits a shared $R/r_c$.
    NFW retains an independent velocity normalization and scale radius per
@@ -562,7 +583,7 @@ couplings cannot be silently refitted independently for each track.
    $\chi^2_{\rm red}=\chi^2/n$ when the prediction is valid. For the full
    catalog, independent uncut FVS gives $\chi^2=14715.43$, AIC $15415.43$
    ($k=350$) and beats NFW on raw $\chi^2$ in 137/175 galaxies; cutoff
-   FVS with independent ripples gives $\chi^2=12765.04$, AIC $14165.04$
+   FVS with independent ripples gives $\chi^2=12764.78$, AIC $14164.78$
    ($k=700$) and wins in 153/175. NFW gives $\chi^2=20325.75$,
    AIC $21025.75$ ($k=350$). Global uncut FVS gives
    $\chi^2=104697.01$, AIC $105049.01$ ($k=176$); its shared-ripple
@@ -571,6 +592,23 @@ couplings cannot be silently refitted independently for each track.
    the global cutoff ratios are near their upper bound, and UGC01281
    required a core adjustment for physical predictions. These fits are not
    established global optima.
+
+   The per-galaxy spiral comparison uses the same 175 galaxies and 3,391
+   points. Wins count lower raw $\chi^2$ than NFW, without a parameter
+   penalty:
+
+   | Model | $k$ | $\chi^2$ | AIC | BIC | Wins vs NFW |
+   | --- | ---: | ---: | ---: | ---: | ---: |
+   | Spiral | 350 | 29751.51 | 30451.51 | 32596.61 | 96/175 |
+   | Spiral + ripple | 525 | 25962.02 | 27012.02 | 30229.69 | 106/175 |
+   | Uncut | 350 | 14715.43 | 15415.43 | 17560.54 | 137/175 |
+   | NFW | 350 | 20325.75 | 21025.75 | 23170.86 | — |
+
+   The spiral beats smooth uncut on raw $\chi^2$ in 64/175 galaxies
+   (71/175 with a ripple), but its combined fit is worse than both uncut
+   and NFW. The ripple adds one parameter per galaxy; the oscillatory
+   objectives can have multiple minima and the searches do not prove global
+   optimality.
 
    Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
    Section 4, with no free parameters. UGC01281 has negative predicted

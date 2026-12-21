@@ -96,6 +96,10 @@ jobs:
               assert len({row['galaxy'] for row in galaxies}) == 175, f'{path}: expected 175 SPARC galaxies'
               models = {row['model'] for row in galaxies}
               expected = base | ({'fvs_uncut_ripple', 'fvs_cut_ripple'} if 'ripple' in suffix else set())
+              if suffix in ('', '_ripple'):
+                  expected.add('fvs_spiral')
+                  if suffix == '_ripple':
+                      expected.add('fvs_spiral_ripple')
               if suffix == '_zero_param':
                   expected |= {'fvs_zero_param'}
               assert models == expected, f'{path}: unexpected model set {models}'
