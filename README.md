@@ -96,7 +96,7 @@ python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
-# Compare the zero-parameter local coupling with fitted FVS and NFW:
+# Compare the zero-parameter Version 3 staircase with fitted FVS and NFW:
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
 
@@ -111,9 +111,13 @@ tries the
 [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
 first) and fails if the download is unavailable; it checks that each mode
 contains all 175 galaxies and uses SPARC data. Global fits require at least
-two SPARC galaxies. `--all-modes` generates all five outputs in one run and
-reuses identical fits. Local runs still fall back to synthetic data when no
-SPARC files are present.
+two SPARC galaxies. Routine CI regenerates the per-galaxy, per-galaxy+ripple,
+and zero-parameter outputs; existing global CSVs and plots are left untouched.
+The global modes are regenerated only by manually dispatching the workflow
+with the `run_global` input enabled. `--fast-modes` generates the three fast
+outputs in one run and reuses identical fits; `--all-modes` does the same for
+all five. Local runs still fall back to synthetic data when no SPARC files
+are present.
 
 The default `--fit-mode per-galaxy` independently fits each FVS amplitude
 and core radius, with an additional $R$ for the cutoff model. In `global`
@@ -129,21 +133,37 @@ global mode. This is a phenomenological velocity modulation; positive
 density is not guaranteed, and an uncut nonzero ripple has no strict
 asymptotic velocity limit.
 
-`--fit-mode zero-param` predicts a local halo contribution with no fitted
-parameters,
-$v_{\rm halo}^2(r)=\eta_{\rm geom}\max(v_{\rm baryon}^2(r),0)$, where
-$\eta_{\rm geom}=212/(248\varphi)$ and
-$\varphi=(1+\sqrt{5})/2$. It compares that prescription with independently
-fitted uncut/cutoff FVS and NFW on the same data. The predicted total velocity
-squared must be nonnegative at every radius. If it is negative, the script
-warns and leaves that galaxy's and the combined zero-parameter fit metrics
-blank rather than reporting an unphysical prediction. This mode uses
-the selected fixed baryonic inputs (synthetic disk or SPARC templates,
-including the adopted stellar mass-to-light ratios), not parameters fitted
-to the rotation curve, and cannot be combined with `--fit-ripple`. Baryonic
-and observational uncertainties are not included. This is a phenomenological
-local-coupling ansatz, not a derived phase-lag law or an independently
-validated prediction.
+`--fit-mode zero-param` is Version 3 (a Fibonacci-scaled self-affine
+velocity-floor prescription), with no fitted parameters:
+
+$$
+v_{\rm halo}^2(r)=\eta_{\rm geom}v_{\rm bar,+}^2(r)
++v_{\rm floor}^2\frac{v_{\rm bar,+}^2(r)}
+{v_{\rm bar,+}^2(r)+\eta_{\rm geom}v_{\rm floor}^2},
+\qquad
+v_{\rm bar,+}^2(r)=\max(v_{\rm baryon}^2(r),0),\quad
+v_{\rm floor}=c\varphi^{-17},
+\qquad
+\eta_{\rm geom}=\frac{212}{248\varphi},
+\quad \varphi=\frac{1+\sqrt5}{2}.
+$$
+
+With $c=299792.458\,{\rm km/s}$, $v_{\rm floor}\simeq83.952\,{\rm km/s}$.
+The floor term grows proportionally to the positive baryonic template at
+small amplitudes and saturates at $v_{\rm floor}^2$ for large amplitudes;
+it is not a constant additive velocity floor at all radii. The geometric
+term remains proportional to the baryonic template.
+The prescription compares against independently fitted uncut/cutoff FVS and
+NFW on the same data, while retaining $k=0$ for the fixed prediction. The
+predicted total velocity squared must be nonnegative at every radius. If it
+is negative, the script warns and leaves that galaxy's and the combined
+zero-parameter fit metrics blank rather than reporting an unphysical
+prediction. The formula uses the selected fixed baryonic inputs (synthetic
+disk or SPARC templates, including adopted stellar mass-to-light ratios),
+not parameters fitted to the rotation curve, and cannot be combined with
+`--fit-ripple`. Baryonic and observational uncertainties are not included.
+This remains a phenomenological ansatz, not a derived phase-lag law or an
+independently validated prediction.
 
 The earlier normalization using total baryonic mass and disk scale is
 **not imposed** on the fitted models. The shared law is estimated on the
@@ -200,7 +220,7 @@ $k$ counts fitted parameters across all galaxies):
 | Global | FVS cutoff | 177 | 91992.62 | 28.62 | 92346.62 | 93431.43 | 24/175 |
 | Global + ripple | FVS uncut + ripple | 177 | 102595.78 | 31.92 | 102949.78 | 104034.59 | 20/175 |
 | Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
-| Zero-param | Local-coupling FVS | 0 | unavailable | unavailable | unavailable | unavailable | 1/174 valid |
+| Zero-param V3 | Self-affine velocity staircase | 0 | unavailable | unavailable | unavailable | unavailable | 2/174 valid |
 | All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
@@ -213,15 +233,15 @@ UGC01281 required a core adjustment for physical predictions. In particular,
 the worse reported global cutoff-with-ripple result does not imply that
 adding a parameter intrinsically worsens the optimum.
 
-The zero-parameter local coupling is invalid for UGC01281 because its
-predicted total $v^2$ is negative at a sampled radius. Its individual and
-full-catalog `ALL` metrics are therefore blank. For the other 174 galaxies
-(3,366 points), summing the valid per-galaxy rows gives $\chi^2=1080372.45$
-and $\chi^2/n=320.97$; with $k=0$, the corresponding partial-sample AIC and
-BIC are also 1080372.45. NFW has $\chi^2=20304.41$ on those same 174
-galaxies, and the zero-parameter model wins 1/174 (NGC2976). These partial
-figures are not full-catalog `ALL` metrics. Neither the fitted shared law
-nor the phenomenological local coupling is independently validated.
+For UGC01281, the signed baryonic template is negative at a sampled radius:
+the clipped halo terms are zero there, so total $v^2$ is negative. Version 3
+warns and leaves that galaxy's and the full-catalog `ALL` metrics blank.
+For the remaining 174 galaxies (3,366 points), summing the valid rows gives
+$\chi^2=592857.86$, $\chi^2/n=176.13$ and, with $k=0$, partial-sample AIC
+and BIC of 592857.86. NFW gives $\chi^2=20304.41$ on those same 174 galaxies;
+Version 3 has lower raw $\chi^2$ in 2/174. These are not full-catalog
+metrics. Neither the fitted shared law nor the phenomenological prescription
+is independently validated.
 
 Each updated plot shows the first four galaxies, not the entire catalog;
 linked CSVs contain all 175 and the combined metrics.
@@ -232,7 +252,7 @@ linked CSVs contain all 175 and the combined metrics.
 | [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
 | [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
-| [Zero-parameter local coupling](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter local-coupling SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
+| [Zero-parameter V3 staircase](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 3 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
 The current
 [injection summary](results/injection_summary.csv) records 22/200 null and
