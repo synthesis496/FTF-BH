@@ -30,9 +30,9 @@ The score is not a calibrated significance, and the no-ripple model uses
 one fewer parameter per galaxy.
 
 **A key gravitational-wave limitation:** the synthetic injection diagnostic
-flags 22/200 null trials at nominal $p \leq 0.05$—an 11% false-positive
-fraction in that experiment, above the nominal 5%. It is not a calibrated
-detection claim.
+flags 16/200 null trials at $p\le0.05$ (8.0%), above the nominal 5%.
+It uses a known waveform and Gaussian noise and is not a calibrated
+detection claim for observational data.
 
 [SPARC fit tables and plots](#cross-scale-tracks) ·
 [Ripple-control method and results](#ripple-period-controls) ·
@@ -380,12 +380,11 @@ linked CSVs contain all 175 and the combined metrics.
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
 | [Zero-parameter V3 staircase](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 3 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
-The current
-[injection summary](results/injection_summary.csv) records 22/200 null and
-46/200 echo trials at $p\le0.05$ for the broadband statistic. Its null
-false-positive fraction is 11.0%, with exact-binomial 95% interval
-[7.0%, 16.2%]; the echo recovery fraction is 23.0% [17.4%, 29.5%].
-These exploratory injection rates are not calibrated detection significance.
+The current [injection summary](results/injection_summary.csv) records 16/200
+null and 48/200 echo trials at $p\le0.05$. The null false-positive fraction
+is 8.0%, with exact-binomial 95% interval [4.6%, 12.7%]; the echo recovery
+fraction is 24.0% [18.3%, 30.5%]. These exploratory injection rates are not
+calibrated detection significance.
 The [catalog summary](results/catalog_summary.csv) contains exploratory
 fixed-bin results, not calibrated detection significances.
 
@@ -628,7 +627,11 @@ Up to 500 paired pre-merger windows start at $-104$ s. Their spacing is at
 least 0.2 s and increases to prevent overlapping the entire $\pm10$ ms
 delay-scanned gate; high-mass events therefore use fewer windows. Their spectra define
 the mean and pointwise 95th- and 99th-percentile backgrounds after a paired
-five-sigma RMS/peak-amplitude veto. When fetching open data, both the
+five-sigma RMS/peak-amplitude veto. The on-source window and each paired
+background use the same thresholds, estimated symmetrically from the
+quality-passing windows and the on-source window; a failed on-source veto
+aborts that event rather than reporting a p-value. For L1, the largest RMS
+and peak over the complete delay scan are used. When fetching open data, both the
 detector's `DATA` and `NO_CBC_HW_INJ` flags must cover the on-source fit
 interval and the entire scanned gate. Each off-source window must be covered
 by both flags in both detectors over the full scan range;
@@ -674,7 +677,9 @@ polarity, but it does not fit the detectors' full sky-dependent antenna
 responses or arbitrary phase offsets. The fixed-bin empirical
 p-value is $(1+k)/(N_{\rm clean}+1)$, where $k$ is the number of retained
 paired windows at least as large as on-source and $N_{\rm clean}$ is the
-number left after the background glitch veto.
+number left after the paired glitch veto. These catalog p-values still
+depend on the off-source windows representing the fitted on-source noise;
+the synthetic end-to-end calibration below does not calibrate catalog data.
 
 **Methodological controls and limits:** The adaptive start gate, fitted
 ringdown subtraction, and Tukey taper reduce direct merger contamination and
@@ -833,31 +838,68 @@ from observed gravitational-wave data. Section 6 of
 [`THEORY.md`](THEORY.md) describes the implemented broadband integration
 over $k_u\in[0.2,1.5]$; independent preregistered calibration remains
 necessary.
-For each trial the first 100 off-source windows estimate each detector's
-PSD in warped frequency, and the remaining windows calibrate the statistic
-after a background-only glitch veto. The negative real H1+L1 cross-spectrum
-is integrated over the available bins in $k_u\in[0.2,1.5]$, weighted by
-the inverse product of detector PSDs and by the known injected template's
-power in each bin. The finite warped window gives coarse frequency bins;
-integration uses bins whose centers fall within the interval. The
-statistic uses the **known injected echo waveform** and the known detector
-delay rather than scanning over delays. Its $z$-score and empirical
-$p=(1+\mathrm{exceedances})/(1+N_{\rm background})$ use the same statistic
-on held-out windows. This is not a blind-search statistic; the plot's
-spectrum is a diagnostic fixed-delay CSD, not the integrated statistic.
+For each trial the first 100 off-source windows estimate the two PSDs and
+the five-sigma RMS/peak thresholds. The thresholds are applied to both the
+on-source window and the remaining paired background windows. PSD estimates
+and veto thresholds are shared by the on-source and held-out scores; the
+window sets do not overlap, although filtering the full segment can correlate
+them. In each detector the complex Hann-windowed Fourier data are projected
+against the conjugate of the known warped echo template with inverse-PSD
+weights over available bins in $k_u\in[0.2,1.5]$. The statistic is minus the
+real part of the product of the H1 projection and conjugate L1 projection,
+normalized by the template norms. This includes cross-bin phase information;
+the plot's fixed-delay CSD spectrum is only a diagnostic.
+
+The off-source scores give a per-trial z-score. Because ringdown fitting is
+performed at the on-source time but not in the off-source windows, those
+windows alone need not calibrate that score. The study generates 500
+independent, end-to-end null realizations, including ringdown injection and
+fitting, and uses the surviving null z-scores to calculate
+$p=(1+\mathrm{exceedances})/(1+N_{\rm calibration})$ for separate evaluation
+trials. This propagates finite PSD-estimation variation through the same
+pipeline rather than assuming a Student distribution. A vetoed evaluation
+trial counts as a non-detection; z-score summaries exclude vetoed trials.
+The statistic uses the **known injected echo waveform** and detector delay,
+not a blind delay or waveform search. The reference ensemble is specific
+to the simulated noise and ringdown model.
+
+The optional `--parity-diagnostic` reports an odd-versus-even warped-template
+cross-projection contrast. It is an exploratory test of a proposed pattern,
+not evidence that negative-index partners exist: Binet's identity alone
+does not imply the required state or phase relation, and the two templates
+can overlap. The optional dimer surrogate modulates each echo's $\gamma^n$
+amplitude by the interpolated `mode_1_amplitude` and its phase by the
+unwrapped `phase_lock_residual_rad` of a selected emergence run, interpolated
+in units of that run's $\tau_0$. Event-sampled phases can alias, and this
+prescription is a toy coupling, not a derived gravitational waveform.
+The profile must cover all included echo arrivals; select a run explicitly
+when the CSV contains multiple couplings:
+
+```sh
+python3 simulation.py --mode emergence --steps 12 --nonlinear-coupling 1 --csv /tmp/emergence.csv
+python3 analysis/injection_test.py --dimer-profile /tmp/emergence.csv --dimer-coupling 1 --parity-diagnostic
+```
+
+The optional run writes separate `injection_dimer_summary.csv` and
+`injection_dimer_results.png` files, leaving the default results untouched.
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
-The fixed-seed run yielded **22/200 null** and **46/200 echo** trials with
-empirical $p\le0.05$. The exact-binomial 95% intervals are [0.070, 0.162]
-for the null false-positive fraction and [0.174, 0.295] for echo recovery.
+The fixed-seed run yielded **16/200 null** and **48/200 echo** trials with
+empirical $p\le0.05$. The exact-binomial 95% intervals are [0.046, 0.127]
+for the null false-positive fraction and [0.183, 0.305] for echo recovery.
+These intervals condition on the shared simulated calibration sample.
+The calibration retained 495/500 null realizations; 4 null and 3 echo
+evaluation trials were vetoed and counted as non-detections. The previous
+power-only study reported 22/200 null and 46/200 echo trials, but used a
+different statistic and background-only calibration.
 The null rate is above the nominal 5% threshold, so this statistic is **not
-calibrated for controlled false positives**; the recovery fraction must
+demonstrated to control false positives at that level**; the recovery fraction must
 therefore not be read as a detection significance or an unbiased sensitivity
 estimate. The method uses a fixed synthetic waveform and known delay; the
 statistic and band were motivated by earlier injections, so this is not a
 preregistered blind-search calibration. Independent Gaussian noise,
-background-only vetoing, fitted ringdown subtraction, finite off-source
+fitted ringdown subtraction, finite off-source and calibration
 windows, and this single injected waveform limit generalization. The exact
 summary is in
 [`results/injection_summary.csv`](results/injection_summary.csv).

@@ -518,31 +518,41 @@ couplings cannot be silently refitted independently for each track.
    `analysis/fibonacci_time_warp.py`, `analysis/injection_test.py`, and
    `analysis/catalog_scanner.py` pipeline comparisons as exploratory
    baselines, not as calibrated detections.
-   The injection study integrates template-weighted cross-spectral power
-   across inverse-PSD-weighted bins in $k_u\in[0.2,1.5]$, with the injected
-   waveform and detector delay supplied to the statistic. In 200 paired
-   trials per condition (seed 496), it reports 22/200 null trials
-   ($11.0\%,\,95\%\ \mathrm{CI}=[7.0\%,16.2\%]$) and 46/200 echo trials
-   ($23.0\%,\,95\%\ \mathrm{CI}=[17.4\%,29.5\%]$) with empirical
-   $p\le0.05$. The null rate exceeds the nominal 5%; this statistic is not
-   calibrated for controlled false positives, and the echo fraction is not
-   an unbiased sensitivity estimate. Although the broadband integration is
-   implemented, a better-calibrated statistic and independent preregistered
-   validation remain necessary. The statistic uses a known synthetic
-   waveform and delay and was motivated by earlier injections; the small
-   Gaussian-noise study is not a blind or preregistered calibration and
-   does not establish detection significance.
+   The injection study projects each detector's complex warped Fourier
+   spectrum onto the known warped template over $k_u\in[0.2,1.5]$, with
+   inverse-PSD weights; the statistic is the sign-corrected real product of
+   the two complex projections. Unlike weighting the same-bin cross-power
+   by template power, this retains phase relationships between bins. The
+   first 100 off-source windows estimate PSDs and veto thresholds; the
+   held-out windows normalize each trial's score. A separate set of 500
+   simulated null realizations repeats ringdown injection, fitting and all
+   processing to calibrate the score, including finite-PSD variation.
+   Both on-source and off-source windows use the same five-sigma veto.
+   In 200 paired evaluation trials per condition (seed 496), 16 null trials
+   ($8.0\%,\,95\%\ \mathrm{CI}=[4.6\%,12.7\%]$) and 48 echo trials
+   ($24.0\%,\,95\%\ \mathrm{CI}=[18.3\%,30.5\%]$) had empirical $p\le0.05$.
+   The observed null fraction exceeds the target 5%; it does not demonstrate
+   controlled false positives. Four null and three echo evaluation trials
+   failed the veto and are counted as non-detections.
+   This simulated calibration does not establish exchangeability for
+   catalog data. The statistic uses a known synthetic waveform and delay
+   and was motivated by earlier injections; the small Gaussian-noise study
+   is not a blind or preregistered calibration and does not establish
+   detection significance or an unbiased sensitivity estimate.
 4. The finite echo template has $\sigma=2\tau_{\text{Kerr}}$ and
    amplitudes proportional to $\gamma^n$. In the noiseless, bandpassed and
    warped template built by `analysis/injection_test.py`, about 46% of
    spectral power lies in $k_u\in[0.2,1)$, with its largest bin near
    $k_u=0.60$. This is a property of that finite injected waveform and
    processing, not an observational result or a universal prediction.
-   The present statistic integrates over bins in $k_u\in[0.2,1.5]$, but
-   its false-positive fraction is 11.0% in the fixed-seed calibration.
    The known waveform and delay, and choices made after prior injections,
-   preclude treating these rates as blind-search
-   sensitivity or significance.
+   preclude treating these rates as blind-search sensitivity or significance.
+   The optional odd/even template cross-projection contrast is inspired by
+   $F_{-n}=(-1)^{n+1}F_n$, but neither demonstrates a negative-index
+   partner nor derives the state symmetry needed for even-index
+   cancellation. Optional emergence-profile amplitude and phase modulation
+   is likewise a surrogate coupling, not a physical derivation; see the
+   [injection method](README.md#synthetic-null-and-injection-validation).
 
 ### Track C — Galactic rotation curves: validation and roadmap
 

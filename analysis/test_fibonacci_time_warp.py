@@ -71,6 +71,27 @@ class FibonacciTimeWarpTests(unittest.TestCase):
         self.assertEqual(scanned["p"], (1 + scanned["exceedances"])
                          / (1 + scanned["background_count"]))
 
+    def test_scan_veto_and_maximum_use_all_delays_for_each_trial(self):
+        rng = np.random.default_rng(23)
+        h1 = rng.normal(size=400)
+        l1 = rng.normal(size=(21, 400))
+        bg_h1 = rng.normal(size=(80, 400))
+        bg_l1 = rng.normal(size=(21, 80, 400))
+        bg_l1[3, 5] *= 100
+        mask = np.ones(80, dtype=bool)
+        _, index, result = warp.scanned_spectrum_comparison(
+            h1, l1, bg_h1, bg_l1, mask, mask)
+        self.assertNotIn(5, result["background_indices"])
+        indices = result["background_indices"]
+        on_max = np.max([abs(warp._negative_cross_spectrum(h1, x)[1][index])
+                         for x in l1])
+        null_max = np.max([abs(warp._negative_cross_spectrum(
+            bg_h1[indices], x[indices])[1][:, index]) for x in bg_l1], axis=0)
+        self.assertEqual(result["exceedances"], np.count_nonzero(null_max >= on_max))
+        l1[7] *= 100
+        with self.assertRaises(warp.GlitchVetoError):
+            warp.scanned_spectrum_comparison(h1, l1, bg_h1, bg_l1, mask, mask)
+
     def test_scanning_shifts_physical_time_before_warping(self):
         sample_rate = 4096
         reference = 1000.0
@@ -209,7 +230,7 @@ class FibonacciTimeWarpTests(unittest.TestCase):
 
     def test_synthetic_periodic_signal_and_empirical_p(self):
         u = np.arange(400) * warp.DU
-        tone = np.cos(2 * np.pi * u)
+        tone = 0.1 * np.cos(2 * np.pi * u)
         rng = np.random.default_rng(4)
         background = {d: rng.normal(scale=0.1, size=(500, len(u))) for d in ("H1", "L1")}
         signal = {"H1": tone, "L1": -tone}
@@ -221,8 +242,8 @@ class FibonacciTimeWarpTests(unittest.TestCase):
             self.assertGreaterEqual(result["p99"][index], result["p95"][index])
         self.assertGreater(results["H1+L1"]["on"][index], 0)
         self.assertAlmostEqual(results["H1+L1"]["mean"][index], 0, places=12)
-        background["H1"][0] = tone
-        background["L1"][0] = -tone
+        background["H1"][0] = 100 * tone
+        background["L1"][0] = -100 * tone
         _, _, results = warp.spectrum_comparison(signal, background)
         self.assertEqual(results["H1+L1"]["background_count"], 499)
         self.assertNotIn(0, results["H1+L1"]["background_indices"])

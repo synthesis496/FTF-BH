@@ -420,24 +420,56 @@ def power_spectrum(series):
     return np.fft.rfftfreq(series.shape[-1], d=DU), power
 
 
-def _background_veto_mask(background):
-    """Reject windows with robust five-sigma RMS or peak-amplitude outliers."""
-    keep = np.ones(background.shape[0], dtype=bool)
-    rms = np.sqrt(np.mean(background**2, axis=-1))
-    peak = np.max(np.abs(background), axis=-1)
-    if background.ndim == 3:
+class GlitchVetoError(ValueError):
+    """The on-source window fails the background-calibrated glitch veto."""
+
+
+def _veto_metrics(windows):
+    windows = np.asarray(windows, dtype=float)
+    if windows.ndim not in (2, 3) or not np.all(np.isfinite(windows)):
+        raise ValueError("veto windows must be finite two- or three-dimensional arrays")
+    rms = np.sqrt(np.mean(windows**2, axis=-1))
+    peak = np.max(np.abs(windows), axis=-1)
+    if windows.ndim == 3:
         rms = np.max(rms, axis=1)
         peak = np.max(peak, axis=1)
-    for metric in (rms, peak):
+    return rms, peak
+
+
+def _veto_limits(reference):
+    """Fit robust five-sigma thresholds to a set of reference windows."""
+    limits = []
+    for metric in _veto_metrics(reference):
         center = np.median(metric)
         sigma = 1.4826 * np.median(np.abs(metric - center))
         if sigma == 0:
             sigma = np.std(metric, ddof=1)
-        if sigma > 0:
-            keep &= metric <= center + 5 * sigma
-        else:
-            keep &= metric <= center
-    return keep
+        limits.append(center + 5 * sigma if sigma > 0 else center)
+    return limits
+
+
+def _window_veto_mask(windows, limits):
+    metrics = _veto_metrics(windows)
+    return (metrics[0] <= limits[0]) & (metrics[1] <= limits[1])
+
+
+def _background_veto_mask(background):
+    """Reject windows with robust five-sigma RMS or peak-amplitude outliers."""
+    return _window_veto_mask(background, _veto_limits(background))
+
+
+def _paired_veto(on_h1, on_l1, background_h1, background_l1, reference=None):
+    """Apply identical detector-specific veto thresholds to trial and nulls."""
+    if reference is None:
+        reference = (np.concatenate((on_h1[None, ...], background_h1)),
+                     np.concatenate((on_l1[None, ...], background_l1)))
+    limits_h1 = _veto_limits(reference[0])
+    limits_l1 = _veto_limits(reference[1])
+    if (not _window_veto_mask(on_h1[None, ...], limits_h1)[0]
+            or not _window_veto_mask(on_l1[None, ...], limits_l1)[0]):
+        raise GlitchVetoError("on-source window fails the five-sigma glitch veto")
+    return (_window_veto_mask(background_h1, limits_h1)
+            & _window_veto_mask(background_l1, limits_l1))
 
 
 def _negative_cross_spectrum(first, second):
@@ -484,8 +516,8 @@ def scanned_spectrum_comparison(on_h1, on_l1, background_h1, background_l1,
     clean_indices = np.flatnonzero(keep)
     if clean_indices.size < 2:
         raise ValueError("fewer than two paired windows pass data-quality checks")
-    glitch_keep = (_background_veto_mask(background_h1[keep])
-                   & _background_veto_mask(np.moveaxis(background_l1[:, keep], 0, 1)))
+    glitch_keep = _paired_veto(on_h1, on_l1, background_h1[keep],
+                              np.moveaxis(background_l1[:, keep], 0, 1))
     keep[clean_indices] = glitch_keep
     indices = np.flatnonzero(keep)
     if indices.size < 2:
@@ -542,8 +574,8 @@ def spectrum_comparison(on_source, background, quality_masks=None):
     if np.count_nonzero(keep) < 2:
         raise ValueError("fewer than two paired background windows pass data-quality checks")
     clean_indices = np.flatnonzero(keep)
-    glitch_keep = (_background_veto_mask(windows["H1"][keep])
-                   & _background_veto_mask(windows["L1"][keep]))
+    glitch_keep = _paired_veto(samples["H1"], samples["L1"], windows["H1"][keep],
+                              windows["L1"][keep])
     keep[clean_indices] = glitch_keep
     background_count = int(np.count_nonzero(keep))
     if background_count < 2:
