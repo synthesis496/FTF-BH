@@ -1,11 +1,51 @@
 # FTF-BH (Fibonacci-Time Black Hole)
 
-FTF-BH explores a hypothesis that post-merger black hole gravitational-wave
-echoes could have Fibonacci-spaced arrival times. This repository provides
-toy simulations and an illustrative comparison with GW150914 strain data.
+FTF-BH explores Fibonacci-time hypotheses across black-hole signals,
+synthetic detector responses, and galaxy rotation curves. It combines toy
+simulations, exploratory gravitational-wave diagnostics, and comparisons
+with the public SPARC galaxy catalog.
 
-**Scientific disclaimer:** This is an exploratory, speculative model, not an
-established description of black holes or evidence that echoes exist.
+> **Research status:** Exploratory models and in-sample comparisons—not
+> evidence of gravitational-wave echoes, a physical soliton, or a replacement
+> for dark matter.
+
+## Results at a glance
+
+![SPARC overview: rotation-curve chi-squared and separate ripple-period control scores](track_c_galaxies/sparc_results_overview.png)
+
+**175 galaxies · 3,391 measurements · multiple competing models.** The
+uncut FVS profile has lower raw $\chi^2$ than the two-parameter NFW baseline
+in **137/175** galaxies and a lower combined $\chi^2$ (14,715 vs 20,326),
+with two fitted parameters per galaxy for both. The spiral profile wins in
+126/175 but has a *higher* combined $\chi^2$ than NFW. Its ripple variant
+uses a third fitted parameter per galaxy. These are fits to the same data
+used to develop the models, not independent predictions.
+
+**A direct Fibonacci control is less conclusive:** in the separate
+nuisance-constrained ripple study, $\varphi$ scores better than $\sqrt2$ in
+91/175 galaxies, but better than base 2 in only 67/175. Two galaxies account
+for most of base 2's aggregate advantage. All controls retain $\varphi$ in
+the underlying spiral; this tests the *ripple period*, not the whole theory.
+The score is not a calibrated significance, and the no-ripple model uses
+one fewer parameter per galaxy.
+
+**A key gravitational-wave limitation:** the synthetic injection diagnostic
+flags 22/200 null trials at nominal $p \leq 0.05$—an 11% false-positive
+fraction in that experiment, above the nominal 5%. It is not a calibrated
+detection claim.
+
+[SPARC fit tables and plots](#cross-scale-tracks) ·
+[Ripple-control method and results](#ripple-period-controls) ·
+[Gravitational-wave injection limits](#synthetic-null-and-injection-validation) ·
+[Run the code](#quick-start--usage)
+
+The figure is generated from the checked-in
+[rotation-curve](results/track_c_galaxy_summary.csv),
+[ripple-fit](results/track_c_galaxy_summary_ripple.csv), and
+[ripple-control](results/track_c_ripple_controls.csv) results. Its two panels
+use different objectives and assumptions and must not be compared numerically.
+The right panel profiles distance, inclination, and stellar mass-to-light
+ratios; the left uses fixed baryonic inputs. See the linked methods for details.
 
 See [THEORY.md](./THEORY.md) for the core phenomenological formulation and
 working equations. Prototype derivations and toy diagnostics are separated in
@@ -213,6 +253,8 @@ not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
+### Ripple-period controls
+
 For an exploratory test of the **ripple's** logarithmic period, run
 `track_c_galaxies/ripple_controls.py` with local SPARC curves and the
 published SPARC 2016 galaxy metadata table:
@@ -277,6 +319,10 @@ been calibrated. Correlated errors, possible double counting of inclination
 uncertainty in published velocity errors, and changes in baryonic template
 shape with inclination are not modeled. Inputs and provenance are described
 in [`data/README.md`](data/README.md).
+
+Regenerate the overview figure from the checked-in CSVs with
+`python3 track_c_galaxies/plot_readme_overview.py`. The script validates that
+the plotted models and controls cover the same galaxies and point count.
 
 Combined results from the checked-in `ALL` rows (rounded to two decimals;
 $k$ counts fitted parameters across all galaxies):

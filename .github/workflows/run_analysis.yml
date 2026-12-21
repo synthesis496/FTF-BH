@@ -75,6 +75,7 @@ jobs:
             exit 1
           fi
           python3 track_c_galaxies/galaxy_rotation_test.py --fast-modes
+          python3 track_c_galaxies/plot_readme_overview.py
       - name: Regenerate Track C global fits
         id: global_fits
         if: github.event_name == 'workflow_dispatch' && inputs.run_global
@@ -120,7 +121,8 @@ jobs:
           files = ['results/track_b_detector_summary.csv'] + [
               f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]
           assert all(list(csv.DictReader(Path(f).open())) for f in files)
-          plots = ['track_b_detectors/fvs_detector_predictions.png'] + [
+          plots = ['track_b_detectors/fvs_detector_predictions.png',
+                   'track_c_galaxies/sparc_results_overview.png'] + [
               f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]
           assert all(image.imread(f).size > 0 for f in plots)
           PY
@@ -179,7 +181,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
+          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png track_c_galaxies/sparc_results_overview.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
           if [ "$GLOBAL_OUTCOME" = success ]; then
             git add track_c_galaxies/galaxy_rotation_comparison{_global,_global_ripple}.png results/track_c_galaxy_summary{_global,_global_ripple}.csv
           fi
