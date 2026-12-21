@@ -25,6 +25,19 @@ on:
       - 'scripts/fetch_sparc.py'
       - 'scripts/test_fetch_sparc.py'
       - 'requirements.txt'
+      - 'THEORY.md'
+      - '.github/workflows/run_analysis.yml'
+  pull_request:
+    paths:
+      - 'simulation.py'
+      - 'analysis/**'
+      - 'track_b_detectors/**'
+      - 'track_c_galaxies/**'
+      - 'data/sparc/**'
+      - 'scripts/fetch_sparc.py'
+      - 'scripts/test_fetch_sparc.py'
+      - 'requirements.txt'
+      - 'THEORY.md'
       - '.github/workflows/run_analysis.yml'
 
 permissions:
@@ -33,6 +46,7 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 60 || 20 }}
     env:
       GWPY_CACHE: '1'
       OPENBLAS_NUM_THREADS: '1'
@@ -68,12 +82,21 @@ jobs:
           python simulation.py --mode waveform --csv results/waveform_results.csv
           python simulation.py --mode emergence --sweep
 
+      - name: Cache SPARC rotation curves
+        uses: actions/cache@v4
+        with:
+          path: data/sparc/*.dat
+          key: sparc-rotmod-${{ runner.os }}-${{ hashFiles('scripts/fetch_sparc.py') }}
+
       - name: Generate fast Track B and C outputs
         run: |
           python3 track_b_detectors/fvs_detector_predictions.py
-          python3 scripts/fetch_sparc.py
           shopt -s nullglob
           files=(data/sparc/*.dat)
+          if [ "${#files[@]}" -ne 175 ]; then
+            python3 scripts/fetch_sparc.py
+            files=(data/sparc/*.dat)
+          fi
           count=${#files[@]}
           if [ "$count" -ne 175 ]; then
             echo "::error::Track C requires 175 SPARC .dat files; found $count."
@@ -185,6 +208,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit and push results
+        if: github.event_name != 'pull_request'
         env:
           GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
           WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
