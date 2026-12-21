@@ -170,7 +170,7 @@ class InvalidZeroParameterPrediction(ValueError):
 
 
 def zero_param_prediction(curve, baryon_squared):
-    """Predict the halo from the peak baryonic template and a soliton plateau."""
+    """Predict a log-periodic spiral-like halo with a baryon-set soliton scale."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
     radius = np.asarray(curve.radius, dtype=float)
     if (baryon_squared.shape != radius.shape or baryon_squared.size == 0
@@ -187,8 +187,15 @@ def zero_param_prediction(curve, baryon_squared):
         r_char = np.min(positive_radii) if positive_radii.size else 1.0
     floor_squared = V_FLOOR_KM_S**2
     soliton_squared = floor_squared * (peak / (peak + ETA_GEOM * floor_squared))
-    halo_squared = (ETA_GEOM * magnitude
-                    + soliton_squared * (radius / (radius + r_char)))
+    theta = np.log1p(radius / r_char) / np.log(PHI)
+    small_theta = np.abs(theta) < 1e-3
+    safe_theta = np.where(small_theta, 1.0, theta)
+    spiral_profile = np.where(
+        small_theta,
+        theta**2 * (1 / 6 - theta**2 / 120 + theta**4 / 5040),
+        1 - np.sin(safe_theta) / safe_theta,
+    )
+    halo_squared = ETA_GEOM * magnitude + soliton_squared * spiral_profile
     halo_squared = np.maximum(halo_squared, -baryon_squared)
     total = baryon_squared + halo_squared
     if np.any(~np.isfinite(total)):
@@ -442,7 +449,7 @@ def main(argv=None, _cache=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or zero-parameter Version 4")
+                        help="independent fits, shared density, or zero-parameter Version 5")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     parser.add_argument("--all-modes", action="store_true",

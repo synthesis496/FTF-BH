@@ -199,8 +199,11 @@ class GalaxyRotationTest(unittest.TestCase):
                 peak_index = np.argmax(np.abs(baryon_squared))
                 peak = np.abs(baryon_squared[peak_index])
                 soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                theta = np.log1p(radii / radii[peak_index]) / np.log(galaxy.PHI)
+                spiral = np.where(np.abs(theta) < 1e-3, theta**2 / 6,
+                                  1 - np.sin(theta) / theta)
                 local_halo_squared = (galaxy.ETA_GEOM * np.abs(baryon_squared)
-                                      + soliton * radii / (radii + radii[peak_index]))
+                                      + soliton * spiral)
                 expected = np.sqrt(baryon_squared + local_halo_squared)
                 self.assertAlmostEqual(
                     float(zero["chi2"]),
@@ -242,8 +245,11 @@ class GalaxyRotationTest(unittest.TestCase):
                 peak_index = np.argmax(np.abs(baryon))
                 peak = np.abs(baryon[peak_index])
                 soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                theta = np.log1p(curve.radius / curve.radius[peak_index]) / np.log(galaxy.PHI)
+                spiral = np.where(np.abs(theta) < 1e-3, theta**2 / 6,
+                                  1 - np.sin(theta) / theta)
                 halo_squared = (galaxy.ETA_GEOM * np.abs(baryon)
-                                + soliton * curve.radius / (curve.radius + curve.radius[peak_index]))
+                                + soliton * spiral)
                 expected = np.sqrt(baryon + halo_squared)
                 chi2 = np.sum(((expected - curve.observed) / curve.error)**2)
                 self.assertEqual(row["amplitude_km_s"], "")
@@ -278,8 +284,9 @@ class GalaxyRotationTest(unittest.TestCase):
         peak_index = np.argmax(np.abs(baryon))
         peak = np.abs(baryon[peak_index])
         soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
-        halo_squared = (galaxy.ETA_GEOM * np.abs(baryon)
-                        + soliton * r / (r + r[peak_index]))
+        theta = np.log1p(r / r[peak_index]) / np.log(galaxy.PHI)
+        profile = 1 - np.sinc(theta / np.pi)
+        halo_squared = galaxy.ETA_GEOM * np.abs(baryon) + soliton * profile
         np.testing.assert_allclose(
             galaxy.zero_param_prediction(curve, baryon)[2]**2,
             baryon + halo_squared,
@@ -295,20 +302,24 @@ class GalaxyRotationTest(unittest.TestCase):
     def test_zero_param_ugc01281_positivity_correction(self):
         from sparc_loader import RotationCurve
 
-        radius = np.array([0.08, 4.99])
-        curve = RotationCurve("UGC01281", radius, np.ones(2), np.ones(2),
-                              np.zeros(2), np.zeros(2), np.zeros(2))
-        baryon = np.array([-33.0975, 584.77805])
+        radius = np.array([0.08, 0.23, 4.99])
+        curve = RotationCurve("UGC01281", radius, np.ones(3), np.ones(3),
+                              np.zeros(3), np.zeros(3), np.zeros(3))
+        baryon = np.array([-33.0975, -27.92125, 584.77805])
         floor2 = galaxy.V_FLOOR_KM_S**2
-        soliton = floor2 * baryon[1] / (baryon[1] + galaxy.ETA_GEOM * floor2)
-        raw_inner = baryon[0] + galaxy.ETA_GEOM * abs(baryon[0]) + soliton * radius[0] / sum(radius)
-        self.assertLess(raw_inner, 0)
+        peak_index = np.argmax(np.abs(baryon))
+        peak = np.abs(baryon[peak_index])
+        soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+        theta = np.log1p(radius / radius[peak_index]) / np.log(galaxy.PHI)
+        raw_halo = galaxy.ETA_GEOM * np.abs(baryon) + soliton * (1 - np.sinc(theta / np.pi))
+        self.assertTrue(np.all(baryon[:2] + raw_halo[:2] < 0))
         prediction = galaxy.zero_param_prediction(curve, baryon)[2]
-        self.assertEqual(prediction[0], 0.)
-        self.assertAlmostEqual(prediction[1]**2,
-                               (1 + galaxy.ETA_GEOM) * baryon[1] + soliton / 2)
+        np.testing.assert_array_equal(prediction[:2], [0., 0.])
+        self.assertAlmostEqual(prediction[2]**2,
+                               (1 + galaxy.ETA_GEOM) * baryon[2] + soliton
+                               * (1 - np.sin(theta[2]) / theta[2]))
 
-    def test_zero_param_plateau_and_radius_fallback(self):
+    def test_zero_param_spiral_asymptote_and_radius_fallback(self):
         from sparc_loader import RotationCurve
 
         radius = np.array([0., 1., 10., 1e9])
@@ -319,13 +330,23 @@ class GalaxyRotationTest(unittest.TestCase):
         _, _, prediction = galaxy.zero_param_prediction(curve, baryon)
         halo = prediction**2 - baryon
         soliton = floor2 * 100 / (100 + galaxy.ETA_GEOM * floor2)
-        self.assertAlmostEqual(halo[1], galaxy.ETA_GEOM + soliton / 2)
-        self.assertAlmostEqual(halo[2], soliton * 10 / 11)
-        self.assertAlmostEqual(halo[3], soliton, places=6)
+        theta = np.log1p(radius / 1) / np.log(galaxy.PHI)
+        profile = 1 - np.sinc(theta / np.pi)
+        self.assertAlmostEqual(halo[1], galaxy.ETA_GEOM + soliton * profile[1])
+        self.assertAlmostEqual(halo[2], soliton * profile[2])
+        self.assertAlmostEqual(halo[3], soliton * profile[3])
         zero_radius = RotationCurve("zero", np.zeros(2), np.ones(2), np.ones(2),
                                     np.zeros(2), np.zeros(2), np.zeros(2))
         np.testing.assert_allclose(galaxy.zero_param_prediction(zero_radius, [1., 0.])[2]**2,
                                    [1 + galaxy.ETA_GEOM, 0])
+        near_center = RotationCurve("near-center", np.array([1e-4, 1., 1e9]),
+                                    np.ones(3), np.ones(3), np.zeros(3),
+                                    np.zeros(3), np.zeros(3))
+        template = np.array([1., 100., 0.])
+        _, _, prediction = galaxy.zero_param_prediction(near_center, template)
+        theta = np.log1p(near_center.radius[0]) / np.log(galaxy.PHI)
+        expected = galaxy.ETA_GEOM + soliton * theta**2 / 6
+        self.assertAlmostEqual(prediction[0]**2 - template[0], expected, places=8)
 
     def test_zero_param_signed_galaxy_has_complete_metrics(self):
         with tempfile.TemporaryDirectory() as temporary:
