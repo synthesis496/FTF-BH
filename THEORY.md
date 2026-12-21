@@ -332,11 +332,14 @@ Fibonacci-time prescription below uses only the measured baryonic template
 and fixed universal constants. The global constant $\eta_{\rm geom}$ remains
 fixed in the original ansatz, not a fitted parameter.
 
-Alongside the fitted cored profile, Version 5 is a zero-free-parameter
-phenomenological Fibonacci-time spiral-like soliton prescription. The
-framework's hypothesis is that recurrences indexed by Fibonacci time
-$t_n\propto F_n\tau_0$ map to a logarithmic radial phase rather than a
-linearly advancing phase:
+Alongside the fitted cored profile, the exploratory Track C postulate models
+the effects commonly attributed to collisionless dark-matter particles as
+those of a self-trapped, scale-covariant logarithmic spiral wave soliton,
+driven by Fibonacci-time recurrences $t_n\propto F_n\tau_0$. Its proposed
+radial phase advances logarithmically, rather than linearly. This is a
+physical interpretation to test, not an established replacement for
+collisionless dark matter. Version 5 implements a zero-free-parameter
+phenomenological spiral-like prescription, not a dynamical wave solution:
 
 $$
 B=\max_r |v_{\rm baryon}^2(r)|,\quad
@@ -379,6 +382,29 @@ not fitted; the prescription has $k=0$ and depends on supplied baryonic
 templates and fixed stellar mass-to-light ratios. It is a phenomenological
 ansatz, not an independently validated consequence of Fibonacci-time
 dynamics.
+
+**Version 6 quantized resonance plateau hypothesis:** The fixed Version 5
+scale $v_{\rm floor}=c\varphi^{-17}$ can contribute to over-predicted
+rotation speeds in low-mass or low-surface-brightness systems, including
+DDO154 and UGC00128. Despite its name, $v_{\rm floor}$ is a universal
+normalization scale in the above baryon-dependent expression, not a
+literal lower bound on every predicted speed. As an alternative to this
+single fixed scale, a confined wave soliton might occupy discrete
+golden-ratio velocity modes
+
+$$
+v_n=c\varphi^{-n},\qquad n=16,17,18,19,\ldots,
+$$
+
+stepping down in speed by a factor $\varphi$ as $n$ increases. A proposed
+deterministic selection from the baryonic potential scale
+$B=\max_r |v_{\rm baryon}^2(r)|$ would assign a mode to each galaxy without
+fitting per-galaxy parameters. This is an analogy to the devil's staircase
+and discrete scale covariance of Section 1, not a derivation of quantized
+energies, plateau widths, confinement, or a selection rule. The mapping
+from $B$ to $n$, its thresholds and boundary cases remain to be specified
+independently and fixed before testing; a rule tuned on these galaxies
+would not constitute a parameter-free prediction.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -685,8 +711,15 @@ couplings cannot be silently refitted independently for each track.
    (i) assess Version 5 residuals and validate the
    shared-$\Sigma_0$ fit on independent data; the shared scaling was fitted
    on this sample.
-   (ii) Test whether the fixed Version 5 prescription improves held-out
-   low-surface-brightness dwarf fits without per-galaxy tuning. The suggested
+   (ii) Develop Version 6 around the quantized resonance plateau hypothesis
+   in Section 4. Specify and preregister a deterministic $B\mapsto n$
+   rule, including thresholds and edge cases, using fixed universal inputs
+   rather than per-galaxy or sample-tuned parameters. The resulting
+   prescription must retain $k=0$ and be compared with unchanged Version 5
+   and standard halo baselines on held-out low-surface-brightness galaxies,
+   with baryonic and observational uncertainties included. It is not yet
+   implemented or shown to improve the dwarf-galaxy over-prediction; the
+   checked-in Version 5 tables remain unchanged. The suggested
    $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
    measured or derived surface density: the dimensional mapping to
    $\Sigma_0$ and its uncertainty must be specified independently before
@@ -695,8 +728,9 @@ couplings cannot be silently refitted independently for each track.
    observable in high-redshift ($z>10$) JWST galaxy kinematics, including
    selection, beam-smearing and baryonic uncertainties, against preregistered
    alternatives. This is a proposed test, not an existing result or
-   established prediction. CI downloads the full SPARC archive and fails if
-   it is unavailable; local runs without SPARC files use synthetic data.
+   established prediction. CI caches the full SPARC data and downloads the
+   archive when the cache is incomplete, failing if the required 175 files
+   cannot be obtained; local runs without SPARC files use synthetic data.
 
 These spacetime and spectral formulas are exploratory phenomenological
 hypotheses, not established derivations or detections. Independent empirical

@@ -171,11 +171,11 @@ instead supplies its own baryonic velocity templates; the spherical option
 is rejected for SPARC because the six columns do not determine the disk
 mass and scale. The global fixed stellar mass-to-light ratios are 0.5
 (disk) and 0.7 (bulge); the gas template, including its sign, is used as
-provided. CI downloads the full SPARC archive (175 galaxies; the downloader
-tries the
+provided. CI caches the full SPARC data (175 galaxies) and downloads the
+archive when needed; the downloader tries the
 [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
-first) and fails if the download is unavailable; it checks that each mode
-contains all 175 galaxies and uses SPARC data. Global fits require at least
+first. CI fails if it cannot obtain the full sample and checks that each
+mode contains all 175 galaxies and uses SPARC data. Global fits require at least
 two SPARC galaxies. Routine CI regenerates the per-galaxy, per-galaxy+ripple,
 and zero-parameter outputs; existing global CSVs and plots are left untouched.
 The global modes are regenerated only by manually dispatching the workflow

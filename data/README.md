@@ -27,8 +27,10 @@ not remove existing files; use a clean `data/sparc/` directory when an exact
 subset is required, and review the files and applicable usage terms before
 committing. The downloader tries the Zenodo mirror first and the SPARC
 website second. CI adds the extracted files to any checked-in data but does
-not commit the downloaded inputs. Download or extraction errors fail the
-workflow rather than generating synthetic CI results.
+not commit the downloaded inputs. CI caches the `.dat` files and downloads
+the archive when fewer than or more than 175 files are present. Download or
+extraction errors fail the workflow rather than generating synthetic CI
+results.
 
 Generated numerical summaries belong in `results/`, not here. Track C
 automatically reads `data/sparc/*.dat` when present and falls back to
