@@ -363,9 +363,10 @@ The previous $GM_{\rm baryon}(<r)/r$ spherical approximation is retained
 for synthetic comparisons. For SPARC, Track C instead uses the supplied
 gas, stellar-disk, and bulge velocity templates; it does not pretend these
 columns specify a unique exponential-disk mass and scale. The checked-in
-real-data comparisons use 20 public SPARC galaxies and 503 velocity
-measurements, with the fixed stellar mass-to-light ratios stated in Section 6;
-they are a subset, not the full catalog.
+real-data comparisons use all 175 public SPARC galaxies and 3,391 velocity
+measurements, with the fixed stellar mass-to-light ratios stated in Section 6.
+The zero-parameter prediction is unphysical for UGC01281 at a sampled radius,
+so its full-catalog combined metric is unavailable.
 
 For finite
 $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
@@ -514,12 +515,11 @@ couplings cannot be silently refitted independently for each track.
 ### Track C — Galactic rotation curves: validation and roadmap
 
 1. The checked-in fitted Track C results use public SPARC Rotmod rotation
-   curves (`source=sparc`): 20 galaxies and 503 velocity measurements. The
-   downloader selects evenly spaced filenames from the archive and tries
+   curves (`source=sparc`): all 175 galaxies and 3,391 velocity measurements.
+   The downloader tries
    the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
-   first; this is not a representative or held-out sample. The checked-in
-   zero-parameter CSV and plot still record the superseded peak-anchored
-   prescription and must be regenerated to report the local-coupling model.
+   first. This sample is not held out; the checked-in zero-parameter CSV and
+   plot use the local-coupling prescription.
    `track_c_galaxies/galaxy_rotation_test.py` reads local files without
    network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
@@ -538,8 +538,10 @@ couplings cannot be silently refitted independently for each track.
    above is not enforced on fitted models. The separate `zero-param` mode
    uses the local geometric-coupling ansatz above and compares it against
    independently fitted uncut/cutoff FVS and NFW models; it uses the
-   supplied baryonic template and does not support a fitted ripple. Bounded differential evolution and local refinement
-   minimize the summed per-galaxy $\chi^2$.
+   supplied baryonic template and does not support a fitted ripple. Global
+   differential evolution is capped at 40 iterations with population
+   multiplier 4; sparse local refinement is capped at 200 evaluations for
+   catalogs over 20 galaxies.
 3. Report $\chi^2_{\rm red}$, AIC and BIC for each galaxy and the combined
    sample, counting every independently fitted parameter. These diagnostics
    assume independent Gaussian velocity errors with fixed variances and
@@ -548,29 +550,34 @@ couplings cannot be silently refitted independently for each track.
    models have $N+1$ and $N+2$ parameters, with one additional shared
    ripple parameter; NFW has $2N$. Shared-fit per-galaxy reduced $\chi^2$
    and information criteria are left blank. The zero-parameter prediction
-   uses $k=0$ both per galaxy and combined, so AIC and BIC equal $\chi^2$
-   and $\chi^2_{\rm red}=\chi^2/n$. For the checked-in 20-galaxy SPARC subset,
-   independent uncut FVS gives $\chi^2=1207.23$, AIC $1287.23$
-   ($k=40$); cutoff FVS with independent ripples gives $\chi^2=936.82$,
-   AIC $1096.82$ ($k=80$). Two-parameter-per-galaxy NFW gives
-   $\chi^2=1657.90$, AIC $1737.90$ ($k=40$). The global uncut FVS fit
-   gives $\chi^2=4640.56$, AIC $4682.56$ ($k=21$); its shared-ripple
-   counterpart gives $\chi^2=4397.88$, AIC $4441.88$ ($k=22$). The
-   legacy peak-anchored zero-parameter prescription gives
-   $\chi^2=62630.52$ ($k=0$), including contributions of $27168.86$ from
-   NGC6946 and $18397.58$ from UGC05253. This is not a result for the new
-   local-coupling prescription. The reported global
-   cutoff fit is worse than the uncut fit; bounded numerical optimization
-   does not establish a global optimum. See the [README](README.md) for all
-   modes, BIC values, plots and full-precision CSV links. These exploratory
-   comparisons are not evidence for a dark-matter replacement or a physical
-   soliton.
+   uses $k=0$, so AIC and BIC equal $\chi^2$ and
+   $\chi^2_{\rm red}=\chi^2/n$ when the prediction is valid. For the full
+   catalog, independent uncut FVS gives $\chi^2=14715.43$, AIC $15415.43$
+   ($k=350$) and beats NFW on raw $\chi^2$ in 137/175 galaxies; cutoff
+   FVS with independent ripples gives $\chi^2=12765.04$, AIC $14165.04$
+   ($k=700$) and wins in 153/175. NFW gives $\chi^2=20325.75$,
+   AIC $21025.75$ ($k=350$). Global uncut FVS gives
+   $\chi^2=104697.01$, AIC $105049.01$ ($k=176$); its shared-ripple
+   counterpart gives $\chi^2=102595.78$, AIC $102949.78$ ($k=177$).
+   CI reported global-search iteration and refinement limits for both FVS models;
+   the global cutoff ratios are near their upper bound, and UGC01281
+   required a core adjustment for physical predictions. These fits are not
+   established global optima.
+
+   For zero-param, UGC01281 has negative predicted total $v^2$, so its
+   individual and full-catalog combined metrics are unavailable. Summing
+   the other 174 galaxies (3,366 points) gives $\chi^2=1080372.45$ and
+   $\chi^2/n=320.97$, with AIC and BIC both $1080372.45$ for $k=0$;
+   NFW gives $\chi^2=20304.41$ on the same galaxies. The local-coupling
+   prediction has lower raw $\chi^2$ for 1/174, not 1/175. See the
+   [README](README.md) for all modes, BIC values, win counts, plots and
+   full-precision CSV links. These exploratory comparisons are not evidence
+   for a dark-matter replacement or a physical soliton.
 4. Roadmap, with decisions and scoring fixed before examining outcomes:
-   (i) evaluate all 175 SPARC galaxies with the zero-parameter local
-   coupling, global shared-$\Sigma_0$, per-galaxy FVS and NFW models on
-   identical data, and report residual diagnostics plus information
-   criteria; the shared scaling is fitted on this sample, not independently
-   validated. (ii) Test whether a local
+   (i) investigate the invalid zero-parameter prediction, assess convergence
+   and residual diagnostics, and validate the shared-$\Sigma_0$ fit on
+   independent data; the shared scaling was fitted on this sample.
+   (ii) Test whether a local
    $\eta_{\rm geom}v_{\rm baryon}^2$ term plus a universal macroscopic
    topological-tension/surface-density floor can improve held-out
    low-surface-brightness dwarf fits without per-galaxy tuning. The suggested

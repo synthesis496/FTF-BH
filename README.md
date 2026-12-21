@@ -171,9 +171,8 @@ The script writes per-galaxy and combined fit metrics to
 and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
-The checked-in fitted summaries and plots use 20 real SPARC galaxies
-(`source=sparc`) and 503 velocity measurements. The CI downloads the full
-175-galaxy catalog and regenerates all five modes. The combined objective sums
+The checked-in summaries and plots use all 175 real SPARC galaxies
+(`source=sparc`) and 3,391 velocity measurements. The combined objective sums
 per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
 and $N+2$ parameters respectively, plus one for a shared ripple; NFW uses
@@ -191,37 +190,41 @@ These exploratory benchmarks do not confirm a dark-matter replacement.
 Combined results from the checked-in `ALL` rows (rounded to two decimals;
 $k$ counts fitted parameters across all galaxies):
 
-| Mode | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Per-galaxy | FVS uncut | 40 | 1207.23 | 2.61 | 1287.23 | 1456.05 |
-| Per-galaxy | FVS cutoff | 60 | 1004.80 | 2.27 | 1124.80 | 1378.04 |
-| Per-galaxy + ripple | FVS uncut + ripple | 60 | 1129.69 | 2.55 | 1249.69 | 1502.93 |
-| Per-galaxy + ripple | FVS cutoff + ripple | 80 | 936.82 | 2.21 | 1096.82 | 1434.47 |
-| Global | FVS uncut | 21 | 4640.56 | 9.63 | 4682.56 | 4771.19 |
-| Global | FVS cutoff | 22 | 4821.06 | 10.02 | 4865.06 | 4957.92 |
-| Global + ripple | FVS uncut + ripple | 22 | 4397.88 | 9.14 | 4441.88 | 4534.73 |
-| Global + ripple | FVS cutoff + ripple | 23 | 4584.54 | 9.55 | 4630.54 | 4727.61 |
-| Legacy zero-param output | Superseded peak-anchored FVS | 0 | 62630.52 | 124.51 | 62630.52 | 62630.52 |
-| All comparisons | NFW (two parameters per galaxy) | 40 | 1657.90 | 3.58 | 1737.90 | 1906.72 |
+| Mode | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Galaxies with lower $\chi^2$ than NFW |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Per-galaxy | FVS uncut | 350 | 14715.43 | 4.84 | 15415.43 | 17560.54 | 137/175 |
+| Per-galaxy | FVS cutoff | 525 | 13304.38 | 4.64 | 14354.38 | 17572.05 | 150/175 |
+| Per-galaxy + ripple | FVS uncut + ripple | 525 | 13815.58 | 4.82 | 14865.58 | 18083.24 | 146/175 |
+| Per-galaxy + ripple | FVS cutoff + ripple | 700 | 12765.04 | 4.74 | 14165.04 | 18455.25 | 153/175 |
+| Global | FVS uncut | 176 | 104697.01 | 32.57 | 105049.01 | 106127.69 | 20/175 |
+| Global | FVS cutoff | 177 | 91992.62 | 28.62 | 92346.62 | 93431.43 | 24/175 |
+| Global + ripple | FVS uncut + ripple | 177 | 102595.78 | 31.92 | 102949.78 | 104034.59 | 20/175 |
+| Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
+| Zero-param | Local-coupling FVS | 0 | unavailable | unavailable | unavailable | unavailable | 1/174 valid |
+| All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
-On this subset, independently fitted uncut FVS and cutoff FVS with ripple
-have lower $\chi^2$ and AIC than NFW, although the latter uses twice as many
-parameters as NFW. AIC and BIC penalize the added parameters differently.
-The reported global cutoff fit is worse than the uncut fit; the bounded
-numerical search does not establish a global optimum. The shared-density
-global fits are substantially worse,
-the historical peak-anchored zero-parameter prescription performed
-particularly poorly: NGC6946 and UGC05253 contributed 27168.86 and 18397.58
-to its $\chi^2$, respectively. That sampled-peak model is superseded by the
-local-coupling prescription described above, so this legacy row is not a
-result for the current model. The checked-in zero-parameter CSV and plot
-will be regenerated when the full-catalog CI runs; the 20-galaxy sample for
-the other four modes was selected by evenly spaced filenames and is not
-representative or held out. Broader conclusions require the full catalog and
-independent validation.
+Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
+penalize extra parameters. Independently fitted FVS variants have lower
+combined $\chi^2$, AIC and BIC than NFW, while these budget-limited global
+fits are substantially worse. The CI reported global-search iteration and
+local-refinement limits for both FVS models; the results do not establish a
+global optimum. The cutoff ratios are near the upper search bound, and
+UGC01281 required a core adjustment for physical predictions. In particular,
+the worse reported global cutoff-with-ripple result does not imply that
+adding a parameter intrinsically worsens the optimum.
 
-Each plot shows the first four galaxies, not the entire subset; linked CSVs
-contain all 20 and the combined metrics.
+The zero-parameter local coupling is invalid for UGC01281 because its
+predicted total $v^2$ is negative at a sampled radius. Its individual and
+full-catalog `ALL` metrics are therefore blank. For the other 174 galaxies
+(3,366 points), summing the valid per-galaxy rows gives $\chi^2=1080372.45$
+and $\chi^2/n=320.97$; with $k=0$, the corresponding partial-sample AIC and
+BIC are also 1080372.45. NFW has $\chi^2=20304.41$ on those same 174
+galaxies, and the zero-parameter model wins 1/174 (NGC2976). These partial
+figures are not full-catalog `ALL` metrics. Neither the fitted shared law
+nor the phenomenological local coupling is independently validated.
+
+Each updated plot shows the first four galaxies, not the entire catalog;
+linked CSVs contain all 175 and the combined metrics.
 
 | Mode and summary | Checked-in comparison plot |
 | --- | --- |
@@ -229,7 +232,7 @@ contain all 20 and the combined metrics.
 | [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
 | [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
-| [Legacy zero-param output](results/track_c_galaxy_summary_zero_param.csv) | ![Legacy peak-anchored SPARC comparison; to be regenerated for the local-coupling model](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
+| [Zero-parameter local coupling](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter local-coupling SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
 The current
 [injection summary](results/injection_summary.csv) records 22/200 null and
