@@ -165,27 +165,40 @@ def sparc_baryon_squared(curve):
             + BULGE_MASS_TO_LIGHT * signed_square(curve.bulge))
 
 
-class InvalidZeroParameterPrediction(ValueError):
-    """The zero-parameter model predicts an unphysical velocity."""
-
-
 def zero_param_prediction(curve, baryon_squared):
-    """Predict the halo from the self-affine velocity-floor prescription."""
+    """Predict a quantized cored halo using fixed baryonic-derived scales."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
-    if baryon_squared.shape != curve.radius.shape or not np.all(np.isfinite(baryon_squared)):
+    radius = np.asarray(curve.radius, dtype=float)
+    if (baryon_squared.shape != radius.shape or not np.all(np.isfinite(baryon_squared))
+            or radius.size == 0 or np.any(~np.isfinite(radius)) or np.any(radius <= 0)):
         raise ValueError(f"{curve.name}: invalid baryonic velocity-squared template")
     positive_baryon = np.maximum(baryon_squared, 0)
-    floor_squared = V_FLOOR_KM_S**2
-    halo_squared = (ETA_GEOM * positive_baryon
-                    + floor_squared * (positive_baryon
-                                       / (positive_baryon + ETA_GEOM * floor_squared)))
+    peak = float(np.max(positive_baryon))
+    characteristic_speed = np.sqrt(peak)
+    target = np.sqrt(ETA_GEOM) * characteristic_speed + np.sqrt(
+        characteristic_speed * V_FLOOR_KM_S)
+    level = (int(np.rint((np.log(C_KM_S) - np.log(target)) / np.log(PHI)))
+             if target > 0 else 19)
+    amplitude = C_KM_S * PHI**(-level)
+    order = np.argsort(radius, kind="stable")
+    radii, baryons = radius[order], positive_baryon[order]
+    if np.all(baryons == baryons[0]):
+        half_radius = float(np.median(radii))
+    else:
+        index = int(np.flatnonzero(baryons >= 0.5 * peak)[0])
+        half_radius = (float(radii[0]) if index == 0 else
+                       float(np.interp(0.5 * peak, baryons[index - 1:index + 1],
+                                       radii[index - 1:index + 1])))
+    core = max(half_radius / PHI, 0.1)
+    halo_squared = halo_velocity_squared(radius, "fvs_uncut", [amplitude, core])
     total = baryon_squared + halo_squared
     if np.any(~np.isfinite(total)):
         raise ValueError(f"{curve.name}: zero-parameter total velocity squared is not finite")
     if np.any(total < 0):
-        raise InvalidZeroParameterPrediction(
-            f"{curve.name}: zero-parameter prediction has invalid total velocity squared")
-    predicted = np.sqrt(total)
+        warnings.warn(f"{curve.name}: zero-parameter prediction clamps "
+                      f"{np.count_nonzero(total < 0)} negative total velocity-squared values to zero",
+                      RuntimeWarning)
+    predicted = np.sqrt(np.maximum(total, 0))
     chi2 = float(np.sum(((predicted - curve.observed) / curve.error)**2))
     if not np.isfinite(chi2):
         raise ValueError(f"{curve.name}: zero-parameter chi-squared is not finite")
@@ -418,7 +431,7 @@ def main(argv=None, _cache=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or zero-parameter Version 3")
+                        help="independent fits, shared density, or zero-parameter Version 4")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     parser.add_argument("--all-modes", action="store_true",
@@ -473,13 +486,7 @@ def main(argv=None, _cache=None):
             density = ratio = epsilon = None
             fits = []
             for curve, baryon in curves:
-                try:
-                    params, chi2, predicted = zero_param_prediction(curve, baryon)
-                except InvalidZeroParameterPrediction as error:
-                    warnings.warn(f"{error}; prediction and aggregate metrics unavailable",
-                                  RuntimeWarning)
-                    params, chi2 = [], None
-                    predicted = np.full_like(curve.radius, np.nan)
+                params, chi2, predicted = zero_param_prediction(curve, baryon)
                 rows.append(metric_row(curve.name, source, label, len(curve.radius), 0,
                                        chi2, params, baryon_model, args.fit_mode))
                 fits.append((params, chi2, predicted))

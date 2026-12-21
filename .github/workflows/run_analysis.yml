@@ -107,12 +107,8 @@ jobs:
               if suffix == '_zero_param':
                   zero = [row for row in rows if row['model'] == 'fvs_zero_param']
                   assert len(zero) == 176, f'{path}: expected 175 galaxies plus ALL'
-                  assert all(row['n_fitted'] == '0' for row in zero), f'{path}: expected k=0'
-                  invalid = [row for row in zero if row['galaxy'] != 'ALL' and not row['chi2']]
-                  combined = next(row for row in zero if row['galaxy'] == 'ALL')
-                  assert bool(combined['chi2']) == (not invalid), f'{path}: invalid combined metric'
-                  assert all(all(not row[key] for key in ('chi2_red', 'aic', 'bic'))
-                             for row in invalid), f'{path}: invalid prediction has metrics'
+                  assert all(row['n_fitted'] == '0' and row['chi2'] for row in zero), \
+                      f'{path}: expected k=0 and metrics for every galaxy and ALL'
           files = ['results/track_b_detector_summary.csv'] + [
               f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]
           assert all(list(csv.DictReader(Path(f).open())) for f in files)

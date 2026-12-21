@@ -331,32 +331,37 @@ not the geometric normalization or a parameter-free Fibonacci-time
 prediction. The global constant $\eta_{\rm geom}$ remains fixed in the
 original ansatz, not a fitted parameter.
 
-Alongside the cored profile, Version 3 is a zero-free-parameter
-phenomenological Fibonacci self-affine velocity staircase:
+Alongside the fitted cored profile, Version 4 is a zero-free-parameter
+phenomenological discrete staircase and cored soliton prescription:
 
 $$
-v_{\rm halo}^2(r)=\eta_{\rm geom}v_{\rm bar,+}^2(r)
-+v_{\rm floor}^2\frac{v_{\rm bar,+}^2(r)}
-{v_{\rm bar,+}^2(r)+\eta_{\rm geom}v_{\rm floor}^2},
-\qquad
-v_{\rm bar,+}^2(r)=\max(v_{\rm baryon}^2(r),0),\quad
-v_{\rm floor}=c\varphi^{-17},
-\qquad
-\eta_{\rm geom}=\frac{212}{248\varphi},\qquad
-\varphi=\frac{1+\sqrt{5}}{2}.
+v_{\rm bar,char}=\sqrt{\max_r\max(v_{\rm baryon}^2(r),0)},\quad
+v_{\rm target}=\sqrt{\eta_{\rm geom}}\,v_{\rm bar,char}
++\sqrt{v_{\rm bar,char}\,c\varphi^{-17}},
+\quad n=\operatorname{round}\!\left(\log_\varphi\frac{c}{v_{\rm target}}\right),
+\quad v_{\rm sol,\infty}=c\varphi^{-n}.
 $$
 
-For $c=299792.458\,{\rm km\,s^{-1}}$, the specified exponent gives
-$v_{\rm floor}\simeq83.952\,{\rm km\,s^{-1}}$. The added term is
-approximately $v_{\rm bar,+}^2/\eta_{\rm geom}$ at small positive baryonic
-speeds and saturates to $v_{\rm floor}^2$ at large speeds. The constants are
-fixed, not fitted; the prediction depends on the supplied baryonic templates
-and, for SPARC stars, fixed mass-to-light ratios. The predicted total
-$v^2=v_{\rm baryon}^2+v_{\rm halo}^2$ must be nonnegative at every sampled
-radius; invalid curves trigger an explicit warning and the full combined
-metric is withheld. The Version 3 prescription has $k=0$ free parameters.
-This smooth interpolation is a phenomenological ansatz, not a derivation
-of discrete scale covariance or an independently validated consequence of
+Here $\eta_{\rm geom}=212/(248\varphi)$, $\varphi=(1+\sqrt5)/2$, and
+$c=299792.458\,{\rm km/s}$. When $v_{\rm target}=0$, $n=19$; ties round to
+even. Sort samples by radius, linearly interpolate the first crossing of
+half the peak positive baryonic velocity squared to obtain $r_{\rm half}$,
+and use the median radius for a flat template. Then
+
+$$
+r_c=\max(r_{\rm half}/\varphi,0.1\,{\rm kpc}),\qquad
+v_{\rm halo}^2=v_{\rm sol,\infty}^2
+\left(1-\frac{r_c}{r}\arctan\frac{r}{r_c}\right),\quad
+v_{\rm tot}=\sqrt{\max(v_{\rm baryon}^2+v_{\rm halo}^2,0)}.
+$$
+
+The script warns when the unclamped total velocity squared is negative.
+Clamping is a numerical prescription, not a demonstration of a physical
+curve. The scales depend on supplied baryonic templates and fixed stellar
+mass-to-light ratios; they are not fitted to observed velocities, so the
+reported count is $k=0$. Baryonic uncertainties and model-selection costs
+are not included. The prescription is an exploratory ansatz, not a
+derivation of discrete scale covariance or independently validated
 Fibonacci-time dynamics.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
@@ -373,8 +378,8 @@ gas, stellar-disk, and bulge velocity templates; it does not pretend these
 columns specify a unique exponential-disk mass and scale. The checked-in
 real-data comparisons use all 175 public SPARC galaxies and 3,391 velocity
 measurements, with the fixed stellar mass-to-light ratios stated in Section 6.
-The Version 3 prediction is unphysical when a signed baryonic template
-produces negative total velocity squared.
+The Version 4 unclamped prediction is unphysical where the signed baryonic
+template produces negative total velocity squared.
 
 For finite
 $M_{\rm baryon,tot}$, the smooth curve tends to $v_{\rm sol,\infty}$ as
@@ -527,7 +532,7 @@ couplings cannot be silently refitted independently for each track.
    The downloader tries
    the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
    first. This sample is not held out; the checked-in zero-parameter CSV and
-   plot use the Version 3 self-affine prescription.
+   plot use the Version 4 cored staircase prescription.
    `track_c_galaxies/galaxy_rotation_test.py` reads local files without
    network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
@@ -544,7 +549,7 @@ couplings cannot be silently refitted independently for each track.
    stellar mass-to-light ratios are 0.5 for disks and 0.7 for bulges, and
    the gas template is used as supplied. The earlier total-mass normalization
    above is not enforced on fitted models. The separate `zero-param` mode
-   uses the Version 3 self-affine velocity prescription above and compares it
+   uses the Version 4 cored staircase prescription above and compares it
    against independently fitted uncut/cutoff FVS and NFW models; it uses the
    supplied baryonic template and does not support a fitted ripple. Global
    differential evolution is capped at 40 iterations with population
@@ -562,7 +567,7 @@ couplings cannot be silently refitted independently for each track.
    $\chi^2_{\rm red}=\chi^2/n$ when the prediction is valid. For the full
    catalog, independent uncut FVS gives $\chi^2=14715.43$, AIC $15415.43$
    ($k=350$) and beats NFW on raw $\chi^2$ in 137/175 galaxies; cutoff
-   FVS with independent ripples gives $\chi^2=12765.04$, AIC $14165.04$
+   FVS with independent ripples gives $\chi^2=12764.78$, AIC $14164.78$
    ($k=700$) and wins in 153/175. NFW gives $\chi^2=20325.75$,
    AIC $21025.75$ ($k=350$). Global uncut FVS gives
    $\chi^2=104697.01$, AIC $105049.01$ ($k=176$); its shared-ripple
@@ -572,22 +577,20 @@ couplings cannot be silently refitted independently for each track.
    required a core adjustment for physical predictions. These fits are not
    established global optima.
 
-   Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
-   Section 4, with no free parameters. UGC01281 has negative predicted
-   total $v^2$, so its individual and full-catalog combined metrics are
-   withheld with a warning. Summing the other 174 galaxies (3,366 points)
-   gives $\chi^2=592857.86$, $\chi^2/n=176.13$, and partial-sample AIC
-   and BIC of 592857.86 ($k=0$); NFW gives $\chi^2=20304.41$ on the same
-   galaxies. Version 3 beats NFW on raw $\chi^2$ in 2/174 valid galaxies.
+   Version 4 gives $\chi^2=2510885.53$, $\chi^2_{\rm red}=740.46$, and
+   AIC and BIC of 2510885.53 ($k=0$) over all 175 galaxies and 3,391
+   points; it beats NFW on raw $\chi^2$ in 5/175 galaxies. UGC01281 has
+   one negative unclamped total $v^2$; the requested zero clamp produces
+   a numerical output there, not a physically valid prediction.
    See the [README](README.md) for all modes, BIC values,
    win counts, plots and full-precision CSV links. These exploratory
    comparisons are not evidence for a dark-matter replacement or a physical
    soliton.
 4. Roadmap, with decisions and scoring fixed before examining outcomes:
-   (i) assess Version 3 residuals and validate the
+   (i) assess Version 4 residuals and validate the
    shared-$\Sigma_0$ fit on independent data; the shared scaling was fitted
    on this sample.
-   (ii) Test whether the fixed Version 3 prescription improves held-out
+   (ii) Test whether the fixed Version 4 prescription improves held-out
    low-surface-brightness dwarf fits without per-galaxy tuning. The suggested
    $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
    measured or derived surface density: the dimensional mapping to
