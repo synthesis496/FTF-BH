@@ -25,12 +25,17 @@ Omit `--subset` to extract all `.dat` files. The filename-spaced subset is
 reproducible, not a statistically representative sample. The script does
 not remove existing files; use a clean `data/sparc/` directory when an exact
 subset is required, and review the files and applicable usage terms before
-committing. The downloader tries the Zenodo mirror first and the SPARC
-website second. CI adds the extracted files to any checked-in data but does
-not commit the downloaded inputs. CI caches the `.dat` files and downloads
-the archive when fewer than or more than 175 files are present. Download or
-extraction errors fail the workflow rather than generating synthetic CI
-results.
+committing. The downloader tries each source twice with a 30-second timeout:
+the Zenodo mirror first, the SPARC GitHub archive second, and the HTTPS SPARC
+website third. The GitHub archive
+is pinned to commit `4f9e2396b709bd3a2778561fd147fa04148dc4c4`; it includes
+one malformed NGC0891 row, which is replaced from a separately pinned copy
+only after its SHA-256 matches
+`646e25cf1943a57f5a3da9d86126298bd5d38419f62a70664e2b7f7bb3247a34`.
+CI adds extracted files to any checked-in data but does not commit downloaded
+inputs. CI caches the `.dat` files and downloads the archive when the cache
+does not contain exactly 175 files. Download or extraction errors fail the
+workflow rather than generating synthetic CI results.
 
 Generated numerical summaries belong in `results/`, not here. Track C
 automatically reads `data/sparc/*.dat` when present and falls back to

@@ -1,3 +1,4 @@
+import hashlib
 import io
 from pathlib import Path
 import tempfile
@@ -32,36 +33,58 @@ class FetchSparcTests(unittest.TestCase):
             self.assertEqual(request.full_url,
                              "https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1")
             self.assertEqual(request.get_header("User-agent"), fetch_sparc.USER_AGENT)
-            self.assertEqual(download.call_args.kwargs, {"timeout": 60})
+            self.assertEqual(download.call_args.kwargs,
+                             {"timeout": fetch_sparc.DOWNLOAD_TIMEOUT})
             self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
 
     def test_primary_failure_uses_fallback_with_user_agent(self):
-        archive = make_archive([("one.dat", "one")])
+        correction = b"corrected NGC0891"
+        archive = make_archive([
+            ("RCFM/data/Sparc/Rotmod_LTG/NGC0891_rotmod.dat", "malformed"),
+            ("RCFM/data/Sparc/Rotmod_LTG/one.dat", "one"),
+            ("RCFM/unrelated/hidden.dat", "hidden"),
+        ])
+        responses = [URLError("offline"), URLError("offline"),
+                     io.BytesIO(archive), io.BytesIO(correction)]
         with tempfile.TemporaryDirectory() as temporary:
-            with patch.object(fetch_sparc, "OUTPUT_DIR", Path(temporary)), \
-                    patch.object(fetch_sparc, "urlopen",
-                                 side_effect=[URLError("offline"), io.BytesIO(archive)]) as download, \
-                    patch("sys.argv", ["fetch_sparc.py"]):
+            with (patch.object(fetch_sparc, "OUTPUT_DIR", Path(temporary)),
+                  patch.object(fetch_sparc, "GITHUB_CORRECTION_SHA256",
+                               hashlib.sha256(correction).hexdigest()),
+                  patch.object(fetch_sparc, "urlopen",
+                               side_effect=responses) as download,
+                  patch.object(fetch_sparc.time, "sleep"),
+                  patch("sys.argv", ["fetch_sparc.py"])):
                 fetch_sparc.main()
             requests = [call.args[0] for call in download.call_args_list]
             self.assertEqual([request.full_url for request in requests],
-                             [fetch_sparc.ARCHIVE_URL, "http://astroweb.case.edu/SPARC/Rotmod_LTG.zip"])
+                             [fetch_sparc.ARCHIVE_URL, fetch_sparc.ARCHIVE_URL,
+                              fetch_sparc.GITHUB_MIRROR_URL,
+                              fetch_sparc.GITHUB_CORRECTION_URL])
             self.assertTrue(all(request.get_header("User-agent") == fetch_sparc.USER_AGENT
                                 for request in requests))
             self.assertEqual((Path(temporary) / "one.dat").read_text(), "one")
+            self.assertEqual((Path(temporary) / "NGC0891_rotmod.dat").read_bytes(), correction)
+            self.assertFalse((Path(temporary) / "hidden.dat").exists())
 
     def test_network_failure_is_distinguished_from_invalid_archive(self):
         with patch("sys.argv", ["fetch_sparc.py"]), \
-                patch.object(fetch_sparc, "urlopen", side_effect=URLError("offline")) as download:
+                patch.object(fetch_sparc, "urlopen", side_effect=URLError("offline")) as download, \
+                patch.object(fetch_sparc.time, "sleep"):
             with self.assertRaises(SystemExit) as result:
                 fetch_sparc.main()
             self.assertEqual(result.exception.code, 75)
-            self.assertEqual(download.call_count, 2)
+            self.assertEqual(download.call_count, 3 * fetch_sparc.DOWNLOAD_ATTEMPTS)
+        def bad_archive(*args, **kwargs):
+            return io.BytesIO(b"bad zip")
+
         with patch("sys.argv", ["fetch_sparc.py"]), \
-                patch.object(fetch_sparc, "urlopen", return_value=io.BytesIO(b"bad zip")):
-            from zipfile import BadZipFile
-            with self.assertRaises(BadZipFile):
+                patch.object(fetch_sparc, "urlopen",
+                             side_effect=bad_archive) as download, \
+                patch.object(fetch_sparc.time, "sleep"):
+            with self.assertRaises(SystemExit) as result:
                 fetch_sparc.main()
+            self.assertEqual(result.exception.code, 75)
+            self.assertEqual(download.call_count, 3 * fetch_sparc.DOWNLOAD_ATTEMPTS)
 
     def test_extract_all_and_even_subset(self):
         archive = make_archive([(f"rotmod/{name}_rotmod.dat", name)

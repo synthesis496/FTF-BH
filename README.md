@@ -161,7 +161,7 @@ python3 track_c_galaxies/galaxy_rotation_test.py --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
 python3 track_c_galaxies/galaxy_rotation_test.py --all-modes
-# Compare the zero-parameter Version 5 spiral with fitted FVS and NFW:
+# Compare the zero-parameter Version 6 spiral with fitted FVS and NFW:
 python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode zero-param
 ```
 
@@ -204,13 +204,26 @@ density is not guaranteed, and an uncut nonzero ripple has no strict
 asymptotic velocity limit. The spherical spiral profile is a phenomenological
 standing-wave analogy, not a derived vortex or observed spiral structure.
 
-`--fit-mode zero-param` is Version 5, a phenomenological Fibonacci-time
-spiral-like soliton prescription with no fitted parameters:
+`--fit-mode zero-param` is Version 6, a phenomenological Fibonacci-time
+spiral-like soliton prescription with no fitted parameters. The baryonic
+potential scale selects a continuous phase index and mixes adjacent
+golden-ratio velocity modes:
 
 $$
 B=\max_r |v_{\rm baryon}^2(r)|,\quad
 r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
-v_{\rm sol,0}^2=v_{\rm floor}^2\frac{B}{B+\eta_{\rm geom}v_{\rm floor}^2},
+B_{\rm safe}=\max(B,10^{-12}\,({\rm km\,s^{-1}})^2),\quad
+x=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
+n=\lfloor x\rfloor,\quad\delta=x-n,
+$$
+$$
+w(\delta)=\frac{\delta^\varphi}
+{\delta^\varphi+(1-\delta)^\varphi\varphi^{-1}},\quad
+v_n=c\varphi^{-n},\quad v_{n+1}=c\varphi^{-(n+1)},
+$$
+$$
+v_{\rm mode}^2=v_n^2[1-w(\delta)]+v_{n+1}^2w(\delta),\quad
+v_{\rm sol,0}^2=v_{\rm mode}^2\frac{B}{B+\eta_{\rm geom}v_{\rm mode}^2},
 $$
 $$
 \theta_\varphi(r)=\frac{\ln(1+r/r_{\rm char})}{\ln\varphi},\quad
@@ -219,28 +232,32 @@ h(r)=\eta_{\rm geom}|v_{\rm baryon}^2(r)|
 \quad v_{\rm halo}^2(r)=\max(h(r),-v_{\rm baryon}^2(r)),
 $$
 $$
-v_{\rm floor}=c\varphi^{-17},\qquad
 \eta_{\rm geom}=\frac{212}{248\varphi},\quad
 \varphi=\frac{1+\sqrt5}{2}.
 $$
 
-With $c=299792.458\,{\rm km/s}$, $v_{\rm floor}\simeq83.952\,{\rm km/s}$.
-The phase is evaluated with the Taylor limit
+Here $c=299792.458\,{\rm km/s}$ and $B_{\rm safe}$ only prevents the
+logarithm from being undefined for a zero or tiny baryonic template; the
+amplitude uses the unmodified $B$. The weight extends continuously to
+$w(0)=0$ and $w(1)=1$ and has an asymmetric midpoint at
+$\delta=(1+\varphi^{1/\varphi})^{-1}\simeq0.426$. It smoothly interpolates
+between adjacent modes, an asymmetric Devil's-staircase ansatz. The phase
+uses the Taylor limit
 $1-\sin\theta/\theta\simeq\theta^2/6$ near zero. The characteristic radius
 is the sampled peak's radius; if it is zero, the smallest positive sampled
 radius is used, or 1 kpc if none exists. The maximum is the minimum positivity
-correction: the stated spiral profile alone gives negative total $v^2$ at two
-UGC01281 points in the checked-in catalog. The sinc-shaped phase profile is
-continuous and has damped oscillations in log radius; it is not literally
-non-smooth. Its soliton term approaches $v_{\rm sol,0}^2$ at large radius,
-but the total curve need not be monotonic at finite radii. The prescription
-compares against independently fitted uncut/cutoff FVS and NFW on the same
-data, while retaining $k=0$. It uses the selected fixed baryonic inputs (synthetic
-disk or SPARC templates, including adopted stellar mass-to-light ratios),
-not parameters fitted to the rotation curve, and cannot be combined with
-`--fit-ripple`. Baryonic and observational uncertainties are not included.
-This remains a phenomenological ansatz, not a derived phase-lag law or an
-independently validated prediction.
+correction to enforce nonnegative total $v^2$. The sinc-shaped phase
+profile is continuous and has damped oscillations in log radius; it is not
+literally non-smooth. Its soliton term approaches $v_{\rm sol,0}^2$ at
+large radius, but the total curve need not be monotonic at finite radii.
+The prescription compares against independently fitted uncut/cutoff FVS
+and NFW on the same data, while retaining $k=0$. It uses the selected fixed
+baryonic inputs (synthetic disk or SPARC templates, including adopted
+stellar mass-to-light ratios), not parameters fitted to the rotation
+curve, and cannot be combined with `--fit-ripple`. Baryonic and
+observational uncertainties are not included. This remains a
+phenomenological ansatz, not a derived phase-lag law or an independently
+validated prediction.
 
 The earlier normalization using total baryonic mass and disk scale is
 **not imposed** on the fitted models. The shared law is estimated on the
@@ -269,8 +286,10 @@ and plots up to the first four galaxies in
 `track_c_galaxies/galaxy_rotation_comparison.png`. Optional modes append
 `_global`, `_ripple`, `_global_ripple`, or `_zero_param` to both filenames.
 The checked-in summaries and plots use all 175 real SPARC galaxies
-(`source=sparc`) and 3,391 velocity measurements. The Version 5 results use
-the public [Rotmod mirror at commit 84b581a](https://github.com/carsondowns-cte/Rotmod_LTG/tree/84b581a5a197975ee7b21314a82e843d1e748a07).
+(`source=sparc`) and 3,391 velocity measurements. The checked-in Version 6
+benchmark uses the 175-file SPARC catalog fingerprinted in
+[`data/README.md`](data/README.md); the downloader falls back to a pinned
+GitHub mirror and verifies the corrected NGC0891 file by SHA-256.
 The combined objective sums
 per-galaxy $\chi^2$ values; `ALL` rows count every fitted
 parameter once. For $N$ galaxies, global uncut and cutoff fits use $N+1$
@@ -372,7 +391,8 @@ $k$ counts fitted parameters across all galaxies):
 | Global | FVS cutoff | 177 | 91992.62 | 28.62 | 92346.62 | 93431.43 | 24/175 |
 | Global + ripple | FVS uncut + ripple | 177 | 102595.78 | 31.92 | 102949.78 | 104034.59 | 20/175 |
 | Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
-| Zero-param V5 | Fibonacci-time spiral | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
+| Zero-param V5 baseline | Fixed $\varphi^{-17}$ spiral scale | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
+| Zero-param V6 | Nonlinear two-mode superposition | 0 | 862256.39 | 254.28 | 862256.39 | 862256.39 | 1/175 |
 | All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
@@ -392,11 +412,12 @@ UGC01281 required a core adjustment for physical predictions. In particular,
 the worse reported global cutoff-with-ripple result does not imply that
 adding a parameter intrinsically worsens the optimum.
 
-For UGC01281 at 0.08 and 0.23 kpc, the uncorrected Version 5 total
-$v^2$ is $-15.44$ and $-11.77\,({\rm km/s})^2$; the positivity correction
-sets both to zero. Version 5 beats NFW on raw $\chi^2$ in 3/175 galaxies.
-Neither the fitted shared law nor the phenomenological prescription is
-independently validated.
+The V6 full-sample $\chi^2$ is 35.42% higher than the Version 5 baseline,
+and its raw per-galaxy $\chi^2$ is lower than NFW in only 1/175 galaxies
+(versus 3/175 for Version 5). Thus this implementation does not improve the
+catalog aggregate or win count despite its intended motivation; this is an
+in-sample result, not a held-out test. Neither version is independently
+validated.
 
 Each updated plot shows the first four galaxies, not the entire catalog;
 linked CSVs contain all 175 and the combined metrics.
@@ -407,7 +428,7 @@ linked CSVs contain all 175 and the combined metrics.
 | [Per-galaxy + ripple](results/track_c_galaxy_summary_ripple.csv) | ![Per-galaxy SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_ripple.png) |
 | [Global](results/track_c_galaxy_summary_global.csv) | ![Global SPARC fits](track_c_galaxies/galaxy_rotation_comparison_global.png) |
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
-| [Zero-parameter V5 spiral](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 5 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
+| [Zero-parameter V6 spiral](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 6 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
 The current [injection summary](results/injection_summary.csv) records 16/200
 null and 48/200 echo trials at $p\le0.05$. The null false-positive fraction

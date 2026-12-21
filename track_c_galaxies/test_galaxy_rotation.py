@@ -14,6 +14,18 @@ from sparc_loader import load_sparc_directory, load_sparc_file
 
 
 class GalaxyRotationTest(unittest.TestCase):
+    def expected_v6_soliton_squared(self, peak):
+        safe_peak = max(peak, galaxy.MIN_BARYON_SPEED2)
+        x = np.log(galaxy.C_KM_S / np.sqrt(safe_peak)) / np.log(galaxy.PHI)
+        n = np.floor(x)
+        delta = x - n
+        weight = (delta**galaxy.PHI / (
+            delta**galaxy.PHI + (1 - delta)**galaxy.PHI / galaxy.PHI))
+        mode_n2 = (galaxy.C_KM_S * galaxy.PHI**-n)**2
+        mode_n1_2 = (galaxy.C_KM_S * galaxy.PHI**-(n + 1))**2
+        mode2 = mode_n2 * (1 - weight) + mode_n1_2 * weight
+        return mode2 * peak / (peak + galaxy.ETA_GEOM * mode2) if peak else 0
+
     def test_geometric_factors(self):
         self.assertAlmostEqual(galaxy.ETA_GEOM, 0.5283193775, places=9)
         self.assertAlmostEqual(np.sqrt(galaxy.ETA_GEOM), 0.7268558162, places=9)
@@ -195,10 +207,9 @@ class GalaxyRotationTest(unittest.TestCase):
                 self.assertEqual(int(zero["n_fitted"]), 0)
                 self.assertEqual(zero["amplitude_km_s"], "")
                 self.assertEqual(zero["scale_kpc"], "")
-                floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
                 peak_index = np.argmax(np.abs(baryon_squared))
                 peak = np.abs(baryon_squared[peak_index])
-                soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                soliton = self.expected_v6_soliton_squared(peak)
                 theta = np.log1p(radii / radii[peak_index]) / np.log(galaxy.PHI)
                 spiral = np.where(np.abs(theta) < 1e-3, theta**2 / 6,
                                   1 - np.sin(theta) / theta)
@@ -241,10 +252,9 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertEqual(len(zero), 3)
             for curve, baryon in galaxy.synthetic_curves("disk"):
                 row = next(row for row in zero if row["galaxy"] == curve.name)
-                floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
                 peak_index = np.argmax(np.abs(baryon))
                 peak = np.abs(baryon[peak_index])
-                soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+                soliton = self.expected_v6_soliton_squared(peak)
                 theta = np.log1p(curve.radius / curve.radius[peak_index]) / np.log(galaxy.PHI)
                 spiral = np.where(np.abs(theta) < 1e-3, theta**2 / 6,
                                   1 - np.sin(theta) / theta)
@@ -269,6 +279,26 @@ class GalaxyRotationTest(unittest.TestCase):
                 if row["model"] == "nfw":
                     self.assertEqual(int(row["n_fitted"]), 4 if row["galaxy"] == "ALL" else 2)
 
+    def test_quantized_plateau_weight_boundaries_midpoint_and_monotonicity(self):
+        delta = np.linspace(0, 1, 1001)
+        weight = galaxy.quantized_plateau_weight(delta)
+        self.assertEqual(float(galaxy.quantized_plateau_weight(0)), 0.0)
+        self.assertEqual(float(galaxy.quantized_plateau_weight(1)), 1.0)
+        self.assertTrue(np.all(np.isfinite(weight)))
+        self.assertTrue(np.all(np.diff(weight) > 0))
+        midpoint = 1 / (1 + galaxy.PHI**(1 / galaxy.PHI))
+        self.assertAlmostEqual(float(galaxy.quantized_plateau_weight(midpoint)), 0.5)
+        with self.assertRaisesRegex(ValueError, "detuning"):
+            galaxy.quantized_plateau_weight(1.01)
+
+    def test_quantized_plateau_scale_is_finite_for_small_baryons(self):
+        for peak in (0, 1e-300, galaxy.MIN_BARYON_SPEED2 / 2):
+            mode_squared, soliton_squared = galaxy.quantized_plateau_scale(peak)
+            self.assertTrue(np.isfinite(mode_squared))
+            self.assertTrue(np.isfinite(soliton_squared))
+            self.assertGreaterEqual(mode_squared, 0)
+            self.assertGreaterEqual(soliton_squared, 0)
+
     def test_zero_param_signed_baryons_and_invalid_prediction(self):
         from sparc_loader import RotationCurve
 
@@ -280,10 +310,9 @@ class GalaxyRotationTest(unittest.TestCase):
         params, _, _ = galaxy.zero_param_prediction(curve, baryon)
         self.assertEqual(params, [])
         self.assertAlmostEqual(galaxy.ETA_GEOM, 212 / (248 * galaxy.PHI))
-        floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
         peak_index = np.argmax(np.abs(baryon))
         peak = np.abs(baryon[peak_index])
-        soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+        soliton = self.expected_v6_soliton_squared(peak)
         theta = np.log1p(r / r[peak_index]) / np.log(galaxy.PHI)
         profile = 1 - np.sinc(theta / np.pi)
         halo_squared = galaxy.ETA_GEOM * np.abs(baryon) + soliton * profile
@@ -296,7 +325,7 @@ class GalaxyRotationTest(unittest.TestCase):
         self.assertEqual(prediction[0], 0.)
         self.assertTrue(np.all(np.isfinite(prediction)))
         with np.errstate(over="ignore"), self.assertRaisesRegex(
-                ValueError, "total velocity squared is not finite"):
+                ValueError, "velocity squared is not finite"):
             galaxy.zero_param_prediction(curve, np.full(4, 1.7e308))
 
     def test_zero_param_ugc01281_positivity_correction(self):
@@ -306,10 +335,9 @@ class GalaxyRotationTest(unittest.TestCase):
         curve = RotationCurve("UGC01281", radius, np.ones(3), np.ones(3),
                               np.zeros(3), np.zeros(3), np.zeros(3))
         baryon = np.array([-33.0975, -27.92125, 584.77805])
-        floor2 = galaxy.V_FLOOR_KM_S**2
         peak_index = np.argmax(np.abs(baryon))
         peak = np.abs(baryon[peak_index])
-        soliton = floor2 * peak / (peak + galaxy.ETA_GEOM * floor2)
+        soliton = self.expected_v6_soliton_squared(peak)
         theta = np.log1p(radius / radius[peak_index]) / np.log(galaxy.PHI)
         raw_halo = galaxy.ETA_GEOM * np.abs(baryon) + soliton * (1 - np.sinc(theta / np.pi))
         self.assertTrue(np.all(baryon[:2] + raw_halo[:2] < 0))
@@ -325,11 +353,10 @@ class GalaxyRotationTest(unittest.TestCase):
         radius = np.array([0., 1., 10., 1e9])
         curve = RotationCurve("example", radius, np.ones(4), np.ones(4),
                               np.zeros(4), np.zeros(4), np.zeros(4))
-        floor2 = (299792.458 * ((1 + np.sqrt(5)) / 2)**-17)**2
         baryon = np.array([100., 1., 0., 0.])
         _, _, prediction = galaxy.zero_param_prediction(curve, baryon)
         halo = prediction**2 - baryon
-        soliton = floor2 * 100 / (100 + galaxy.ETA_GEOM * floor2)
+        soliton = self.expected_v6_soliton_squared(100)
         theta = np.log1p(radius / 1) / np.log(galaxy.PHI)
         profile = 1 - np.sinc(theta / np.pi)
         self.assertAlmostEqual(halo[1], galaxy.ETA_GEOM + soliton * profile[1])

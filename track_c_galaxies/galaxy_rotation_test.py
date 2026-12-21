@@ -24,7 +24,7 @@ G = 4.30091e-6  # kpc (km/s)^2 / solar mass
 PHI = (1 + np.sqrt(5)) / 2
 ETA_GEOM = 212 / (248 * PHI)
 C_KM_S = 299792.458
-V_FLOOR_KM_S = C_KM_S * PHI**-17
+MIN_BARYON_SPEED2 = 1e-12  # (km/s)^2, used only in the logarithmic phase index
 DISK_MASS_TO_LIGHT = 0.5
 BULGE_MASS_TO_LIGHT = 0.7
 MODELS = ("fvs_uncut", "fvs_cut", "nfw")
@@ -169,8 +169,42 @@ class InvalidZeroParameterPrediction(ValueError):
     """The zero-parameter model predicts an unphysical velocity."""
 
 
+def quantized_plateau_weight(detuning):
+    """Golden-ratio asymmetric Hill coupling between adjacent velocity modes."""
+    detuning = np.asarray(detuning, dtype=float)
+    if (np.any(~np.isfinite(detuning)) or np.any(detuning < 0)
+            or np.any(detuning > 1)):
+        raise ValueError("detuning must be finite and in [0, 1]")
+    left = detuning**PHI
+    right = (1 - detuning)**PHI / PHI
+    denominator = left + right
+    return np.divide(left, denominator, out=np.zeros_like(left), where=denominator != 0)
+
+
+def quantized_plateau_scale(baryon_peak):
+    """Return the two-mode velocity-squared scale and baryon-coupled amplitude."""
+    baryon_peak = float(baryon_peak)
+    if not np.isfinite(baryon_peak) or baryon_peak < 0:
+        raise ValueError("baryon peak must be finite and nonnegative")
+    safe_peak = max(baryon_peak, MIN_BARYON_SPEED2)
+    phase_index = np.log(C_KM_S / np.sqrt(safe_peak)) / np.log(PHI)
+    mode_index = np.floor(phase_index)
+    detuning = phase_index - mode_index
+    weight = float(quantized_plateau_weight(detuning))
+    mode_n_squared = (C_KM_S * PHI**-mode_index)**2
+    mode_n1_squared = (C_KM_S * PHI**-(mode_index + 1))**2
+    mode_squared = mode_n_squared * (1 - weight) + mode_n1_squared * weight
+    if not np.isfinite(mode_squared):
+        raise ValueError("zero-parameter quantized mode velocity squared is not finite")
+    # Scale both terms to avoid overflow in B + eta_geom * v_mode^2.
+    scale = max(baryon_peak, mode_squared)
+    soliton_squared = ((baryon_peak / scale) * mode_squared
+                       / (baryon_peak / scale + ETA_GEOM * (mode_squared / scale)))
+    return mode_squared, soliton_squared
+
+
 def zero_param_prediction(curve, baryon_squared):
-    """Predict a log-periodic spiral-like halo with a baryon-set soliton scale."""
+    """Predict a V6 two-mode Fibonacci-time spiral halo with no fitted parameters."""
     baryon_squared = np.asarray(baryon_squared, dtype=float)
     radius = np.asarray(curve.radius, dtype=float)
     if (baryon_squared.shape != radius.shape or baryon_squared.size == 0
@@ -185,8 +219,7 @@ def zero_param_prediction(curve, baryon_squared):
     if r_char <= 0:
         positive_radii = radius[radius > 0]
         r_char = np.min(positive_radii) if positive_radii.size else 1.0
-    floor_squared = V_FLOOR_KM_S**2
-    soliton_squared = floor_squared * (peak / (peak + ETA_GEOM * floor_squared))
+    _, soliton_squared = quantized_plateau_scale(peak)
     theta = np.log1p(radius / r_char) / np.log(PHI)
     small_theta = np.abs(theta) < 1e-3
     safe_theta = np.where(small_theta, 1.0, theta)
@@ -449,7 +482,7 @@ def main(argv=None, _cache=None):
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data" / "sparc")
     parser.add_argument("--fit-mode", choices=("per-galaxy", "global", "zero-param"),
                         default="per-galaxy",
-                        help="independent fits, shared density, or zero-parameter Version 5")
+                        help="independent fits, shared density, or zero-parameter Version 6")
     parser.add_argument("--fit-ripple", action="store_true",
                         help="also fit and compare ripple variants against smooth models")
     parser.add_argument("--all-modes", action="store_true",

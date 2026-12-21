@@ -338,13 +338,29 @@ those of a self-trapped, scale-covariant logarithmic spiral wave soliton,
 driven by Fibonacci-time recurrences $t_n\propto F_n\tau_0$. Its proposed
 radial phase advances logarithmically, rather than linearly. This is a
 physical interpretation to test, not an established replacement for
-collisionless dark matter. Version 5 implements a zero-free-parameter
-phenomenological spiral-like prescription, not a dynamical wave solution:
+collisionless dark matter. The earlier Version 5 used a zero-free-parameter
+phenomenological spiral-like prescription, not a dynamical wave solution,
+with the single scale $v_{\rm floor}=c\varphi^{-17}$; its fixed
+normalization was associated with severe over-prediction in low-mass dwarfs.
+Version 6 replaces that scale with a continuous two-mode interpolation:
 
 $$
 B=\max_r |v_{\rm baryon}^2(r)|,\quad
 r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
-v_{\rm sol,0}^2=v_{\rm floor}^2\frac{B}{B+\eta_{\rm geom}v_{\rm floor}^2},
+B_{\rm safe}=\max(B,10^{-12}\,({\rm km\,s^{-1}})^2),\quad
+x=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
+n=\lfloor x\rfloor,\quad\delta=x-n,
+$$
+$$
+w(\delta)=
+\frac{\delta^\varphi}{\delta^\varphi+(1-\delta)^\varphi\varphi^{-1}},
+\qquad
+v_n=c\varphi^{-n},\quad v_{n+1}=c\varphi^{-(n+1)},
+$$
+$$
+v_{\rm mode}^2=v_n^2[1-w(\delta)]+v_{n+1}^2w(\delta),\qquad
+v_{\rm sol,0}^2=v_{\rm mode}^2
+\frac{B}{B+\eta_{\rm geom}v_{\rm mode}^2},
 $$
 $$
 \theta_\varphi(r)=\frac{\ln(1+r/r_{\rm char})}{\ln\varphi},\qquad
@@ -353,16 +369,22 @@ h(r)=\eta_{\rm geom}|v_{\rm baryon}^2(r)|
 $$
 $$
 v_{\rm halo}^2(r)=\max\!\left(h(r),-v_{\rm baryon}^2(r)\right),\qquad
-v_{\rm floor}=c\varphi^{-17},\qquad
 \eta_{\rm geom}=\frac{212}{248\varphi},\qquad
 \varphi=\frac{1+\sqrt{5}}{2}.
 $$
 
-For $c=299792.458\,{\rm km\,s^{-1}}$, the specified exponent gives
-$v_{\rm floor}\simeq83.952\,{\rm km\,s^{-1}}$. Here $B$ and $r_{\rm char}$
-are obtained from the sampled baryonic template (ties use the first
-occurrence). If the peak radius is zero, use the smallest positive sampled
-radius, or 1 kpc if none exists. The profile uses the Taylor limit
+Here $c=299792.458\,{\rm km\,s^{-1}}$, $\delta\in[0,1)$, and
+$B_{\rm safe}$ only regularizes the logarithm when the sampled baryonic
+template is zero or extremely small; the amplitude still uses the measured
+$B$. The weight extends continuously to $w(0)=0$ and $w(1)=1$; it is
+monotone, and its half-weight point is
+$\delta=(1+\varphi^{1/\varphi})^{-1}\simeq0.426$, not $1/2$. This gives a
+smooth, asymmetric transition between adjacent golden-ratio modes, an
+ansatz for a smoothed Devil's staircase. The baryonic scale determines the
+phase index deterministically; no galaxy-specific quantity is fitted and
+$k=0$. $B$ and $r_{\rm char}$ come from the sampled template (ties use the
+first occurrence). If the peak radius is zero, use the smallest positive
+sampled radius, or 1 kpc if none exists. The profile uses the Taylor limit
 $1-\sin\theta/\theta\simeq\theta^2/6$ near $\theta=0$. The framework
 motivates a spiral-like standing-wave interpretation: its proposed
 Fibonacci-time recurrence motivates the logarithmic phase, and
@@ -370,41 +392,19 @@ $1+r/r_{\rm char}\mapsto\varphi(1+r/r_{\rm char})$ advances that phase by
 one. This is a hypothesis, not a derivation from field equations or an
 empirically established spacetime recurrence. The stated sinc-shaped
 profile is continuous with oscillations damped by $1/\theta$; it is not
-literally non-smooth.
+literally non-smooth. Neither the resonance modes nor their asymmetric
+coupling are derived from a soliton field equation or established by a
+calibrated detection.
 
 The expression $h(r)$ alone can give negative total $v^2$ for signed
 baryonic templates. The maximum in $v_{\rm halo}^2$ adds only the minimum
-halo contribution needed to enforce nonnegative total $v^2$. In the checked
-catalog this correction is needed at two UGC01281 radii, 0.08 and 0.23 kpc.
-As $r\to\infty$, the soliton term tends to $v_{\rm sol,0}^2$; this does not
-guarantee a monotonic total curve at finite radii. The constants are fixed,
-not fitted; the prescription has $k=0$ and depends on supplied baryonic
-templates and fixed stellar mass-to-light ratios. It is a phenomenological
-ansatz, not an independently validated consequence of Fibonacci-time
-dynamics.
-
-**Version 6 quantized resonance plateau hypothesis:** The fixed Version 5
-scale $v_{\rm floor}=c\varphi^{-17}$ can contribute to over-predicted
-rotation speeds in low-mass or low-surface-brightness systems, including
-DDO154 and UGC00128. Despite its name, $v_{\rm floor}$ is a universal
-normalization scale in the above baryon-dependent expression, not a
-literal lower bound on every predicted speed. As an alternative to this
-single fixed scale, a confined wave soliton might occupy discrete
-golden-ratio velocity modes
-
-$$
-v_n=c\varphi^{-n},\qquad n=16,17,18,19,\ldots,
-$$
-
-stepping down in speed by a factor $\varphi$ as $n$ increases. A proposed
-deterministic selection from the baryonic potential scale
-$B=\max_r |v_{\rm baryon}^2(r)|$ would assign a mode to each galaxy without
-fitting per-galaxy parameters. This is an analogy to the devil's staircase
-and discrete scale covariance of Section 1, not a derivation of quantized
-energies, plateau widths, confinement, or a selection rule. The mapping
-from $B$ to $n$, its thresholds and boundary cases remain to be specified
-independently and fixed before testing; a rule tuned on these galaxies
-would not constitute a parameter-free prediction.
+halo contribution needed to enforce nonnegative total $v^2$. The same
+positivity correction is used by Version 6. As $r\to\infty$, the soliton
+term tends to $v_{\rm sol,0}^2$; this does not guarantee a monotonic total
+curve at finite radii. All constants are fixed, not fitted; the
+prescription has $k=0$ and depends on supplied baryonic templates and fixed
+stellar mass-to-light ratios. It remains a phenomenological ansatz, not an
+independently validated consequence of Fibonacci-time dynamics.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -420,7 +420,7 @@ gas, stellar-disk, and bulge velocity templates; it does not pretend these
 columns specify a unique exponential-disk mass and scale. The checked-in
 real-data comparisons use all 175 public SPARC galaxies and 3,391 velocity
 measurements, with the fixed stellar mass-to-light ratios stated in Section 6.
-The Version 5 positivity correction prevents negative predicted total
+The Version 6 positivity correction prevents negative predicted total
 velocity squared for signed baryonic templates.
 
 For finite
@@ -607,8 +607,10 @@ couplings cannot be silently refitted independently for each track.
    curves (`source=sparc`): all 175 galaxies and 3,391 velocity measurements.
    The downloader tries
    the [Zenodo mirror](https://zenodo.org/records/16284118/files/Rotmod_LTG.zip?download=1)
-   first. This sample is not held out; the checked-in zero-parameter CSV and
-   plot use the Version 5 Fibonacci-time spiral-like prescription.
+   first, then a pinned GitHub mirror with a checksum-verified correction
+   for NGC0891 if the archive is unavailable. This sample is not held out;
+   the checked-in zero-parameter CSV and plot use the Version 6
+   Fibonacci-time two-mode prescription.
    `track_c_galaxies/galaxy_rotation_test.py` reads local files without
    network access; otherwise it fits deterministic synthetic $z=6,11$
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
@@ -626,7 +628,7 @@ couplings cannot be silently refitted independently for each track.
    stellar mass-to-light ratios are 0.5 for disks and 0.7 for bulges, and
    the gas template is used as supplied. The earlier total-mass normalization
    above is not enforced on fitted models. The separate `zero-param` mode
-   uses the Version 5 velocity prescription above and compares it
+   uses the Version 6 velocity prescription above and compares it
    against independently fitted uncut/cutoff FVS and NFW models; it uses the
    supplied baryonic template and does not support a fitted ripple. Global
    differential evolution is capped at 40 iterations with population
@@ -692,34 +694,33 @@ couplings cannot be silently refitted independently for each track.
    and [per-galaxy results](results/track_c_ripple_controls.csv) for
    assumptions and limitations.
 
-   Version 5 uses the Fibonacci-time spiral prescription and positivity
-   correction in Section 4, with no free parameters. The correction applies
-   at two points: UGC01281 at 0.08 and 0.23 kpc, where uncorrected total
-   $v^2$ is $-15.44$ and $-11.77\,({\rm km/s})^2$, respectively. The
+   Version 6 uses the continuous asymmetric two-mode superposition and
+   positivity correction in Section 4, with no free parameters. The
    full-catalog comparison is:
 
    | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Lower $\chi^2$ than NFW |
    | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-   | Zero-parameter V5 | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
+   | Zero-parameter V5 baseline | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
+   | Zero-parameter V6 | 0 | 862256.39 | 254.28 | 862256.39 | 862256.39 | 1/175 |
    | NFW | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
-   See the [README](README.md) for all modes, BIC values,
-   win counts, plots and full-precision CSV links. These exploratory
-   comparisons are not evidence for a dark-matter replacement or a physical
-   soliton.
+   The Version 6 aggregate $\chi^2$ is 35.42% higher than the Version 5
+   baseline (636717.67), and its raw per-galaxy $\chi^2$ is lower than NFW
+   in 1/175 galaxies, versus 3/175 for Version 5. This in-sample result
+   does not show improvement, independent validation, a dark-matter
+   replacement, or a physical soliton. See the [README](README.md) for
+   full-precision CSV links and benchmark limitations.
 4. Roadmap, with decisions and scoring fixed before examining outcomes:
    (i) assess Version 5 residuals and validate the
    shared-$\Sigma_0$ fit on independent data; the shared scaling was fitted
    on this sample.
-   (ii) Develop Version 6 around the quantized resonance plateau hypothesis
-   in Section 4. Specify and preregister a deterministic $B\mapsto n$
-   rule, including thresholds and edge cases, using fixed universal inputs
-   rather than per-galaxy or sample-tuned parameters. The resulting
-   prescription must retain $k=0$ and be compared with unchanged Version 5
-   and standard halo baselines on held-out low-surface-brightness galaxies,
-   with baryonic and observational uncertainties included. It is not yet
-   implemented or shown to improve the dwarf-galaxy over-prediction; the
-   checked-in Version 5 tables remain unchanged. The suggested
+   (ii) Test the Version 6 two-mode hypothesis in Section 4 on genuinely
+   held-out low-surface-brightness galaxies, with a preregistered comparison
+   against Version 5 and standard halo baselines and with baryonic and
+   observational uncertainties included. Its current deterministic
+   $B\mapsto(n,\delta)$ rule is fixed and retains $k=0$, but the in-sample
+   SPARC benchmark is worse than Version 5 in aggregate and cannot establish
+   predictive improvement. The suggested
    $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
    measured or derived surface density: the dimensional mapping to
    $\Sigma_0$ and its uncertainty must be specified independently before
