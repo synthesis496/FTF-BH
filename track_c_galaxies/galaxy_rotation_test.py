@@ -202,6 +202,16 @@ def halo_velocity_squared(radius, model, parameters, ripple=0.0):
         profile = np.where(x < 1e-2, x**2 * (1 / 3 - x**2 / 5 + x**4 / 7),
                            1 - np.arctan(safe_x) / safe_x)
         result = amplitude**2 * profile
+    elif model == "fvs_spiral":
+        theta = np.log1p(radius / scale) / np.log(PHI)
+        # Extend the requested central limit slightly to avoid sinc cancellation.
+        small = theta < 1e-3
+        safe_theta = np.where(small, 1.0, theta)
+        profile = np.where(
+            small, theta**2 * (1 / 6 - theta**2 / 120 + theta**4 / 5040),
+            1 - np.sinc(safe_theta / np.pi),
+        )
+        result = amplitude**2 * profile
     elif model == "fvs_cut":
         result = cut_soliton_velocity_squared(radius, amplitude, scale, parameters[2])
     elif model == "nfw":
@@ -461,10 +471,15 @@ def main(argv=None, _cache=None):
     results.mkdir(parents=True, exist_ok=True)
     rows = []
     variants = [(model, False) for model in MODELS]
+    if args.fit_mode == "per-galaxy":
+        variants.insert(1, ("fvs_spiral", False))
     if args.fit_mode == "zero-param":
         variants.insert(0, ("fvs_zero_param", False))
     if args.fit_ripple:
-        variants.extend((model, True) for model in ("fvs_uncut", "fvs_cut"))
+        ripple_models = ("fvs_uncut", "fvs_cut")
+        if args.fit_mode == "per-galaxy":
+            ripple_models += ("fvs_spiral",)
+        variants.extend((model, True) for model in ripple_models)
     fit_results = {}
     cache = _cache if _cache is not None else {}
     for model, ripple_enabled in variants:

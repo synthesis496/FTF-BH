@@ -394,6 +394,30 @@ stability remain to be established. Compare both against SPARC, JWST
 high-$z$ data and standard halo models with uncertainties and selection
 effects accounted for.
 
+### Spiral vortex core and log-periodic ridges
+
+As an exploratory standing-wave analogy, Track C also fits the spherical
+`fvs_spiral` profile
+
+$$
+\theta_\varphi(r)=\frac{\ln(1+r/r_c)}{\ln\varphi},\qquad
+v_{\rm spiral}^2(r)=v_{\rm sol,\infty}^2
+\left[1-\frac{\sin\theta_\varphi(r)}{\theta_\varphi(r)}\right].
+$$
+
+The subtraction models phase cancellation at the center: for
+$\theta_\varphi\ll1$, the bracket tends to $\theta_\varphi^2/6$, and
+$\theta_\varphi\sim r/(r_c\ln\varphi)$ as $r\to0$. At large radius,
+$\theta_\varphi$ grows logarithmically and $\sin\theta_\varphi/
+\theta_\varphi\to0$, so the smooth halo approaches
+$v_{\rm sol,\infty}^2$ with slowly varying oscillations rather than a phase
+that grows linearly with radius. In ripple mode the separate factor
+$1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds $\varphi$-spaced ridges in
+log radius. The profile is spherical despite the vortex name and is not
+derived from a vortex field equation, nor does it demonstrate actual spiral
+structure or stability. Its uncut idealization has divergent total mass;
+the ripple may not imply a positive density.
+
 ### Finite-mass halo alternative
 
 One explicitly finite-mass phenomenological alternative introduces an
@@ -533,8 +557,9 @@ couplings cannot be silently refitted independently for each track.
    NFW-generated benchmarks, not observations. It uses an exact thin-disk
    potential for synthetic baryons by default and the supplied SPARC
    components for observed galaxies.
-2. The default fits uncut soliton amplitude and core radius independently
-   for each galaxy, with $R$ also fitted for the cutoff model. The optional
+2. The default fits uncut and spiral soliton amplitude and core radius
+   independently for each galaxy, with $R$ also fitted for the cutoff model.
+   The spiral is compared only in per-galaxy smooth and ripple modes. The optional
    global fit shares $\Sigma_0$ across galaxies and fits one core radius
    per galaxy; the cutoff version additionally fits a shared $R/r_c$.
    NFW retains an independent velocity normalization and scale radius per
@@ -562,7 +587,7 @@ couplings cannot be silently refitted independently for each track.
    $\chi^2_{\rm red}=\chi^2/n$ when the prediction is valid. For the full
    catalog, independent uncut FVS gives $\chi^2=14715.43$, AIC $15415.43$
    ($k=350$) and beats NFW on raw $\chi^2$ in 137/175 galaxies; cutoff
-   FVS with independent ripples gives $\chi^2=12765.04$, AIC $14165.04$
+   FVS with independent ripples gives $\chi^2=12764.78$, AIC $14164.78$
    ($k=700$) and wins in 153/175. NFW gives $\chi^2=20325.75$,
    AIC $21025.75$ ($k=350$). Global uncut FVS gives
    $\chi^2=104697.01$, AIC $105049.01$ ($k=176$); its shared-ripple
@@ -571,6 +596,24 @@ couplings cannot be silently refitted independently for each track.
    the global cutoff ratios are near their upper bound, and UGC01281
    required a core adjustment for physical predictions. These fits are not
    established global optima.
+
+   The per-galaxy spiral comparison uses the same 175 galaxies and 3,391
+   points. Wins count lower raw $\chi^2$ than NFW, without a parameter
+   penalty:
+
+   | Model | $k$ | $\chi^2$ | AIC | BIC | Wins vs NFW |
+   | --- | ---: | ---: | ---: | ---: | ---: |
+   | Spiral | 350 | 21263.77 | 21963.77 | 24108.88 | 126/175 |
+   | Spiral + ripple | 525 | 15686.29 | 16736.29 | 19953.95 | 137/175 |
+   | Uncut | 350 | 14715.43 | 15415.43 | 17560.54 | 137/175 |
+   | NFW | 350 | 20325.75 | 21025.75 | 23170.86 | — |
+
+   The smooth spiral beats smooth uncut on raw $\chi^2$ in 60/175 galaxies;
+   the ripple spiral beats uncut with ripple in 70/175. The smooth spiral's
+   combined fit is worse than both uncut and NFW, while the ripple spiral
+   improves on NFW's aggregate metrics but is worse than uncut with ripple.
+   The ripple adds one parameter per galaxy; the oscillatory objectives can
+   have multiple minima and the searches do not prove global optimality.
 
    Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
    Section 4, with no free parameters. UGC01281 has negative predicted

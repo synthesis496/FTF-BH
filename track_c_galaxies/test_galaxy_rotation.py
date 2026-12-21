@@ -51,6 +51,22 @@ class GalaxyRotationTest(unittest.TestCase):
         np.testing.assert_allclose(modulated / smooth, [modulated[0] / smooth[0]] * 2)
         self.assertFalse(np.allclose(modulated, smooth))
 
+    def test_spiral_profile_and_ripple(self):
+        amplitude, core = 120., 2.
+        x = np.array([1e-8, 1e-6, 0.1, 1., 4., 10.])
+        radius = core * np.expm1(x * np.log(galaxy.PHI))
+        theta = np.log1p(radius / core) / np.log(galaxy.PHI)
+        halo = galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core])
+        np.testing.assert_allclose(halo[:2] / amplitude**2, theta[:2]**2 / 6, rtol=1e-12)
+        np.testing.assert_allclose(halo[2:] / amplitude**2, 1 - np.sin(theta[2:]) / theta[2:],
+                                   rtol=1e-12)
+        epsilon = 0.2
+        ripple = galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core], epsilon)
+        np.testing.assert_allclose(ripple, halo * (
+            1 + epsilon * np.sin(2 * np.pi * np.log(radius / core) / np.log(galaxy.PHI))))
+        with self.assertRaises(ValueError):
+            galaxy.halo_velocity_squared(radius, "fvs_spiral", [amplitude, core], 0.5)
+
     def test_core_and_invalid_parameters(self):
         value = galaxy.soliton_velocity_squared(1e-8, 1e10, 1.0, 1.0)
         self.assertGreater(value, 0)
@@ -162,11 +178,14 @@ class GalaxyRotationTest(unittest.TestCase):
                 galaxy.main(["--data-dir", str(data)])
                 with (root / "results" / "track_c_galaxy_summary.csv").open() as stream:
                     rows = list(csv.DictReader(stream))
-                self.assertEqual(len(rows), 6)
-                self.assertEqual({row["model"] for row in rows}, set(galaxy.MODELS))
+                self.assertEqual(len(rows), 8)
+                self.assertEqual({row["model"] for row in rows}, set(galaxy.MODELS) | {"fvs_spiral"})
                 self.assertTrue(all(row["source"] == "sparc" for row in rows))
                 self.assertTrue(all(row["baryon_model"] == "sparc_templates" for row in rows))
-                self.assertEqual(sum(row["galaxy"] == "ALL" for row in rows), 3)
+                self.assertEqual(sum(row["galaxy"] == "ALL" for row in rows), 4)
+                spiral = [row for row in rows if row["model"] == "fvs_spiral"]
+                self.assertTrue(all(int(row["n_fitted"]) == 2 for row in spiral))
+                self.assertTrue(all(row["cutoff_kpc"] == "" for row in spiral))
                 galaxy.main(["--data-dir", str(data), "--fit-mode", "zero-param"])
                 with (root / "results" / "track_c_galaxy_summary_zero_param.csv").open() as stream:
                     rows = list(csv.DictReader(stream))
@@ -348,7 +367,7 @@ class GalaxyRotationTest(unittest.TestCase):
                   patch.object(galaxy, "fit_curve", wraps=galaxy.fit_curve) as per_curve,
                   patch.object(galaxy, "fit_shared", wraps=galaxy.fit_shared) as shared):
                 galaxy.main(["--data-dir", str(root / "absent"), "--all-modes"])
-            self.assertEqual(per_curve.call_count, 10)
+            self.assertEqual(per_curve.call_count, 14)
             self.assertEqual(shared.call_count, 4)
             for suffix in ("", "_ripple", "_global", "_global_ripple", "_zero_param"):
                 self.assertTrue((root / "results" /
@@ -364,8 +383,19 @@ class GalaxyRotationTest(unittest.TestCase):
                   patch.object(galaxy, "fit_curve", wraps=galaxy.fit_curve) as per_curve,
                   patch.object(galaxy, "fit_shared") as shared):
                 galaxy.main(["--data-dir", str(root / "absent"), "--fast-modes"])
-            self.assertEqual(per_curve.call_count, 10)
+            self.assertEqual(per_curve.call_count, 14)
             shared.assert_not_called()
+            with (root / "results" / "track_c_galaxy_summary_ripple.csv").open() as stream:
+                spiral = [row for row in csv.DictReader(stream)
+                          if row["model"] == "fvs_spiral_ripple"]
+            self.assertEqual(len(spiral), 3)
+            for row in spiral:
+                k = 6 if row["galaxy"] == "ALL" else 3
+                self.assertEqual(int(row["n_fitted"]), k)
+                self.assertAlmostEqual(float(row["aic"]), float(row["chi2"]) + 2 * k)
+                self.assertAlmostEqual(float(row["bic"]),
+                                       float(row["chi2"]) + k * np.log(int(row["n_points"])))
+                self.assertEqual(row["cutoff_kpc"], "")
             for suffix in ("", "_ripple", "_zero_param"):
                 self.assertTrue((root / "results" /
                                  f"track_c_galaxy_summary{suffix}.csv").is_file())
