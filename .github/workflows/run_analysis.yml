@@ -135,6 +135,7 @@ jobs:
       # GWpy uses Astropy's download cache; GWOSC metadata/quality queries
       # still require network access even when strain files are cached.
       - name: Cache GWOSC strain downloads
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         uses: actions/cache@v4
         with:
           path: |
@@ -147,23 +148,29 @@ jobs:
 
       - name: Generate GW150914 comparison
         id: gw150914
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         continue-on-error: true
         run: python analysis/compare_gw150914.py
 
       - name: Generate Fibonacci time-warp test
         id: fibonacci_warp
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         continue-on-error: true
         run: python analysis/fibonacci_time_warp.py
 
       - name: Generate unified catalog analysis
         id: catalog
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         continue-on-error: true
         run: python3 analysis/catalog_scanner.py
 
       - name: Run injection validation
+        id: injection
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         run: python3 analysis/injection_test.py
 
       - name: Report GWOSC analysis outcomes
+        if: github.event_name == 'workflow_dispatch' && inputs.run_gw
         env:
           GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
           WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
@@ -182,13 +189,17 @@ jobs:
           GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
           WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
           CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
+          INJECTION_OUTCOME: ${{ steps.injection.outcome }}
           GLOBAL_OUTCOME: ${{ steps.global_fits.outcome }}
         run: |
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add analysis/injection_test_results.png track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png track_c_galaxies/sparc_results_overview.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/injection_summary.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
+          git add track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png track_c_galaxies/sparc_results_overview.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
           if [ "$GLOBAL_OUTCOME" = success ]; then
             git add track_c_galaxies/galaxy_rotation_comparison{_global,_global_ripple}.png results/track_c_galaxy_summary{_global,_global_ripple}.csv
+          fi
+          if [ "$INJECTION_OUTCOME" = success ]; then
+            git add analysis/injection_test_results.png results/injection_summary.csv
           fi
           if [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png

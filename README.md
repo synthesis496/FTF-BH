@@ -392,8 +392,10 @@ calibrated detection significance.
 The [catalog summary](results/catalog_summary.csv) contains exploratory
 fixed-bin results, not calibrated detection significances.
 
-The GitHub Actions workflow caches GWpy strain downloads, but GWOSC metadata
-and data-quality requests still need network access. The workflow reports
+The GitHub Actions workflow runs the slow Track A gravitational-wave and
+injection analyses only when manually dispatched with `run_gw` enabled
+(default: false). It caches GWpy strain downloads, but GWOSC metadata and
+data-quality requests still need network access. The workflow reports
 online-analysis failures in its job summary without failing the offline
 checks; inspect those step logs for network errors or analysis defects.
 
