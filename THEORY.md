@@ -615,6 +615,26 @@ couplings cannot be silently refitted independently for each track.
    The ripple adds one parameter per galaxy; the oscillatory objectives can
    have multiple minima and the searches do not prove global optimality.
 
+   An exploratory period-control study profiles SPARC distance and
+   inclination using their published Gaussian uncertainties, plus
+   illustrative Gaussian stellar mass-to-light constraints. For 175 galaxies,
+   the summed constrained scores are 7225.44 without a ripple, 6557.80
+   for base $\varphi$, 6692.98 for $\sqrt2$, and 5993.76 for $2$.
+   The $\varphi$ control has a lower per-galaxy score than $\sqrt2$ in
+   91/175 galaxies, but lower than $2$ in only 67/175. Two galaxies
+   (UGC06787 and UGC09133) contribute 482.58 of the 564.04 total-score
+   advantage for $2$ over $\varphi$. This is an in-sample, non-preregistered
+   analysis, not a significance test: the models retain $\varphi$ in the
+   underlying spiral profile, the ripple amplitudes are fitted per galaxy,
+   and nuisance constraints are profiled rather than marginalized. Search
+   tolerance was unmet for 12, 23, 24 and 24 galaxy fits, respectively.
+   UGC06787's fitted distance reaches its search bound; a stronger post-hoc
+   search on four influential galaxies also found a worse local minimum for
+   UGC09133's $\varphi$ fit despite meeting tolerance.
+   The score is not ordinary $\chi^2$, AIC or BIC. See the [README](README.md)
+   and [per-galaxy results](results/track_c_ripple_controls.csv) for
+   assumptions and limitations.
+
    Version 3 uses $v_{\rm floor}=c\varphi^{-17}$ in the interpolation in
    Section 4, with no free parameters. UGC01281 has negative predicted
    total $v^2$, so its individual and full-catalog combined metrics are

@@ -192,10 +192,12 @@ def zero_param_prediction(curve, baryon_squared):
     return [], chi2, predicted
 
 
-def halo_velocity_squared(radius, model, parameters, ripple=0.0):
+def halo_velocity_squared(radius, model, parameters, ripple=0.0, ripple_base=PHI):
     amplitude, scale = parameters[:2]
     if not np.isfinite(ripple) or abs(ripple) >= 0.5:
         raise ValueError("ripple must be finite and have magnitude below 0.5")
+    if not np.isfinite(ripple_base) or ripple_base <= 1:
+        raise ValueError("ripple base must be finite and greater than 1")
     if model == "fvs_uncut":
         x = radius / scale
         safe_x = np.where(x < 1e-2, 1.0, x)
@@ -222,7 +224,8 @@ def halo_velocity_squared(radius, model, parameters, ripple=0.0):
         return amplitude**2 * profile
     else:
         raise ValueError(f"unknown halo model: {model}")
-    return result * (1 + ripple * np.sin(2 * np.pi * np.log(radius / scale) / np.log(PHI)))
+    return result * (1 + ripple * np.sin(
+        2 * np.pi * np.log(radius / scale) / np.log(ripple_base)))
 
 
 def fit_curve(curve, baryon_squared, model, fit_ripple=False):

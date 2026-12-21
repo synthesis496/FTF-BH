@@ -213,6 +213,71 @@ not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
+For an exploratory test of the **ripple's** logarithmic period, run
+`track_c_galaxies/ripple_controls.py` with local SPARC curves and the
+published SPARC 2016 galaxy metadata table:
+
+```sh
+python3 track_c_galaxies/ripple_controls.py \
+  --data-dir data/sparc --metadata /path/to/SPARC_Lelli2016c.mrt \
+  --output results/track_c_ripple_controls.csv
+```
+
+It compares no ripple with fixed ripple bases $\varphi$, $\sqrt2$, and $2$,
+using the same spiral profile, independently fitted ripple amplitudes, and
+the same nuisance constraints for each model. The $\varphi$ in the
+underlying spiral phase remains fixed in **all** controls: this tests the
+ripple period, not whether the entire spiral requires $\varphi$. Distances
+and inclinations use Gaussian constraints from the SPARC metadata; disk and
+bulge mass-to-light ratios use illustrative Gaussian constraints
+$0.5\pm0.1$ and $0.7\pm0.14$. The code profiles these nuisance parameters
+rather than marginalizing them. It treats point errors as independent and
+keeps the published baryonic template shapes fixed. Distance scales radii
+and baryonic $v^2$, and inclination changes the predicted projected speed.
+The predicted total $v^2$ is kept nonnegative through a derived minimum halo
+amplitude, without clipping the prediction; that does not establish a
+positive halo density.
+The score is the velocity $\chi^2$ plus the four squared constraint
+residuals, not an ordinary $\chi^2$, AIC, BIC, p-value, or Bayesian
+evidence. The no-ripple model has one fewer free parameter per galaxy;
+raw score wins do not penalize this difference. The population bounds and
+optimization budget, local optima, approximate nuisance treatment, and
+per-galaxy ripple amplitudes all limit interpretation. Each fit uses two
+differential-evolution searches (seeds 42 and 44, population multiplier 8,
+up to 240 iterations each), followed by local refinement. The output marks
+whether either search met its tolerance and which parameters are at bounds;
+meeting the tolerance does not prove a global optimum.
+
+For the 175 galaxies and 3,391 points in the checked-in
+[`track_c_ripple_controls.csv`](results/track_c_ripple_controls.csv):
+
+| Ripple period base | Sum of constrained scores | Fits with neither search meeting tolerance |
+| --- | ---: | ---: |
+| None | 7225.44 | 12/175 |
+| $\varphi$ | 6557.80 | 23/175 |
+| $\sqrt2$ | 6692.98 | 24/175 |
+| $2$ | 5993.76 | 24/175 |
+
+Using lower individual constrained scores, $\varphi$ beats $\sqrt2$ in
+91/175 galaxies and $2$ in 67/175; $2$ beats $\varphi$ in 108/175. The
+$2$ model's total-score advantage over $\varphi$ is 564.04, of which
+UGC06787 and UGC09133 contribute 482.58. UGC06787's fitted distance hits
+its search bound. A post-hoc 600-iteration, population-12 search on these
+two galaxies, UGC02487 and NGC2403 reproduced the earlier scores to two
+decimals except for a worse $\varphi$ minimum on UGC09133, despite meeting
+the search tolerance. This highlights sensitivity to individual galaxies
+and local minima, not an independently validated preference. The no-ripple
+fit is nested within each ripple fit and uses one fewer parameter, so a
+lower ripple score alone does not demonstrate a real ripple.
+
+These are exploratory in-sample comparisons, not preregistered or independent
+validation: SPARC already informed the model. The control periods do not
+exhaust possible alternatives, and no significance or false-alarm rate has
+been calibrated. Correlated errors, possible double counting of inclination
+uncertainty in published velocity errors, and changes in baryonic template
+shape with inclination are not modeled. Inputs and provenance are described
+in [`data/README.md`](data/README.md).
+
 Combined results from the checked-in `ALL` rows (rounded to two decimals;
 $k$ counts fitted parameters across all galaxies):
 

@@ -32,5 +32,29 @@ workflow rather than generating synthetic CI results.
 
 Generated numerical summaries belong in `results/`, not here. Track C
 automatically reads `data/sparc/*.dat` when present and falls back to
-synthetic profiles when no files are present. CI runs both independent and
-global fits, so a checked-in SPARC dataset must contain at least two galaxies.
+synthetic profiles when no files are present. Routine CI requires the full
+175-galaxy SPARC sample; global fits run only when manually requested.
+
+The optional ripple-control study additionally requires the SPARC 2016
+galaxy sample table with distance and inclination uncertainties. One pinned
+public mirror of the table can be retrieved with:
+
+```sh
+gh api 'repos/rhovision-org/quantum-logical-framework/contents/sparc/SPARC_Lelli2016c.mrt?ref=7aeace8e4c1dcc3790c864d67401638c22e2e9e2' \
+  -H 'Accept: application/vnd.github.raw+json' > SPARC_Lelli2016c.mrt
+```
+
+The table used for the checked-in study has SHA-256
+`5aa0501f6b0d881fa579030e315e7b5b6ef561a5bd3a07472f9929c7e5728243`.
+The 175 rotation-curve files were taken from
+`Cisneros-Galaxy/RCFM` commit `4f9e2396b709bd3a2778561fd147fa04148dc4c4`,
+`data/Sparc/Rotmod_LTG/`. That mirror joins NGC0891's first row to a comment,
+so the study used the correctly formatted NGC0891 file from
+`villano-lab/galactic-spin-W1` commit `9766f0a3215c1609bd8c3233ee32f0a8550d4b0a`,
+`binder/data/sparc/NGC0891_rotmod.dat`; its SHA-256 is
+`646e25cf1943a57f5a3da9d86126298bd5d38419f62a70664e2b7f7bb3247a34`.
+The 175-file catalog fingerprint is
+`d5c78dd01759d095750ea9d8eca3d34f13b96609ff16a8a1ba6a51419a69b10d`,
+computed as SHA-256 over sorted `(UTF-8 filename, NUL, raw bytes, NUL)` pairs.
+These mirrors are convenience copies of the public SPARC data, not independent
+validation samples. Verify their usage terms and provenance before reuse.
