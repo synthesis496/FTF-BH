@@ -348,7 +348,8 @@ $$
 B=\max_r |v_{\rm baryon}^2(r)|,\quad
 r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
 B_{\rm safe}=\max(B,10^{-12}\,({\rm km\,s^{-1}})^2),\quad
-x=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
+x_b=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
+x=\frac{n_{\rm vac}+x_b}{2},\quad n_{\rm vac}=17,\quad
 n=\lfloor x\rfloor,\quad\delta=x-n,
 $$
 $$
@@ -376,8 +377,12 @@ $$
 Here $c=299792.458\,{\rm km\,s^{-1}}$, $\delta\in[0,1)$, and
 $B_{\rm safe}$ only regularizes the logarithm when the sampled baryonic
 template is zero or extremely small; the amplitude still uses the measured
-$B$. The weight extends continuously to $w(0)=0$ and $w(1)=1$; it is
-monotone, and its half-weight point is
+$B$. The continuous index is the logarithmic midpoint between the
+fundamental vacuum mode $v_{\rm floor}=c\varphi^{-17}$ and the baryonic
+potential mode $x_b$; its geometric-mean coupling is intended to encode a
+Baryonic Tully-Fisher-like $v\propto B^{1/4}$ scaling, not derived from
+galaxy dynamics. The weight extends continuously to $w(0)=0$ and $w(1)=1$;
+it is monotone, and its half-weight point is
 $\delta=(1+\varphi^{1/\varphi})^{-1}\simeq0.426$, not $1/2$. This gives a
 smooth, asymmetric transition between adjacent golden-ratio modes, an
 ansatz for a smoothed Devil's staircase. The baryonic scale determines the
@@ -701,15 +706,16 @@ couplings cannot be silently refitted independently for each track.
    | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Lower $\chi^2$ than NFW |
    | --- | ---: | ---: | ---: | ---: | ---: | ---: |
    | Zero-parameter V5 baseline | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
-   | Zero-parameter V6 | 0 | 862256.39 | 254.28 | 862256.39 | 862256.39 | 1/175 |
+   | Zero-parameter V6 | 0 | 568603.76 | 167.68 | 568603.76 | 568603.76 | 2/175 |
    | NFW | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
-   The Version 6 aggregate $\chi^2$ is 35.42% higher than the Version 5
-   baseline (636717.67), and its raw per-galaxy $\chi^2$ is lower than NFW
-   in 1/175 galaxies, versus 3/175 for Version 5. This in-sample result
-   does not show improvement, independent validation, a dark-matter
-   replacement, or a physical soliton. See the [README](README.md) for
-   full-precision CSV links and benchmark limitations.
+   With the logarithmic midpoint index, the Version 6 aggregate $\chi^2$
+   is 10.70% lower than the Version 5 baseline (636717.67), but its raw
+   per-galaxy $\chi^2$ is lower than NFW in 2/175 galaxies, versus 3/175
+   for Version 5. This in-sample aggregate change is not held-out
+   improvement or independent validation, evidence for a dark-matter
+   replacement, or proof of a physical soliton. See the [README](README.md)
+   for full-precision CSV links and benchmark limitations.
 4. Roadmap, with decisions and scoring fixed before examining outcomes:
    (i) assess Version 5 residuals and validate the
    shared-$\Sigma_0$ fit on independent data; the shared scaling was fitted
@@ -719,8 +725,9 @@ couplings cannot be silently refitted independently for each track.
    against Version 5 and standard halo baselines and with baryonic and
    observational uncertainties included. Its current deterministic
    $B\mapsto(n,\delta)$ rule is fixed and retains $k=0$, but the in-sample
-   SPARC benchmark is worse than Version 5 in aggregate and cannot establish
-   predictive improvement. The suggested
+   SPARC benchmark is lower in aggregate $\chi^2$ than Version 5 but has
+   fewer per-galaxy wins over NFW; it cannot establish predictive
+   improvement. The suggested
    $\Omega_m/\Omega_\Lambda\approx0.4$ regime is a hypothesis, not a
    measured or derived surface density: the dimensional mapping to
    $\Sigma_0$ and its uncertainty must be specified independently before

@@ -16,7 +16,8 @@ from sparc_loader import load_sparc_directory, load_sparc_file
 class GalaxyRotationTest(unittest.TestCase):
     def expected_v6_soliton_squared(self, peak):
         safe_peak = max(peak, galaxy.MIN_BARYON_SPEED2)
-        x = np.log(galaxy.C_KM_S / np.sqrt(safe_peak)) / np.log(galaxy.PHI)
+        baryonic_index = np.log(galaxy.C_KM_S / np.sqrt(safe_peak)) / np.log(galaxy.PHI)
+        x = (galaxy.VACUUM_MODE_INDEX + baryonic_index) / 2
         n = np.floor(x)
         delta = x - n
         weight = (delta**galaxy.PHI / (
@@ -298,6 +299,11 @@ class GalaxyRotationTest(unittest.TestCase):
             self.assertTrue(np.isfinite(soliton_squared))
             self.assertGreaterEqual(mode_squared, 0)
             self.assertGreaterEqual(soliton_squared, 0)
+
+    def test_vacuum_mode_and_baryonic_mode_use_logarithmic_midpoint(self):
+        vacuum_speed = galaxy.C_KM_S * galaxy.PHI**-galaxy.VACUUM_MODE_INDEX
+        mode_squared, _ = galaxy.quantized_plateau_scale(vacuum_speed**2)
+        self.assertAlmostEqual(mode_squared, vacuum_speed**2, places=10)
 
     def test_zero_param_signed_baryons_and_invalid_prediction(self):
         from sparc_loader import RotationCurve

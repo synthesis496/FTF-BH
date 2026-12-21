@@ -24,6 +24,7 @@ G = 4.30091e-6  # kpc (km/s)^2 / solar mass
 PHI = (1 + np.sqrt(5)) / 2
 ETA_GEOM = 212 / (248 * PHI)
 C_KM_S = 299792.458
+VACUUM_MODE_INDEX = 17
 MIN_BARYON_SPEED2 = 1e-12  # (km/s)^2, used only in the logarithmic phase index
 DISK_MASS_TO_LIGHT = 0.5
 BULGE_MASS_TO_LIGHT = 0.7
@@ -187,7 +188,8 @@ def quantized_plateau_scale(baryon_peak):
     if not np.isfinite(baryon_peak) or baryon_peak < 0:
         raise ValueError("baryon peak must be finite and nonnegative")
     safe_peak = max(baryon_peak, MIN_BARYON_SPEED2)
-    phase_index = np.log(C_KM_S / np.sqrt(safe_peak)) / np.log(PHI)
+    baryonic_index = np.log(C_KM_S / np.sqrt(safe_peak)) / np.log(PHI)
+    phase_index = (VACUUM_MODE_INDEX + baryonic_index) / 2
     mode_index = np.floor(phase_index)
     detuning = phase_index - mode_index
     weight = float(quantized_plateau_weight(detuning))

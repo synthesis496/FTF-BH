@@ -213,8 +213,8 @@ $$
 B=\max_r |v_{\rm baryon}^2(r)|,\quad
 r_{\rm char}=\operatorname*{arg\,max}_r |v_{\rm baryon}^2(r)|,\quad
 B_{\rm safe}=\max(B,10^{-12}\,({\rm km\,s^{-1}})^2),\quad
-x=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
-n=\lfloor x\rfloor,\quad\delta=x-n,
+x_b=\log_\varphi\!\left(\frac{c}{\sqrt{B_{\rm safe}}}\right),\quad
+x=\frac{17+x_b}{2},\quad n=\lfloor x\rfloor,\quad\delta=x-n,
 $$
 $$
 w(\delta)=\frac{\delta^\varphi}
@@ -238,7 +238,11 @@ $$
 
 Here $c=299792.458\,{\rm km/s}$ and $B_{\rm safe}$ only prevents the
 logarithm from being undefined for a zero or tiny baryonic template; the
-amplitude uses the unmodified $B$. The weight extends continuously to
+amplitude uses the unmodified $B$. The index is the logarithmic midpoint
+between the vacuum mode $v_{\rm floor}=c\varphi^{-17}$ and baryonic index
+$x_b$, intended as a geometric-mean coupling with $v\propto B^{1/4}$
+scaling. This is a phenomenological scaling hypothesis, not a derivation
+from galaxy dynamics. The weight extends continuously to
 $w(0)=0$ and $w(1)=1$ and has an asymmetric midpoint at
 $\delta=(1+\varphi^{1/\varphi})^{-1}\simeq0.426$. It smoothly interpolates
 between adjacent modes, an asymmetric Devil's-staircase ansatz. The phase
@@ -392,7 +396,7 @@ $k$ counts fitted parameters across all galaxies):
 | Global + ripple | FVS uncut + ripple | 177 | 102595.78 | 31.92 | 102949.78 | 104034.59 | 20/175 |
 | Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
 | Zero-param V5 baseline | Fixed $\varphi^{-17}$ spiral scale | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
-| Zero-param V6 | Nonlinear two-mode superposition | 0 | 862256.39 | 254.28 | 862256.39 | 862256.39 | 1/175 |
+| Zero-param V6 | Nonlinear two-mode superposition | 0 | 568603.76 | 167.68 | 568603.76 | 568603.76 | 2/175 |
 | All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
@@ -412,12 +416,11 @@ UGC01281 required a core adjustment for physical predictions. In particular,
 the worse reported global cutoff-with-ripple result does not imply that
 adding a parameter intrinsically worsens the optimum.
 
-The V6 full-sample $\chi^2$ is 35.42% higher than the Version 5 baseline,
-and its raw per-galaxy $\chi^2$ is lower than NFW in only 1/175 galaxies
-(versus 3/175 for Version 5). Thus this implementation does not improve the
-catalog aggregate or win count despite its intended motivation; this is an
-in-sample result, not a held-out test. Neither version is independently
-validated.
+With the logarithmic midpoint index, V6 lowers the full-sample $\chi^2$ by
+10.70% relative to the Version 5 baseline, but its raw per-galaxy $\chi^2$
+is lower than NFW in 2/175 galaxies, versus 3/175 for Version 5. This
+in-sample aggregate change is not a held-out test or independent validation;
+the V6 total $\chi^2$ also remains substantially higher than NFW.
 
 Each updated plot shows the first four galaxies, not the entire catalog;
 linked CSVs contain all 175 and the combined metrics.
