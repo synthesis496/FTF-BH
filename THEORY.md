@@ -74,18 +74,19 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
     $\sigma\to 0$ limit only after normalizing each Gaussian by
     $1/(\sqrt{\pi}\sigma)$; the unnormalized pulses have vanishing area.
 * **Folded Time Coordinate:**
-  $$T_{\text{Fib\_fold}}(t) = T_{\text{Fib}}\left(\{\varphi \cdot t\}\right)$$
-  where $\{x\} = x - \lfloor x \rfloor$ denotes the fractional part, mapping unbounded coordinate time onto a bounded compact domain $[0, 1)$.
+  Define the dimensionless time $\tilde{t}=t/\tau_0$. Then
+  $$T_{\text{Fib\_fold}}(t) =
+  T_{\text{Fib}}\left(\tau_0\{\varphi\tilde{t}\}\right),$$
+  where $\{x\}=x-\lfloor x\rfloor$ denotes the fractional part. The
+  argument of $T_{\text{Fib}}$ remains a physical time, while the folded
+  dimensionless coordinate lies in $[0,1)$.
 
 `compute_t_fib_smooth` uses a finite number $N$ of terms, and
 `compute_t_fib_fold` applies that same finite sum to the folded coordinate.
-The fractional part above is dimensionally meaningful only if $t$ is
-already dimensionless. With dimensionful time, a possible corrected toy
-coordinate is $\tau_0\{\varphi t/\tau_0\}$. This coordinate repeats after
-$\tau_0/\varphi$ and is generally discontinuous at the wrap; bounded
-coordinates do not imply bounded curvature or remove a singularity.
-The current implementation is unchanged and does not implement this
-dimensionful correction.
+The dimensionful folded coordinate repeats after $\tau_0/\varphi$ and is
+generally discontinuous at the wrap; bounded coordinates do not imply
+bounded curvature or remove a singularity. The current implementation is
+unchanged and does not implement this dimensionful correction.
 
 ### A finite-area envelope (proposed alternative)
 
@@ -383,29 +384,6 @@ templates and fixed stellar mass-to-light ratios. It is a phenomenological
 ansatz, not an independently validated consequence of Fibonacci-time
 dynamics.
 
-**Version 6 quantized resonance plateau hypothesis:** The fixed Version 5
-scale $v_{\rm floor}=c\varphi^{-17}$ can contribute to over-predicted
-rotation speeds in low-mass or low-surface-brightness systems, including
-DDO154 and UGC00128. Despite its name, $v_{\rm floor}$ is a universal
-normalization scale in the above baryon-dependent expression, not a
-literal lower bound on every predicted speed. As an alternative to this
-single fixed scale, a confined wave soliton might occupy discrete
-golden-ratio velocity modes
-
-$$
-v_n=c\varphi^{-n},\qquad n=16,17,18,19,\ldots,
-$$
-
-stepping down in speed by a factor $\varphi$ as $n$ increases. A proposed
-deterministic selection from the baryonic potential scale
-$B=\max_r |v_{\rm baryon}^2(r)|$ would assign a mode to each galaxy without
-fitting per-galaxy parameters. This is an analogy to the devil's staircase
-and discrete scale covariance of Section 1, not a derivation of quantized
-energies, plateau widths, confinement, or a selection rule. The mapping
-from $B$ to $n$, its thresholds and boundary cases remain to be specified
-independently and fixed before testing; a rule tuned on these galaxies
-would not constitute a parameter-free prediction.
-
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
 
@@ -497,8 +475,51 @@ model. The outer scale $R$ is a phenomenological fit parameter, not a
 solution of the field equations; a fit may hit its search bound when the
 observations do not constrain the cutoff.
 
-**Mass-window coupling (testable geometric-resonance hypothesis):** Let $R_{\text{sol}}$ denote a characteristic radius of a specified solitonic core (for example, a radius enclosing a fixed fraction of its mass) or a model-derived critical stability scale. A proposed enhancement in coupling would occur when this scale is geometrically comparable to the merger remnant's Kerr scale,
-$r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when $r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor $\kappa$. This is a geometric resonance hypothesis, not a derived matching condition; $R_{\text{sol}}$ can itself depend on field parameters and the core state. It could select a mass window for efficient coupling, rather than imply equal echo strength at all masses. It could motivate testing whether candidate excesses around detector-frame remnant masses of roughly $54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as GW190521. The present eight-event diagnostic does not establish this trend: it uses point estimates, small and selected samples, and uncalibrated empirical statistics. A quantitative prediction requires specifying the soliton field model, core scale, coupling and reflection response in advance, then testing a larger independent catalog with uncertainties and trials accounted for.
+### Open conjectures (not yet implemented)
+
+**Version 6 quantized resonance plateau hypothesis:** The fixed Version 5
+scale $v_{\rm floor}=c\varphi^{-17}$ can contribute to over-predicted
+rotation speeds in low-mass or low-surface-brightness systems, including
+DDO154 and UGC00128. Despite its name, $v_{\rm floor}$ is a universal
+normalization scale in the above baryon-dependent expression, not a
+literal lower bound on every predicted speed. As an alternative to this
+single fixed scale, a confined wave soliton might occupy discrete
+golden-ratio velocity modes
+
+$$
+v_n=c\varphi^{-n},\qquad n=16,17,18,19,\ldots,
+$$
+
+stepping down in speed by a factor $\varphi$ as $n$ increases. A proposed
+deterministic selection from the baryonic potential scale
+$B=\max_r |v_{\rm baryon}^2(r)|$ would assign a mode to each galaxy without
+fitting per-galaxy parameters. This is an analogy to the devil's staircase
+and discrete scale covariance of Section 1, not a derivation of quantized
+energies, plateau widths, confinement, or a selection rule. The mapping
+from $B$ to $n$, its thresholds and boundary cases remain to be specified
+independently and fixed before testing; a rule tuned on these galaxies
+would not constitute a parameter-free prediction.
+
+**Mass-window coupling (testable geometric-resonance hypothesis):** Let
+$R_{\text{sol}}$ denote a characteristic radius of a specified solitonic
+core (for example, a radius enclosing a fixed fraction of its mass) or a
+model-derived critical stability scale. A proposed enhancement in coupling
+would occur when this scale is geometrically comparable to the merger
+remnant's Kerr scale,
+$r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when
+$r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor
+$\kappa$. This is a geometric resonance hypothesis, not a derived matching
+condition; $R_{\text{sol}}$ can itself depend on field parameters and the
+core state. It could select a mass window for efficient coupling, rather
+than imply equal echo strength at all masses. It could motivate testing
+whether candidate excesses around detector-frame remnant masses of roughly
+$54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as
+GW190521. The present eight-event diagnostic does not establish this trend:
+it uses point estimates, small and selected samples, and uncalibrated
+empirical statistics. A quantitative prediction requires specifying the
+soliton field model, core scale, coupling and reflection response in
+advance, then testing a larger independent catalog with uncertainties and
+trials accounted for.
 
 ---
 
@@ -575,12 +596,14 @@ couplings cannot be silently refitted independently for each track.
    simulated null realizations repeats ringdown injection, fitting and all
    processing to calibrate the score, including finite-PSD variation.
    Both on-source and off-source windows use the same five-sigma veto.
-   In 200 paired evaluation trials per condition (seed 496), 16 null trials
-   ($8.0\%,\,95\%\ \mathrm{CI}=[4.6\%,12.7\%]$) and 48 echo trials
-   ($24.0\%,\,95\%\ \mathrm{CI}=[18.3\%,30.5\%]$) had empirical $p\le0.05$.
-   The observed null fraction exceeds the target 5%; it does not demonstrate
-   controlled false positives. Four null and three echo evaluation trials
-   failed the veto and are counted as non-detections.
+   Each detector subtracts its ringdown anchored to its own arrival GPS
+   before mapping onto $u_{\rm exact}$. In 200 paired evaluation trials per
+   condition (seed 496), 10 null trials ($5.0\%$; 95% exact-binomial
+   CI $[2.4\%,9.0\%]$) and 42 echo trials ($21.0\%$; 95% exact-binomial
+   CI $[15.6\%,27.3\%]$) had empirical $p\le0.05$. The observed null
+   fraction does not demonstrate controlled
+   false positives. Zero null and one echo evaluation trial failed the
+   veto and are counted as non-detections.
    This simulated calibration does not establish exchangeability for
    catalog data. The statistic uses a known synthetic waveform and delay
    and was motivated by earlier injections; the small Gaussian-noise study

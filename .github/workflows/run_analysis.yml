@@ -18,6 +18,7 @@ on:
       - main
     paths:
       - 'simulation.py'
+      - 'test_simulation.py'
       - 'analysis/**'
       - 'track_b_detectors/**'
       - 'track_c_galaxies/**'
@@ -25,11 +26,11 @@ on:
       - 'scripts/fetch_sparc.py'
       - 'scripts/test_fetch_sparc.py'
       - 'requirements.txt'
-      - 'THEORY.md'
       - '.github/workflows/run_analysis.yml'
   pull_request:
     paths:
       - 'simulation.py'
+      - 'test_simulation.py'
       - 'analysis/**'
       - 'track_b_detectors/**'
       - 'track_c_galaxies/**'
@@ -37,7 +38,6 @@ on:
       - 'scripts/fetch_sparc.py'
       - 'scripts/test_fetch_sparc.py'
       - 'requirements.txt'
-      - 'THEORY.md'
       - '.github/workflows/run_analysis.yml'
 
 permissions:
@@ -55,6 +55,50 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" || -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            sim=true
+            track_a=true
+            track_b=true
+            track_c=true
+          else
+            if ! changed="$(git diff --name-only "$BASE_SHA" "$GITHUB_SHA")"; then
+              sim=true
+              track_a=true
+              track_b=true
+              track_c=true
+            else
+              if grep -Eq '^(requirements\.txt|\.github/workflows/run_analysis\.yml)$' <<< "$changed"; then
+                sim=true
+                track_a=true
+                track_b=true
+                track_c=true
+              else
+                sim=false
+                track_a=false
+                track_b=false
+                track_c=false
+                grep -Eq '^(simulation\.py|test_simulation\.py)$' <<< "$changed" && sim=true || true
+                grep -Eq '^analysis/' <<< "$changed" && track_a=true || true
+                grep -Eq '^track_b_detectors/' <<< "$changed" && track_b=true || true
+                grep -Eq '^(track_c_galaxies/|data/sparc/|scripts/(fetch_sparc|test_fetch_sparc)\.py$)' <<< "$changed" && track_c=true || true
+              fi
+            fi
+          fi
+          {
+            echo "sim=$sim"
+            echo "track_a=$track_a"
+            echo "track_b=$track_b"
+            echo "track_c=$track_c"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -67,15 +111,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run unit tests
+      - name: Run simulation unit tests
+        if: steps.changes.outputs.sim == 'true'
         run: |
-          python3 -m unittest discover
-          python3 -m unittest discover -s analysis
-          python3 -m unittest discover -s track_b_detectors
+          python3 -m unittest test_simulation
+
+      - name: Run Track A unit tests
+        if: steps.changes.outputs.track_a == 'true'
+        run: python3 -m unittest discover -s analysis
+
+      - name: Run Track B unit tests
+        if: steps.changes.outputs.track_b == 'true'
+        run: python3 -m unittest discover -s track_b_detectors
+
+      - name: Run Track C and fetcher unit tests
+        if: steps.changes.outputs.track_c == 'true'
+        run: |
           python3 -m unittest discover -s track_c_galaxies
           python3 -m unittest discover -s scripts
 
       - name: Generate simulation CSV results
+        if: steps.changes.outputs.sim == 'true'
         run: |
           mkdir -p results
           python simulation.py --mode operator --boundary periodic --binet-pairing --csv results/operator_results.csv
@@ -83,14 +139,19 @@ jobs:
           python simulation.py --mode emergence --sweep
 
       - name: Cache SPARC rotation curves
+        if: steps.changes.outputs.track_c == 'true'
         uses: actions/cache@v4
         with:
           path: data/sparc/*.dat
           key: sparc-rotmod-${{ runner.os }}-${{ hashFiles('scripts/fetch_sparc.py') }}
 
-      - name: Generate fast Track B and C outputs
+      - name: Generate fast Track B outputs
+        if: steps.changes.outputs.track_b == 'true'
+        run: python3 track_b_detectors/fvs_detector_predictions.py
+
+      - name: Generate fast Track C outputs
+        if: steps.changes.outputs.track_c == 'true'
         run: |
-          python3 track_b_detectors/fvs_detector_predictions.py
           shopt -s nullglob
           files=(data/sparc/*.dat)
           if [ "${#files[@]}" -ne 175 ]; then
@@ -110,7 +171,21 @@ jobs:
         run: |
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global
           python3 track_c_galaxies/galaxy_rotation_test.py --fit-mode global --fit-ripple
-      - name: Verify Track B and C summaries and plots
+      - name: Verify Track B summary and plot
+        if: steps.changes.outputs.track_b == 'true'
+        run: |
+          python3 - <<'PY'
+          import csv
+          from pathlib import Path
+          import matplotlib.image as image
+          summary = Path('results/track_b_detector_summary.csv')
+          assert list(csv.DictReader(summary.open())), f'{summary}: expected rows'
+          plot = 'track_b_detectors/fvs_detector_predictions.png'
+          assert image.imread(plot).size > 0, f'{plot}: expected a nonempty image'
+          PY
+
+      - name: Verify Track C summaries and plots
+        if: steps.changes.outputs.track_c == 'true'
         run: |
           python3 - <<'PY'
           import csv
@@ -146,11 +221,9 @@ jobs:
                   assert bool(combined['chi2']) == (not invalid), f'{path}: invalid combined metric'
                   assert all(all(not row[key] for key in ('chi2_red', 'aic', 'bic'))
                              for row in invalid), f'{path}: invalid prediction has metrics'
-          files = ['results/track_b_detector_summary.csv'] + [
-              f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]
+          files = [f'results/track_c_galaxy_summary{s}.csv' for s in suffixes]
           assert all(list(csv.DictReader(Path(f).open())) for f in files)
-          plots = ['track_b_detectors/fvs_detector_predictions.png',
-                   'track_c_galaxies/sparc_results_overview.png'] + [
+          plots = ['track_c_galaxies/sparc_results_overview.png'] + [
               f'track_c_galaxies/galaxy_rotation_comparison{s}.png' for s in suffixes]
           assert all(image.imread(f).size > 0 for f in plots)
           PY
@@ -208,30 +281,48 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit and push results
-        if: github.event_name != 'pull_request'
+        if: >-
+          github.event_name != 'pull_request' &&
+          (steps.changes.outputs.sim == 'true' ||
+           steps.changes.outputs.track_a == 'true' ||
+           steps.changes.outputs.track_b == 'true' ||
+           steps.changes.outputs.track_c == 'true')
         env:
+          SIM: ${{ steps.changes.outputs.sim }}
+          TRACK_A: ${{ steps.changes.outputs.track_a }}
+          TRACK_B: ${{ steps.changes.outputs.track_b }}
+          TRACK_C: ${{ steps.changes.outputs.track_c }}
           GW150914_OUTCOME: ${{ steps.gw150914.outcome }}
           WARP_OUTCOME: ${{ steps.fibonacci_warp.outcome }}
           CATALOG_OUTCOME: ${{ steps.catalog.outcome }}
           INJECTION_OUTCOME: ${{ steps.injection.outcome }}
           GLOBAL_OUTCOME: ${{ steps.global_fits.outcome }}
         run: |
+          set -euo pipefail
           git config --local user.email "github-actions[bot]@https://github.com"
           git config --local user.name "github-actions[bot]"
-          git add track_b_detectors/fvs_detector_predictions.png track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png track_c_galaxies/sparc_results_overview.png results/operator_results.csv results/waveform_results.csv results/emergence_results.csv results/track_b_detector_summary.csv results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
-          if [ "$GLOBAL_OUTCOME" = success ]; then
+          if [ "$SIM" = true ]; then
+            git add results/operator_results.csv results/waveform_results.csv results/emergence_results.csv
+          fi
+          if [ "$TRACK_B" = true ]; then
+            git add track_b_detectors/fvs_detector_predictions.png results/track_b_detector_summary.csv
+          fi
+          if [ "$TRACK_C" = true ]; then
+            git add track_c_galaxies/galaxy_rotation_comparison{,_ripple,_zero_param}.png track_c_galaxies/sparc_results_overview.png results/track_c_galaxy_summary{,_ripple,_zero_param}.csv
+          fi
+          if [ "$TRACK_C" = true ] && [ "$GLOBAL_OUTCOME" = success ]; then
             git add track_c_galaxies/galaxy_rotation_comparison{_global,_global_ripple}.png results/track_c_galaxy_summary{_global,_global_ripple}.csv
           fi
-          if [ "$INJECTION_OUTCOME" = success ]; then
+          if [ "$TRACK_A" = true ] && [ "$INJECTION_OUTCOME" = success ]; then
             git add analysis/injection_test_results.png results/injection_summary.csv
           fi
-          if [ "$GW150914_OUTCOME" = success ]; then
+          if [ "$TRACK_A" = true ] && [ "$GW150914_OUTCOME" = success ]; then
             git add analysis/gw150914_comparison.png
           fi
-          if [ "$WARP_OUTCOME" = success ]; then
+          if [ "$TRACK_A" = true ] && [ "$WARP_OUTCOME" = success ]; then
             git add analysis/gw150914_fib_warp.png
           fi
-          if [ "$CATALOG_OUTCOME" = success ]; then
+          if [ "$TRACK_A" = true ] && [ "$CATALOG_OUTCOME" = success ]; then
             git add analysis/catalog_comparison.png results/catalog_summary.csv
           fi
           if ! git diff --cached --quiet; then
