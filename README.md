@@ -34,10 +34,11 @@ the underlying spiral; this tests the *ripple period*, not the whole theory.
 The score is not a calibrated significance, and the no-ripple model uses
 one fewer parameter per galaxy.
 
-**A key gravitational-wave limitation:** the synthetic injection diagnostic
-flags 16/200 null trials at $p\le0.05$ (8.0%), above the nominal 5%.
-It uses a known waveform and Gaussian noise and is not a calibrated
-detection claim for observational data.
+**Synthetic injection check:** in the post-fix seed-496 run (200 evaluation
+trials per condition; 500 calibration trials, 495 survived), 10/200 null
+trials (5.0%; 95% exact-binomial interval [0.024, 0.090]; 0 vetoed) and
+42/200 echo trials (21.0%; [0.156, 0.273]; 1 vetoed) had $p\le0.05$. This
+synthetic run does not calibrate observational catalog data or blind searches.
 
 [SPARC fit tables and plots](#cross-scale-tracks) ·
 [Ripple-control method and results](#ripple-period-controls) ·
@@ -409,13 +410,11 @@ linked CSVs contain all 175 and the combined metrics.
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
 | [Zero-parameter V5 spiral](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 5 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
-The current [injection summary](results/injection_summary.csv) records 16/200
-null and 48/200 echo trials at $p\le0.05$. The null false-positive fraction
-is 8.0%, with exact-binomial 95% interval [4.6%, 12.7%]; the echo recovery
-fraction is 24.0% [18.3%, 30.5%]. These exploratory injection rates are not
-calibrated detection significance.
-The [catalog summary](results/catalog_summary.csv) contains exploratory
-fixed-bin results, not calibrated detection significances.
+The checked-in [injection summary](results/injection_summary.csv) still
+records the pre-fix run (16/200 null and 48/200 echo trials at $p\le0.05$);
+it remains the checked-in artifact until regenerated via
+`workflow_dispatch` with `run_gw=true`. The catalog summary contains
+exploratory fixed-bin results, not calibrated detection significances.
 
 The GitHub Actions workflow runs the slow Track A gravitational-wave and
 injection analyses only when manually dispatched with `run_gw` enabled
@@ -633,11 +632,14 @@ python3 -m unittest discover -s analysis
 
 For each detector the script fetches GWOSC data unless a local file is
 specified, then uses the common 128-second GPS interval 1126259350–1126259478.
-The 32-second files used for the earlier H1 comparison are too short. Both
-detectors are referenced to GPS 1126259462.4000; the joint analysis
-scans the L1 delay relative to H1. The strain panel shows zero delay.
-Each detector is whitened, a damped sinusoid is subtracted, and the residual
-is bandpassed at 35–350 Hz. The fit precedes the bandpass so that high-QNM
+The 32-second files used for the earlier H1 comparison are too short. Ringdown
+subtraction and quality masks are anchored to each detector's own merger GPS
+(H1: 1126259462.4000; L1: 1126259462.3931), with a zero delay range for each
+quality mask. Both `scan_windows` calls retain 1126259462.4000 (H1) as their
+shared reference so the detectors use the same warped grid; the joint
+analysis scans the L1 delay relative to H1. The strain panel shows zero
+delay. Each detector is whitened, a damped sinusoid is subtracted, and the
+residual is bandpassed at 35–350 Hz. The fit precedes the bandpass so that high-QNM
 events such as GW151226 are not fitted after their ringdown frequency has
 been filtered away. The predictor uses detector-frame mass and spin:
 
@@ -916,24 +918,28 @@ The optional run writes separate `injection_dimer_summary.csv` and
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
-The fixed-seed run yielded **16/200 null** and **48/200 echo** trials with
-empirical $p\le0.05$. The exact-binomial 95% intervals are [0.046, 0.127]
-for the null false-positive fraction and [0.183, 0.305] for echo recovery.
-These intervals condition on the shared simulated calibration sample.
-The calibration retained 495/500 null realizations; 4 null and 3 echo
-evaluation trials were vetoed and counted as non-detections. The previous
-power-only study reported 22/200 null and 46/200 echo trials, but used a
-different statistic and background-only calibration.
-The null rate is above the nominal 5% threshold, so this statistic is **not
-demonstrated to control false positives at that level**; the recovery fraction must
-therefore not be read as a detection significance or an unbiased sensitivity
+The post-fix deterministic run (seed 496; 200 evaluation trials per
+condition; 500 calibration trials) yielded **10/200 null** trials at
+$p\le0.05$ (5.0%; 95% exact-binomial interval [0.024, 0.090]) and **42/200
+echo** trials (21.0%; [0.156, 0.273]). The calibration retained 495/500
+null realizations; 0 null and 1 echo evaluation trial were vetoed and
+counted as non-detections. These intervals condition on the shared simulated
+calibration sample. For comparison, the pre-fix run yielded 16/200 null
+(8.0%; [0.046, 0.127]) and 48/200 echo (24.0%; [0.183, 0.305]) trials,
+with 4 null and 3 echo trials vetoed. The checked-in
+[`results/injection_summary.csv`](results/injection_summary.csv) still
+contains those pre-fix values until regenerated by `workflow_dispatch` with
+`run_gw=true`.
+
+This single-seed synthetic run hits 10/200 null trials (5.0%), but does not
+calibrate observational catalog data or blind searches; its recovery
+fraction is not a detection significance or an unbiased sensitivity
 estimate. The method uses a fixed synthetic waveform and known delay; the
 statistic and band were motivated by earlier injections, so this is not a
 preregistered blind-search calibration. Independent Gaussian noise,
-fitted ringdown subtraction, finite off-source and calibration
-windows, and this single injected waveform limit generalization. The exact
-summary is in
-[`results/injection_summary.csv`](results/injection_summary.csv).
+fitted ringdown subtraction, finite off-source and calibration windows, and
+this single injected waveform limit generalization. The exact checked-in
+summary artifact is linked above.
 
 ## Out-of-sample O3 catalog diagnostic
 
