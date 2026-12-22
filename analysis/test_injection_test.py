@@ -10,6 +10,28 @@ import fibonacci_time_warp as warp
 
 
 class InjectionTests(unittest.TestCase):
+    def test_run_trial_uses_detector_gps_for_ringdown_subtraction(self):
+        class FakeSeries:
+            def bandpass(self, *_args, **_kwargs):
+                return self
+
+        with patch.object(injection, "TimeSeries", return_value=FakeSeries()), \
+                patch.object(injection, "injection_waveform", return_value=np.zeros(4)), \
+                patch.object(warp, "subtract_ringdown", side_effect=lambda strain, _gps: strain) as subtract, \
+                patch.object(warp, "scan_windows", return_value=(
+                    None, None, np.zeros((1, 2)), np.zeros((1, 2, 2))
+                )), \
+                patch.object(injection, "coherent_harmonic_comparison",
+                              return_value=(None, None, None)):
+            injection.run_trial(
+                {"H1": np.zeros(4), "L1": np.zeros(4)}, False, np.zeros(2)
+            )
+
+        self.assertEqual(
+            [call.args[1] for call in subtract.call_args_list],
+            [warp.MERGER_GPS["H1"], warp.MERGER_GPS["L1"]],
+        )
+
     def test_suite_ranks_against_independent_end_to_end_nulls(self):
         def result(z):
             return (np.array([0., 1.]), 1,

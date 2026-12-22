@@ -249,7 +249,7 @@ def run_trial(noise, with_echo, template, dimer_profile=None, parity_templates=N
             relative, with_echo, dimer_profile
         )
         strain = TimeSeries(values, t0=warp.DATA_START, sample_rate=SAMPLE_RATE)
-        residual = warp.subtract_ringdown(strain, gps_reference)
+        residual = warp.subtract_ringdown(strain, gps)
         filtered = residual.bandpass(35, warp.PASSBAND_HIGH)
         _, _, on_source[detector], background[detector] = warp.scan_windows(
             filtered, gps_reference, TAU_KERR, offsets,

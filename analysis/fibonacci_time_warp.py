@@ -658,13 +658,13 @@ def main():
     reference_grid = None
     for detector, path in (("H1", args.h1_data), ("L1", args.l1_data)):
         strain, quality_segments = load_strain(detector, path, skip_dq=args.skip_dq)
-        delay_range = (0, 0) if detector == "H1" else (-DELAY_LIMIT, DELAY_LIMIT)
+        detector_gps = MERGER_GPS[detector]
         quality_masks[detector] = quality_window_mask(
-            quality_segments, reference_gps, gate, offsets, delay_range,
+            quality_segments, detector_gps, gate, offsets, (0, 0),
             ringdown_fit_window(mass, spin)
         )
         whitened = strain.whiten(fftlength=4, overlap=2)
-        residual = subtract_ringdown(whitened, reference_gps, mass, spin)
+        residual = subtract_ringdown(whitened, detector_gps, mass, spin)
         filtered = residual.bandpass(35, PASSBAND_HIGH)
         u, coordinate_times, on_source[detector], background[detector] = scan_windows(
             filtered, reference_gps, tau, offsets, [0.0] if detector == "H1" else delays
