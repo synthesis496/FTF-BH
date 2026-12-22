@@ -3,7 +3,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import h5py
 import numpy as np
@@ -384,6 +384,31 @@ class FibonacciTimeWarpTests(unittest.TestCase):
             np.testing.assert_array_equal(series.value, np.arange(128))
             with self.assertRaisesRegex(ValueError, "detector"):
                 warp.load_strain("L1", path)
+
+    def test_main_uses_detector_gps_for_subtraction_and_shared_scan_reference(self):
+        strains = [MagicMock(), MagicMock()]
+        scan_result = (np.zeros(2), np.zeros(2), np.zeros((1, 2)),
+                       np.zeros((1, 1, 2)))
+        with patch("sys.argv", ["fibonacci_time_warp.py"]), \
+                patch.object(warp, "load_strain",
+                             side_effect=[(strain, None) for strain in strains]), \
+                patch.object(warp, "quality_window_mask") as quality, \
+                patch.object(warp, "subtract_ringdown",
+                             side_effect=lambda strain, *_args: strain) as subtract, \
+                patch.object(warp, "scan_windows", return_value=scan_result) as scan, \
+                patch.object(warp, "scanned_spectrum_comparison",
+                             side_effect=RuntimeError("stop after scans")):
+            with self.assertRaisesRegex(RuntimeError, "stop after scans"):
+                warp.main()
+
+        self.assertEqual([call.args[1] for call in subtract.call_args_list],
+                         [warp.MERGER_GPS["H1"], warp.MERGER_GPS["L1"]])
+        self.assertEqual([call.args[1] for call in quality.call_args_list],
+                         [warp.MERGER_GPS["H1"], warp.MERGER_GPS["L1"]])
+        self.assertEqual([call.args[4] for call in quality.call_args_list],
+                         [(0, 0), (0, 0)])
+        self.assertEqual([call.args[1] for call in scan.call_args_list],
+                         [warp.MERGER_GPS["H1"], warp.MERGER_GPS["H1"]])
 
     def test_main_saves_figure_and_reports_fixed_bin(self):
         rng = np.random.default_rng(4)
