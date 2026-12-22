@@ -207,10 +207,12 @@ $$
 
 The interchange of sum and integral is justified by
 $\sum_n\|q^n e^{-(t-F_n\tau_0)^2/\sigma^2}\|_1<\infty$.
-This transform is distinct from the cosine ansatz. Its squared magnitude
-is a finite-signal energy spectrum under the stated convention, not
-automatically an observational noise PSD. Predicting a detector PSD
-requires a stochastic signal/noise model and normalization.
+This exact transform is generally complex and has Fibonacci arrival phases
+and a Gaussian frequency envelope; it is not the independent real cosine
+ansatz $\Psi_\varphi$ or its finite truncation. Its squared magnitude is a
+finite-signal energy spectrum under the stated convention, not automatically
+an observational noise PSD. Predicting a detector PSD requires a stochastic
+signal/noise model and normalization.
 
 * **Physical Interpretation:** The harmonics have $\varphi$-related,
   incommensurate scales. As a phenomenological model, proposed spectral
@@ -245,6 +247,36 @@ with the stated one-sided sum it is not an exact invariant spectrum.
 Discrete scale covariance is a proposed organizing principle, not evidence
 that a single calibrated spectrum already describes both regimes.
 
+For an explicit finite-truncation bound, let $q=\varphi^{-a}\in(0,1)$,
+$k\geq0$ be an integer, and let $\Psi_N$ contain terms $m=1,\ldots,N$.
+Reindexing gives
+
+$$
+\Psi_{N;\varphi^k\tau_0}(\omega)
+=\varphi^{ak}\sum_{j=k+1}^{N+k}
+q^j\cos(\varphi^j\omega\tau_0+\theta_{j-k}).
+$$
+
+Extend the shifted phase sequence to $j=1,\ldots,k$ and define
+$L_k(\omega)$ as the corresponding sum of those omitted low harmonics,
+including the prefactor $\varphi^{ak}$. Uniformly in $\omega$ and in the
+phases,
+
+$$
+|L_k(\omega)|\leq
+\varphi^{ak}\sum_{j=1}^{k}q^j
+=\varphi^{ak}\frac{q(1-q^k)}{1-q}.
+$$
+
+Thus the rescaled finite sum is the prefactor times the shifted-phase sum
+through $N+k$, minus $L_k$. Comparing instead with a shifted-phase
+truncation through $N$ also introduces the upper terms $N+1,\ldots,N+k$,
+whose prefactor-weighted magnitude is at most
+$\varphi^{ak}q^{N+1}(1-q^k)/(1-q)$. These bounds include $k=0$ as zero.
+They do not eliminate the low-harmonic discrepancy or establish a
+self-affinity law: comparison with the original phase sequence also
+requires a phase-matching rule.
+
 The dependence on frequency and characteristic time also gives the exact
 identity, for the same phase sequence,
 
@@ -254,9 +286,8 @@ $$
 $$
 
 An additional amplitude factor $\varphi^{ak}$ is not implied by this
-identity. A separate self-affinity claim at fixed $\tau_0$ needs an
-explicit phase rule and bounds on the omitted low-harmonic terms in the
-reindexed sum above. The ansatz alone does not establish such a scaling law.
+identity. The ansatz alone does not establish a separate self-affinity
+law at fixed $\tau_0$.
 
 In some quasiperiodic wave systems, interference and mode locking associated
 with an irrational frequency ratio can produce fractal spectral gaps
@@ -413,35 +444,68 @@ An optional phenomenological ripple multiplies the soliton contribution to
 $v^2$ by $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$, with small
 $|\epsilon|<1$. Its phase repeats under $r\mapsto\varphi r$, but an
 undamped nonzero ripple oscillates indefinitely and does not have a strict
-velocity limit. Neither the ripple nor the smooth profile is derived from
-the field equations; a consistent positive-density field solution and its
-stability remain to be established. Compare both against SPARC, JWST
-high-$z$ data and standard halo models with uncertainties and selection
-effects accounted for.
+velocity limit. For a spherical interpretation, write $W(r)$ for the
+unmodulated halo contribution to $v^2$, $x=2\pi\ln(r/r_c)/\ln b_{\rm rip}$
+and $\lambda=2\pi/\ln b_{\rm rip}$, with $b_{\rm rip}>1$ (the default is
+$\varphi$). For $r>0$, the implied halo density obeys
+
+$$
+4\pi G r^2\rho_{\rm halo}(r)
+=\frac{d}{dr}\left[rW(r)(1+\epsilon\sin x)\right]
+=A(r)+\epsilon B(r),
+\quad
+A=(rW)',\quad B=A\sin x+\lambda W\cos x.
+$$
+
+Nonnegative density on a specified radial domain requires
+$A(r)+\epsilon B(r)\geq0$ at every radius in that domain. Equivalently,
+$\epsilon\geq\sup_{B>0}(-A/B)$ and
+$\epsilon\leq\inf_{B<0}(-A/B)$ there, with $A\geq0$ wherever $B=0$.
+These bounds depend on the chosen profile and radial domain and may have
+no solution. The implemented amplitude bound alone does not enforce them.
+For example, for the uncut cored profile with $W\to V^2>0$ and $rW'\to0$,
+nonnegative density at all large radii requires
+$|\epsilon|\leq1/\sqrt{1+\lambda^2}$; this asymptotic condition is not
+sufficient at finite radii. Neither the ripple nor the smooth profile is
+derived from the field equations; a consistent positive-density field
+solution and its stability remain to be established. Compare both against
+SPARC, JWST high-$z$ data and standard halo models with uncertainties and
+selection effects accounted for.
 
 ### Spiral vortex core and log-periodic ridges
 
-As an exploratory standing-wave analogy, Track C also fits the spherical
-`fvs_spiral` profile
+As an exploratory standing-wave analogy, define a generalized spherical
+spiral profile for $b>1$ and $r_c>0$ by
 
 $$
-\theta_\varphi(r)=\frac{\ln(1+r/r_c)}{\ln\varphi},\qquad
+\theta_b(r)=\frac{\ln(1+r/r_c)}{\ln b},\qquad
 v_{\rm spiral}^2(r)=v_{\rm sol,\infty}^2
-\left[1-\frac{\sin\theta_\varphi(r)}{\theta_\varphi(r)}\right].
+\left[1-\frac{\sin\theta_b(r)}{\theta_b(r)}\right].
 $$
+
+The factor $1/\ln b$ is a constant phase-frequency scale factor for
+$\ln(1+r/r_c)$. Track C's implemented `fvs_spiral` profile is the special
+case $b=\varphi$; the ripple base $b_{\rm rip}$ is a separate choice, and
+the ripple-period controls vary it while retaining $b=\varphi$ in the
+underlying spiral.
 
 The subtraction models phase cancellation at the center: for
-$\theta_\varphi\ll1$, the bracket tends to $\theta_\varphi^2/6$, and
-$\theta_\varphi\sim r/(r_c\ln\varphi)$ as $r\to0$. At large radius,
-$\theta_\varphi$ grows logarithmically and $\sin\theta_\varphi/
-\theta_\varphi\to0$, so the smooth halo approaches
+$\theta_b\ll1$, the bracket tends to $\theta_b^2/6$, and
+$\theta_b\sim r/(r_c\ln b)$ as $r\to0$. At large radius,
+$\theta_b$ grows logarithmically and $\sin\theta_b/
+\theta_b\to0$, so the smooth halo approaches
 $v_{\rm sol,\infty}^2$ with slowly varying oscillations rather than a phase
-that grows linearly with radius. In ripple mode the separate factor
+that grows linearly with radius. In default ripple mode the separate factor
 $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds $\varphi$-spaced ridges in
 log radius. The profile is spherical despite the vortex name and is not
 derived from a vortex field equation, nor does it demonstrate actual spiral
 structure or stability. Its uncut idealization has divergent total mass;
-the ripple may not imply a positive density.
+even the smooth profile need not imply nonnegative density everywhere, and
+the ripple must satisfy the profile-dependent condition above. For example,
+with $b=\varphi$, $\epsilon=0$ and $\theta_\varphi=2\pi n$ for positive
+integer $n$, the smooth profile has
+$A/v_{\rm sol,\infty}^2=1-r/[(r+r_c)\ln\varphi]<0$. Thus the smooth
+spiral's implied spherical density is already negative at those radii.
 
 ### Finite-mass halo alternative
 
