@@ -1,0 +1,194 @@
+{
+  "by_base": {
+    "phi": {
+      "total_chi2": 16936.21456387372,
+      "median_chi2": 9.934523311463131,
+      "trimmed_mean_chi2_10_percent_each_tail": 27.470791618190948,
+      "selected_global_tolerance_failures": 0,
+      "fits_with_global_tolerance_failures": 0,
+      "global_searches_failing_tolerance": 0,
+      "fits_with_local_tolerance_failures": 1,
+      "local_searches_failing_tolerance": 1,
+      "fits_at_bound": 10
+    },
+    "sqrt2": {
+      "total_chi2": 19765.17077101677,
+      "median_chi2": 9.968228824108044,
+      "trimmed_mean_chi2_10_percent_each_tail": 31.161299036220836,
+      "selected_global_tolerance_failures": 0,
+      "fits_with_global_tolerance_failures": 0,
+      "global_searches_failing_tolerance": 0,
+      "fits_with_local_tolerance_failures": 0,
+      "local_searches_failing_tolerance": 0,
+      "fits_at_bound": 9
+    },
+    "two": {
+      "total_chi2": 15665.1384608462,
+      "median_chi2": 9.991050454046027,
+      "trimmed_mean_chi2_10_percent_each_tail": 26.52129992992083,
+      "selected_global_tolerance_failures": 0,
+      "fits_with_global_tolerance_failures": 0,
+      "global_searches_failing_tolerance": 0,
+      "fits_with_local_tolerance_failures": 0,
+      "local_searches_failing_tolerance": 0,
+      "fits_at_bound": 10
+    }
+  },
+  "paired": {
+    "sqrt2": {
+      "phi_wins": 73,
+      "control_wins": 100,
+      "ties": 2,
+      "wilcoxon_statistic": 7442.0,
+      "wilcoxon_p_two_sided": 0.8992809954907499,
+      "phi_minus_control_total": -2828.9562071430496,
+      "leave_one_out_min": -3019.724319820421,
+      "leave_one_out_max": -1912.7830853197481,
+      "top_influential": [
+        {
+          "galaxy": "UGC02953",
+          "phi_minus_control_chi2": -916.1731218233015,
+          "leave_one_out_delta": -1912.7830853197481
+        },
+        {
+          "galaxy": "NGC2403",
+          "phi_minus_control_chi2": -642.5652477337369,
+          "leave_one_out_delta": -2186.390959409313
+        },
+        {
+          "galaxy": "UGC09133",
+          "phi_minus_control_chi2": -451.8629441953485,
+          "leave_one_out_delta": -2377.093262947701
+        },
+        {
+          "galaxy": "UGC06787",
+          "phi_minus_control_chi2": -322.06993318205787,
+          "leave_one_out_delta": -2506.8862739609917
+        },
+        {
+          "galaxy": "NGC6015",
+          "phi_minus_control_chi2": -237.90067660520742,
+          "leave_one_out_delta": -2591.055530537842
+        },
+        {
+          "galaxy": "NGC5055",
+          "phi_minus_control_chi2": 190.7681126773715,
+          "leave_one_out_delta": -3019.724319820421
+        },
+        {
+          "galaxy": "UGC11914",
+          "phi_minus_control_chi2": -121.48066061258999,
+          "leave_one_out_delta": -2707.4755465304597
+        },
+        {
+          "galaxy": "UGC00128",
+          "phi_minus_control_chi2": -111.2210692053551,
+          "leave_one_out_delta": -2717.7351379376946
+        },
+        {
+          "galaxy": "UGC06786",
+          "phi_minus_control_chi2": -104.47058107121909,
+          "leave_one_out_delta": -2724.4856260718307
+        },
+        {
+          "galaxy": "NGC3198",
+          "phi_minus_control_chi2": -76.51004796533599,
+          "leave_one_out_delta": -2752.4461591777135
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "phi_minus_control_chi2": -322.06993318205787,
+          "leave_one_out_delta": -2506.8862739609917
+        },
+        {
+          "galaxy": "UGC09133",
+          "phi_minus_control_chi2": -451.8629441953485,
+          "leave_one_out_delta": -2377.093262947701
+        }
+      ]
+    },
+    "two": {
+      "phi_wins": 111,
+      "control_wins": 62,
+      "ties": 2,
+      "wilcoxon_statistic": 6454.0,
+      "wilcoxon_p_two_sided": 0.10433642072514174,
+      "phi_minus_control_total": 1271.0761030275191,
+      "leave_one_out_min": 820.9492316329812,
+      "leave_one_out_max": 1500.5687759825737,
+      "top_influential": [
+        {
+          "galaxy": "UGC02953",
+          "phi_minus_control_chi2": 450.12687139453794,
+          "leave_one_out_delta": 820.9492316329812
+        },
+        {
+          "galaxy": "NGC2403",
+          "phi_minus_control_chi2": 409.6022430690517,
+          "leave_one_out_delta": 861.4738599584674
+        },
+        {
+          "galaxy": "UGC09133",
+          "phi_minus_control_chi2": 232.773200702478,
+          "leave_one_out_delta": 1038.302902325041
+        },
+        {
+          "galaxy": "NGC5055",
+          "phi_minus_control_chi2": -229.49267295505445,
+          "leave_one_out_delta": 1500.5687759825737
+        },
+        {
+          "galaxy": "NGC6015",
+          "phi_minus_control_chi2": 202.05878644372882,
+          "leave_one_out_delta": 1069.0173165837903
+        },
+        {
+          "galaxy": "UGC06787",
+          "phi_minus_control_chi2": 150.95372056353335,
+          "leave_one_out_delta": 1120.1223824639858
+        },
+        {
+          "galaxy": "UGC05253",
+          "phi_minus_control_chi2": -122.60116061337116,
+          "leave_one_out_delta": 1393.6772636408903
+        },
+        {
+          "galaxy": "UGC03205",
+          "phi_minus_control_chi2": 105.34461866605687,
+          "leave_one_out_delta": 1165.7314843614622
+        },
+        {
+          "galaxy": "UGC11914",
+          "phi_minus_control_chi2": 92.84591702886121,
+          "leave_one_out_delta": 1178.2301859986578
+        },
+        {
+          "galaxy": "ESO563-G021",
+          "phi_minus_control_chi2": -60.59766336116991,
+          "leave_one_out_delta": 1331.673766388689
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "phi_minus_control_chi2": 150.95372056353335,
+          "leave_one_out_delta": 1120.1223824639858
+        },
+        {
+          "galaxy": "UGC09133",
+          "phi_minus_control_chi2": 232.773200702478,
+          "leave_one_out_delta": 1038.302902325041
+        }
+      ]
+    }
+  },
+  "catalog": {
+    "galaxies": 175,
+    "points": 3391,
+    "sha256_filenames_and_contents": "11d8822ec2254170cfd050f851f9f6231e2d2188820bb6b18f573fba5cdb8d4c",
+    "numpy_version": "2.5.5",
+    "scipy_version": "1.18.1"
+  }
+}

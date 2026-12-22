@@ -287,6 +287,63 @@ not include distance, inclination, baryonic, or correlated-error
 uncertainties. A fitted cutoff at a search bound is not a measurement.
 These exploratory benchmarks do not confirm a dark-matter replacement.
 
+### Primary spiral-base comparison
+
+This separate in-sample comparison varies the **primary** phase
+$\theta_b=\ln(1+r/r_c)/\ln b$ for $b=\varphi,\sqrt2,2$ with no ripple.
+The factor $1/\ln b$ is a constant phase-frequency scale on
+$\ln(1+r/r_c)$, not a separately established physical effect. All bases
+fit the same two halo parameters, SPARC baryonic templates and point errors;
+distance, inclination and mass-to-light ratios are not fitted. Each uses
+the existing smooth-fit bounds and six differential-evolution seeds
+42, 44, 46, 48, 50 and 52, with identical local refinement; the lowest
+physical locally converged result is retained. The multi-start search
+differs from the single-start fits in the existing result tables.
+
+| Primary base | Total $\chi^2$ | Median galaxy $\chi^2$ | 10%-trimmed mean $\chi^2$ | Fits at bounds |
+| --- | ---: | ---: | ---: | ---: |
+| $\varphi$ | 16936.215 | 9.935 | 27.471 | 10 |
+| $\sqrt2$ | 19765.171 | 9.968 | 31.161 | 9 |
+| $2$ | 15665.138 | 9.991 | 26.521 | 10 |
+
+The trimmed mean removes 17 galaxies from each tail. All 3,150 global
+searches reported convergence; one $\varphi$ local refinement for UGC01281
+failed its tolerance, and a different successful start was selected. A fit
+is at a bound if a log parameter is within $10^{-4}$ of its bound range.
+Convergence does not prove a global optimum: additional seeds changed
+individual fits, and the reported values depend on this search budget.
+
+Paired $\varphi$ vs $\sqrt2$ wins/losses/ties are 73/100/2, and
+$\varphi$ vs $2$ are 111/62/2. Two-sided Wilcoxon signed-rank statistics
+are 7442 ($p=0.8993$) and 6454 ($p=0.1043$), respectively. Differences
+within $10^{-8}\max(1,|\chi^2_\varphi|,|\chi^2_b|)$ are treated as ties;
+the Wilcoxon test excludes these zeros. The p-values are unadjusted for
+multiple comparisons. These are exploratory, in-sample comparisons, not
+preregistered evidence for a preferred physical base.
+
+For leave-one-galaxy-out totals, define $\Delta=\chi^2_\varphi-\chi^2_b$.
+The full $\Delta$ is -2828.956 vs $\sqrt2$ and +1271.076 vs $2$; removing
+any one galaxy gives ranges [-3019.724, -1912.783] and [820.949, 1500.569],
+respectively. UGC02953 is most influential in both comparisons: removing it
+gives -1912.783 and +820.949. Removing UGC06787 gives -2506.886 and
++1120.122; removing UGC09133 gives -2377.093 and +1038.303. Negative
+$\Delta$ favors $\varphi$ in total $\chi^2$. The results do not consistently
+favor one base across totals, robust summaries and paired tests.
+
+The [per-galaxy fits](results/track_c_primary_base_comparison/per_galaxy.csv)
+and [summary](results/track_c_primary_base_comparison/summary.json) cover
+175 galaxies and 3,391 points. The run used Python 3.12.3, NumPy 2.5.5
+and SciPy 1.18.1 with one BLAS thread, and the public Rotmod mirror at
+[`carsondowns-cte/Rotmod_LTG` commit `84b581a`](https://github.com/carsondowns-cte/Rotmod_LTG/tree/84b581a5a197975ee7b21314a82e843d1e748a07).
+Its 175 single-seed $\varphi$ fit scores agree with the existing SPARC
+table within $10^{-5}$ relative/absolute tolerance. Reproduce using the
+same local catalog (the output directory must not already exist):
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 track_c_galaxies/primary_base_comparison.py \
+  --data-dir /path/to/Rotmod_LTG --output-dir /tmp/primary-base-results
+```
+
 ### Ripple-period controls
 
 For an exploratory test of the **ripple's** logarithmic period, run
