@@ -658,16 +658,19 @@ couplings cannot be silently refitted independently for each track.
    first 100 off-source windows estimate PSDs and veto thresholds; the
    held-out windows normalize each trial's score. A separate set of 500
    simulated null realizations repeats ringdown injection, fitting and all
-   processing to calibrate the score, including finite-PSD variation.
+   processing to calibrate the score, including finite-PSD variation;
+   495 of 500 survived the veto.
    Both on-source and off-source windows use the same five-sigma veto.
    Each detector subtracts its ringdown anchored to its own arrival GPS
    before mapping onto $u_{\rm exact}$. In 200 paired evaluation trials per
    condition (seed 496), 10 null trials ($5.0\%$; 95% exact-binomial
-   CI $[2.4\%,9.0\%]$) and 42 echo trials ($21.0\%$; 95% exact-binomial
-   CI $[15.6\%,27.3\%]$) had empirical $p\le0.05$. The observed null
-   fraction does not demonstrate controlled
-   false positives. Zero null and one echo evaluation trial failed the
-   veto and are counted as non-detections.
+   CI $[0.024234165472108552,0.09002753770135137]$) and 42 echo trials
+   ($21.0\%$; 95% exact-binomial CI
+   $[0.15573975672412832,0.27306870461379884]$) had empirical $p\le0.05$.
+   This single seed hits the target 5.0% simulated null fraction; it does
+   not demonstrate controlled false positives or establish unbiased
+   sensitivity. Zero null and one echo evaluation trial failed the veto and
+   are counted as non-detections.
    This simulated calibration does not establish exchangeability for
    catalog data. The statistic uses a known synthetic waveform and delay
    and was motivated by earlier injections; the small Gaussian-noise study
