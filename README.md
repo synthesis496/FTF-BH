@@ -1058,8 +1058,4 @@ in [`CITATION.cff`](CITATION.cff), or use GitHub's **Cite this repository**
 interface after the release tag is published. No DOI for `v1.1.0` is recorded
 yet; do not reuse the DOI for the earlier archive.
 
-The following citation identifies the archived `v1.0.0` baseline only:
-
-> Chutiphong. (2026). *synthesis496/FTF-BH: v1.0.0-baseline: Unified
-> Scale-Covariant Fibonacci-Time Framework* (Version v1.0.0) [Computer
-> software]. Zenodo. https://doi.org/10.5281/zenodo.25419053
+Chutiphong. (2026). FTF-BH: Fibonacci-Time Black Hole (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25493882
