@@ -1,13 +1,14 @@
 cff-version: 1.2.0
 message: >-
-  If you use this software, please cite the planned v1.1.0 release using
-  the metadata below. Cite a version-specific DOI only after it has been
-  minted for that release.
+  If you use this software, please cite the published v1.1.0 release using
+  the metadata below.
 title: "FTF-BH: Fibonacci-Time Black Hole"
 type: software
 authors:
   - name: Chutiphong
 version: 1.1.0
+doi: "10.5281/zenodo.25493882"
+date-released: "2026-12-21"
 license: MIT
 repository-code: "https://github.com/synthesis496/FTF-BH"
 url: "https://github.com/synthesis496/FTF-BH"
