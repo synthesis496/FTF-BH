@@ -6,9 +6,10 @@ simulations, exploratory gravitational-wave diagnostics, and comparisons
 with the public SPARC galaxy catalog.
 
 > **Release status:** `v1.1.1` is dated 2026-12-24 and uses the Zenodo
-> [Concept DOI](https://doi.org/10.5281/zenodo.25391224). A version-specific
-> DOI for `v1.1.1` has not been assigned; the archived `v1.1.0` version DOI
-> remains [`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).
+> [version-specific DOI](https://doi.org/10.5281/zenodo.25587298). The Zenodo
+> [Concept DOI](https://doi.org/10.5281/zenodo.25391224) identifies the
+> record across versions; the archived `v1.1.0` version DOI is
+> [`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).
 > This patch includes the post-`v1.1.0` synthetic injection calibration:
 > seed 496 gives a 5.0% null rate (10/200 null and 42/200 echo trials at
 > $p\le0.05$).
@@ -1057,10 +1058,10 @@ Full-precision results, background thresholds and GPS references are in
 ## Citation
 
 Use [`CITATION.cff`](CITATION.cff) or GitHub's **Cite this repository**
-interface for `v1.1.1`. The DOI below is the Zenodo concept DOI; a
-version-specific DOI for `v1.1.1` has not been assigned.
+interface for `v1.1.1`. The DOI below is version-specific; the Zenodo
+concept DOI is `10.5281/zenodo.25391224`.
 
-Chutiphong. (2026). FTF-BH: Fibonacci-Time Black Hole (Version v1.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25391224
+Bunloed, C. (2026). FTF-BH: Fibonacci-Time Black Hole (Version v1.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25587298
 
 The archived version-specific DOI for `v1.1.0` is
 [`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).

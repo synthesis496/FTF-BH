@@ -1,16 +1,19 @@
 cff-version: 1.2.0
 message: >-
   If you use this software, please cite the v1.1.1 release using the metadata
-  below. The DOI is the Zenodo concept DOI; the version-specific v1.1.1 DOI
-  has not been assigned.
+  below. The top-level DOI is version-specific; the Zenodo concept DOI and
+  archived v1.1.0 DOI are listed separately.
 title: "FTF-BH: Fibonacci-Time Black Hole"
 type: software
 authors:
-  - name: Chutiphong
+  - name: "Bunloed, Chutiphong"
 version: v1.1.1
-doi: "10.5281/zenodo.25391224"
+doi: "10.5281/zenodo.25587298"
 date-released: "2026-12-24"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25391224"
+    description: "Zenodo concept DOI"
   - type: doi
     value: "10.5281/zenodo.25493882"
     description: "Archived version-specific DOI for v1.1.0"
