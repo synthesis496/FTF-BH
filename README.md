@@ -5,12 +5,13 @@ synthetic detector responses, and galaxy rotation curves. It combines toy
 simulations, exploratory gravitational-wave diagnostics, and comparisons
 with the public SPARC galaxy catalog.
 
-> **Release status:** [`v1.1.0`](https://github.com/synthesis496/FTF-BH/releases/tag/v1.1.0)
-> was published on GitHub and archived on Zenodo on 2026-12-21 under DOI
-> [`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).
-> Post-`v1.1.0` updates on `main` include the synthetic injection calibration
-> update: seed 496 gives a 5.0% null rate (10/200 null and 42/200 echo trials
-> at $p\le0.05$).
+> **Release status:** `v1.1.1` is dated 2026-12-24 and uses the Zenodo
+> [Concept DOI](https://doi.org/10.5281/zenodo.25391224). A version-specific
+> DOI for `v1.1.1` has not been assigned; the archived `v1.1.0` version DOI
+> remains [`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).
+> This patch includes the post-`v1.1.0` synthetic injection calibration:
+> seed 496 gives a 5.0% null rate (10/200 null and 42/200 echo trials at
+> $p\le0.05$).
 
 > **Research status:** Exploratory models and in-sample comparisons—not
 > evidence of gravitational-wave echoes, a physical soliton, or a replacement
@@ -1056,10 +1057,12 @@ Full-precision results, background thresholds and GPS references are in
 ## Citation
 
 Use [`CITATION.cff`](CITATION.cff) or GitHub's **Cite this repository**
-interface for the published `v1.1.0` release.
+interface for `v1.1.1`. The DOI below is the Zenodo concept DOI; a
+version-specific DOI for `v1.1.1` has not been assigned.
 
-Chutiphong. (2026). FTF-BH: Fibonacci-Time Black Hole (Version v1.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25493882
+Chutiphong. (2026). FTF-BH: Fibonacci-Time Black Hole (Version v1.1.1) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25391224
 
-The [`v1.0.0` superseded baseline archive](https://doi.org) is preserved as
-the earlier, baseline citation. It remains distinct from the `v1.1.0`
-archive and DOI above.
+The archived version-specific DOI for `v1.1.0` is
+[`10.5281/zenodo.25493882`](https://doi.org/10.5281/zenodo.25493882).
+The [`v1.0.0` superseded baseline archive](https://doi.org) remains distinct
+from the current concept DOI and archived `v1.1.0` version DOI.
