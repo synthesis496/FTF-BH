@@ -30,13 +30,33 @@ by
 $$t_n = F_n \tau_0,$$
 
 for $n\geq1$, rather than by a uniformly spaced sequence $t_n=n\tau_0$, with
-approximate discrete scale covariance under
-$\tau_0\mapsto\varphi^k\tau_0$ at large $n$. Here $\tau_0$ is the system's
-characteristic timescale. Since $F_n\sim\varphi^n/\sqrt{5}$ at large $n$, the
-successive distinct times approach a ratio of $\varphi$ and a scaling of
-$\tau_0$ by $\varphi^k$ approximately shifts the hierarchy by $k$ levels.
-This is not continuous scale invariance, an exact finite-$n$ identity, or a
-replacement for coordinate time in established dynamical laws.
+discrete scale covariance in the following asymptotic sense. For clarity,
+write $t_n(\tau)=F_n\tau$. Let
+$\beta=1-\varphi=-\varphi^{-1}$ and take an integer $k$ with $n+k\geq1$.
+Binet's formula gives the exact identity
+
+$$
+F_{n+k}-\varphi^kF_n
+=\frac{\beta^n(\varphi^k-\beta^k)}{\sqrt5},
+\qquad
+t_n(\varphi^k\tau_0)
+=t_{n+k}(\tau_0)
+-\frac{\tau_0\beta^n(\varphi^k-\beta^k)}{\sqrt5}.
+$$
+
+Consequently, for $\tau_0>0$,
+
+$$
+\left|t_n(\varphi^k\tau_0)-t_{n+k}(\tau_0)\right|
+\leq\frac{\tau_0}{\sqrt5}\varphi^{-n}
+(\varphi^k+\varphi^{-k})\longrightarrow0
+\quad(n\to\infty),
+$$
+
+for each fixed $k$. Here $\tau_0$ is the system's characteristic timescale.
+The identity states an asymptotic shift of the hierarchy by $k$ levels, not
+continuous scale invariance or a replacement for coordinate time in
+established dynamical laws.
 
 ### Phenomenological parameters (unverified)
 
@@ -93,7 +113,14 @@ truncation error explicit. Finite area is a mathematical property, not a
 gravitational-energy calculation.
 
 In the baseline template, identify the envelope weight with the per-echo
-amplitude damping factor by setting $q=\gamma$, so $T_\gamma(t)\equiv T_q(t)|_{q=\gamma}$.
+amplitude damping factor by setting $q=\gamma$, and define
+
+$$
+T_\gamma(t)=T_q(t)\big|_{q=\gamma}
+=\sum_{n=1}^{\infty}\gamma^n
+\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
+$$
+
 Then
 
 $$
@@ -106,6 +133,25 @@ $$
 
 Independent choices $q\neq\gamma$ remain possible when envelope weighting and
 echo amplitude damping are modeled as separate parameters.
+
+For rigor, write
+
+$$
+g_n(t)=\gamma^n\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
+$$
+
+Then
+$\|g_n\|_{L^1(\mathbb R)}=\sqrt{\pi}\sigma\gamma^n$, so
+$\sum_n\|g_n\|_1<\infty$. Tonelli's theorem gives the integral of the
+nonnegative series as the sum of its integrals, and the same summability
+gives convergence in $L^1$. The pointwise bound
+$|g_n(t)|\leq\gamma^n$ also gives uniform convergence by the Weierstrass
+M-test. In particular,
+
+$$
+\|T_\gamma-T_{\gamma,N}\|_{L^1}
+\leq\sqrt{\pi}\sigma\frac{\gamma^{N+1}}{1-\gamma}.
+$$
 
 ### Legacy / diagnostic ansatzes
 
@@ -133,8 +179,8 @@ $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}
 
 `compute_t_fib_smooth` uses a finite number $N$ of terms, and
 `compute_t_fib_fold` applies that same finite sum to the folded coordinate.
-The dimensionful folded coordinate repeats after $\tau_0/\varphi$ and is
-generally discontinuous at the wrap; bounded coordinates do not imply
+The folded legacy coordinate repeats after $\tau_0/\varphi$ and is
+generally discontinuous at its wrap; bounded coordinates do not imply
 bounded curvature or remove a singularity. The current implementation is
 unchanged and does not implement this dimensionful correction.
 
@@ -184,7 +230,14 @@ with $t_k=F^{\rm distinct}_k\tau_0$. For $t_k\le t\le t_{k+1}$, define
 
 $$u_{\rm exact}(t)=k+\frac{t-t_k}{t_{k+1}-t_k},\qquad k=1,2,3,\ldots.$$
 
-This strictly increasing ruler maps $t_k$ to $k$, giving exactly one unit
+On each knot interval this map is affine with piecewise Jacobian
+$du_{\rm exact}/dt=1/(t_{k+1}-t_k)$. Adjacent pieces agree at each knot,
+since both assign $u_{\rm exact}(t_{k+1})=k+1$; hence the map is continuous
+and strictly increasing and differentiable away from knots. At an interior
+knot $t_k$, the one-sided derivatives are $1/(t_k-t_{k-1})$ and
+$1/(t_{k+1}-t_k)$; differentiability there is not asserted unless they
+coincide. The finite ruler used by the script covers only its analysis window.
+This ruler maps $t_k$ to $k$, giving exactly one unit
 between successive **distinct** arrivals. The physical sequence still begins
 $1,1,2,\ldots$: both $F_1$ and $F_2$ map to $u_{\rm exact}=1$, rather than
 being assigned different coordinates. The script constructs a finite ruler
@@ -210,13 +263,43 @@ Fourier transform is
 
 $$\widehat{T}_q(\omega)=\int_{\mathbb R}T_q(t)e^{-i\omega t}\,dt.$$
 
+Since $T_q\in L^1(\mathbb R)$ by the Section 2 bound, this integral exists
+absolutely for every real $\omega$. Let
+
+$$
+T_{q,N}(t)=\sum_{n=1}^Nq^n
+\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
+$$
+
+Applying the Gaussian Fourier integral to this finite sum gives
+
+$$
+\widehat{T}_{q,N}(\omega)=\sqrt{\pi}\sigma e^{-\sigma^2\omega^2/4}
+\sum_{n=1}^{N}q^n e^{-i\omega F_n\tau_0}.
+$$
+
+The finite transforms converge uniformly in frequency to the transform of
+$T_q$:
+
 $$
 \widehat{T}_q(\omega)=\sqrt{\pi}\sigma e^{-\sigma^2\omega^2/4}
 \sum_{n=1}^{\infty}q^n e^{-i\omega F_n\tau_0}.
 $$
 
-The interchange of sum and integral is justified by
-$\sum_n\|q^n e^{-(t-F_n\tau_0)^2/\sigma^2}\|_1<\infty$.
+$$
+\sup_{\omega\in\mathbb R}
+\left|\widehat{T}_q(\omega)-\widehat{T}_{q,N}(\omega)\right|
+\leq\|T_q-T_{q,N}\|_1
+\leq\sqrt{\pi}\sigma\frac{q^{N+1}}{1-q}.
+$$
+
+Indeed, the Fourier-transform difference is bounded by the $L^1$ norm of
+the time-domain tail, whose value follows by Tonelli from the nonnegative
+Gaussian terms. Equivalently, absolute summability of their $L^1$ norms
+justifies exchanging the sum and integral. Evaluating each Gaussian integral
+then gives the displayed transform.
+For the baseline envelope $T_\gamma$, set $q=\gamma$ throughout these
+formulas and bounds.
 This exact transform is generally complex and has Fibonacci arrival phases
 and a Gaussian frequency envelope; it is not the independent real cosine
 ansatz $\Psi_\varphi$ or its finite truncation. Its energy spectrum is
@@ -229,7 +312,15 @@ $$
 
 This is a finite-signal energy spectrum under the stated convention, not
 automatically an observational noise PSD. Predicting a detector PSD requires
-a stochastic signal/noise model and normalization.
+a stochastic signal/noise model and normalization. Moreover, $T_q$ is
+bounded and integrable, hence square-integrable; Parseval's identity for
+this Fourier convention gives
+
+$$
+\int_{\mathbb R}T_q(t)^2\,dt
+=\frac{1}{2\pi}\int_{\mathbb R}
+\left|\widehat{T}_q(\omega)\right|^2\,d\omega.
+$$
 
 ### Legacy / diagnostic ansatzes
 
@@ -352,7 +443,8 @@ applications require explicit dynamics and independent falsification tests.
 ### Density-first finite-mass baseline
 
 The primary physical baseline is a nonnegative spherical density profile,
-not a velocity-first ansatz. For $r_c>0$ and outer scale $R>0$, define
+not a velocity-first ansatz. For $r_c>0$, outer scale $R>0$, and
+$v_{\rm sol,\infty}^2\geq0$, define
 
 $$
 \rho_{\rm cut}(r)=
@@ -371,6 +463,19 @@ M_{\rm cut}(\infty)
 v_{\rm cut}^2(r)=v_{\rm baryon}^2(r)+\frac{G M_{\rm cut}(r)}{r}.
 $$
 
+For the mass formula, put $a=r_c$ and use, when $R\ne a$,
+
+$$
+\frac{r^2}{(r^2+a^2)(r^2+R^2)}
+=\frac{1}{R^2-a^2}\left[
+\frac{R^2}{r^2+R^2}-\frac{a^2}{r^2+a^2}
+\right].
+$$
+
+Integrating from $0$ to $\infty$ yields
+$\pi/[2(R+a)]$; continuity gives the same value at $R=a$.
+Multiplication by $v_{\rm sol,\infty}^2R^2/G$ proves the displayed result.
+
 For $b_{\rm rip}>1$, $r_c>0$, $|\epsilon|<1$, and $r>0$, a density-first
 modulated template is
 
@@ -381,6 +486,29 @@ $$
 2\pi\log_{b_{\rm rip}}(r/r_c)
 \right)\right].
 $$
+
+### Mathematical consequences under Newtonian assumptions
+
+Assume Newtonian gravity, spherical symmetry, no point mass at the origin,
+and the regular central solution. Define
+
+$$
+M_{\rm mod}(r)=4\pi\int_0^r s^2\rho_{\rm mod}(s)\,ds,
+\qquad
+\frac{1}{r^2}\frac{d}{dr}\left(r^2\frac{d\Phi}{dr}\right)
+=4\pi G\rho_{\rm mod}(r),
+\qquad
+v_{\rm mod}^2(r)=r\frac{d\Phi}{dr}
+=\frac{G M_{\rm mod}(r)}{r}.
+$$
+
+The last equality follows by integrating the spherical Poisson equation
+from $0$ to $r$: regularity excludes a nonzero integration constant
+proportional to $r^{-2}$ in $\Phi'(r)$. These are Newtonian consequences
+of the specified density, not a relativistic field model. Here
+$v_{\rm mod}$ denotes the halo circular speed; for an independently
+specified baryonic contribution, the total squared circular speed is
+$v_{\rm baryon}^2+v_{\rm mod}^2$ in this Newtonian spherical approximation.
 
 Because $\rho_{\rm cut}(r)\geq0$ and
 $1-|\epsilon|\leq1+\epsilon\sin x\leq1+|\epsilon|$, the density obeys
@@ -403,6 +531,11 @@ $$
 \qquad v_{\rm mod}(r)=O(r).
 $$
 
+Indeed, integrating the upper density bound gives
+$M_{\rm mod}(r)\leq(1+|\epsilon|)v_{\rm sol,\infty}^2r^3/(3G r_c^2)$;
+inserting this into $v_{\rm mod}^2=GM_{\rm mod}/r$ proves the stated
+$O(r)$ speed bound.
+
 For $r\to\infty$, $\rho_{\rm cut}(r)=O(r^{-4})$, hence
 $\rho_{\rm mod}(r)=O(r^{-4})$. The envelope also gives
 
@@ -412,8 +545,33 @@ $$
 \leq(1+|\epsilon|)M_{\rm cut}(\infty)<\infty,
 $$
 
-and therefore $v_{\rm mod}(r)\propto r^{-1/2}$ in the isolated outer
-Newtonian limit.
+by integrating the pointwise density bounds against $4\pi r^2dr$.
+If $v_{\rm sol,\infty}^2>0$, then $M_{\rm mod}(\infty)>0$; monotone
+convergence gives $M_{\rm mod}(r)\to M_{\rm mod}(\infty)$, and thus
+$v_{\rm mod}(r)\sim\sqrt{G M_{\rm mod}(\infty)}\,r^{-1/2}$ in the isolated
+outer Newtonian limit.
+
+If $R\gg r_c$ and $r_c\ll r\ll R$, then exactly
+
+$$
+\rho_{\rm cut}(r)=\frac{v_{\rm sol,\infty}^2}{4\pi G r^2}
+\frac{1}{(1+(r_c/r)^2)(1+(r/R)^2)}.
+$$
+
+Thus the density is $v_{\rm sol,\infty}^2/(4\pi G r^2)$ to relative
+corrections of order $(r_c/r)^2+(r/R)^2$. Integrating this $r^{-2}$
+profile over the intermediate interval gives
+$M_{\rm cut}(r)=v_{\rm sol,\infty}^2r/G\,[1+O(r_c/r+(r/R)^2)]$;
+the $O(r_c/r)$ term allows for the finite core contribution from smaller
+radii, and the cutoff correction integrates to relative order $(r/R)^2$.
+Thus the unmodulated circular speed is approximately flat in this
+intermediate regime.
+Integrating the pointwise density envelope gives the same
+$(1\pm|\epsilon|)$ bounds for $M_{\rm mod}(r)$ relative to $M_{\rm cut}(r)$,
+and therefore for their halo $v^2$ values. For nonzero $\epsilon$ the
+modulated speed can retain log-periodic variations, so a strictly flat
+intermediate speed is not claimed. At $r\gg R$, the finite limiting mass
+instead enforces the $r^{-1/2}$ Newtonian speed decline.
 
 This positive-density, finite-mass profile is the baseline for Track C.
 The density-only modulation is physical in sign even though a complete field
@@ -450,6 +608,18 @@ v_{\rm FVS}^2(r)=v_{\rm baryon}^2(r)
 v_{\rm sol,\infty}^2\stackrel{\rm ansatz}{=}
 \eta_{\rm geom}\frac{G M_{\rm baryon,tot}}{r_d}.
 $$
+
+For the first density in this display, direct integration gives
+
+$$
+M_{\rm sol}(r)=\frac{v_{\rm sol,\infty}^2}{G}
+\left[r-r_c\arctan(r/r_c)\right].
+$$
+
+Therefore $GM_{\rm sol}(r)/r$ equals the halo term displayed above. Its
+density falls as $r^{-2}$ and enclosed mass grows linearly at $r\gg r_c$, which
+explains the uncut model's flat asymptotic circular speed and divergent
+total mass; the baryonic contribution is added separately.
 
 Here $r_c>0$ is a core radius and $r_d$ a baryonic disk scale. Track C
 either fits $v_{\rm sol,\infty}$ and $r_c$ independently for each galaxy,
@@ -561,16 +731,23 @@ $$
 A=(rW)',\quad B=A\sin x+\lambda W\cos x.
 $$
 
+This identity is the product and chain rules, using $x'=\lambda/r$.
 Nonnegative density on a specified radial domain requires
 $A(r)+\epsilon B(r)\geq0$ at every radius in that domain. Equivalently,
-$\epsilon\geq\sup_{B>0}(-A/B)$ and
-$\epsilon\leq\inf_{B<0}(-A/B)$ there, with $A\geq0$ wherever $B=0$.
+for every point where $B>0$, $\epsilon\geq-A/B$, and for every point
+where $B<0$, $\epsilon\leq-A/B$, with $A\geq0$ wherever $B=0$.
+Taking the supremum of the first set of lower bounds and infimum of the
+second set of upper bounds gives the stated interval condition (with an
+empty set imposing no bound).
 These bounds depend on the chosen profile and radial domain and may have
 no solution. The implemented amplitude bound alone does not enforce them.
 For example, for the uncut cored profile with $W\to V^2>0$ and $rW'\to0$,
 nonnegative density at all large radii requires
 $|\epsilon|\leq1/\sqrt{1+\lambda^2}$; this asymptotic condition is not
-sufficient at finite radii. Neither the ripple nor the smooth profile is
+sufficient at finite radii. Indeed, the limiting density factor is
+$1+\epsilon(\sin x+\lambda\cos x)$, whose oscillatory term has amplitude
+$|\epsilon|\sqrt{1+\lambda^2}$. Requiring its minimum to be nonnegative
+proves this bound. Neither the ripple nor the smooth profile is
 derived from the field equations; a consistent positive-density field
 solution and its stability remain to be established. Compare both against
 SPARC, JWST high-$z$ data and standard halo models with uncertainties and
@@ -604,51 +781,39 @@ that grows linearly with radius. In default ripple mode the separate factor
 $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds $\varphi$-spaced ridges in
 log radius. The profile is spherical despite the vortex name and is not
 derived from a vortex field equation, nor does it demonstrate actual spiral
-structure or stability. Its uncut idealization has divergent total mass;
-even the smooth profile need not imply nonnegative density everywhere, and
-the ripple must satisfy the profile-dependent condition above. For example,
-with $b=\varphi$, $\epsilon=0$ and $\theta_\varphi=2\pi n$ for positive
-integer $n$, the smooth profile has
-$A/v_{\rm sol,\infty}^2=1-r/[(r+r_c)\ln\varphi]<0$. Thus the smooth
-spiral's implied spherical density is already negative at those radii.
-More explicitly, when $\theta_\varphi(r)=2\pi n$,
-$n\in\mathbb Z_{>0}$, negative density occurs exactly when
-$r>(r+r_c)\ln\varphi$, equivalently
-$r>r_c\ln\varphi/(1-\ln\varphi)$.
+structure or stability. Its uncut idealization has divergent total mass.
+The smooth profile's density sign is determined by the derivative below;
+nonnegativity of the velocity-squared profile alone is not used as a proof
+of density positivity. The ripple must satisfy the profile-dependent
+condition above. To check the smooth profile's density, set
+$W=v_{\rm sol,\infty}^2(1-\sin\theta_\varphi/\theta_\varphi)$ and use
+$4\pi G r^2\rho=(rW)'$. With
+$x_r=r/[(r+r_c)\ln\varphi]$, differentiation gives
+
+$$
+\frac{(rW)'}{v_{\rm sol,\infty}^2}
+=1-\frac{\sin\theta_\varphi}{\theta_\varphi}
++x_r\frac{\sin\theta_\varphi-\theta_\varphi\cos\theta_\varphi}
+{\theta_\varphi^2}.
+$$
+
+Thus the exact sign condition is that the right-hand side be nonnegative.
+For $v_{\rm sol,\infty}^2>0$, at $\theta_\varphi=2\pi n$ for
+$n\in\mathbb Z_{>0}$ it is $1-x_r/(2\pi n)>0$, since
+$0<x_r<1/\ln\varphi$ and $2\pi n\ln\varphi>1$. These points therefore do
+not have negative density; negativity, when present, occurs at other
+phases where the displayed sign condition fails.
 
 ### Finite-mass halo alternative
 
-One explicitly finite-mass phenomenological alternative introduces an
-outer scale $R>0$:
-
-$$
-\rho_{\rm cut}(r)=
-\frac{v_{\rm sol,\infty}^2}
-{4\pi G(r^2+r_c^2)(1+r^2/R^2)},\qquad
-M_{\rm cut}(r)=4\pi\int_0^r s^2\rho_{\rm cut}(s)\,ds.
-$$
-
-For $r_c>0$, the density is finite at the origin and falls as $r^{-4}$
-at large radius. Direct integration yields
-
-$$
-M_{\rm cut}(\infty)
-=\frac{\pi v_{\rm sol,\infty}^2 R^2}{2G(R+r_c)}<\infty,
-\qquad
-v_{\rm cut}^2(r)=v_{\rm baryon}^2(r)+\frac{G M_{\rm cut}(r)}{r}.
-$$
-
 Track C fits $R$ separately for each galaxy in addition to the amplitude
-and $r_c$. When $R\gg r_c$,
-the halo can approximate the previous flat-curve profile over an
-intermediate range $r_c\ll r\ll R$. For finite total baryonic mass,
-$v_{\rm cut}\to0$ as $r\to\infty$: finite mass and a strictly nonzero
-asymptotic circular speed cannot both hold in this isolated Newtonian
-model. The outer scale $R$ is a phenomenological fit parameter, not a
-solution of the field equations; a fit may hit its search bound when the
-observations do not constrain the cutoff.
-
-### Open conjectures (not yet implemented)
+and $r_c$ in the density-first profile and enclosed-mass relation already
+defined above. When $R\gg r_c$, its unmodulated density approximates the
+uncut profile over $r_c\ll r\ll R$, as described above; at $r\gg R$, finite
+total mass forces the Newtonian circular speed to fall as $r^{-1/2}$.
+The outer scale $R$ is a phenomenological fit parameter, not a solution of
+field equations; a fit may hit its search bound when observations do not
+constrain the cutoff.
 
 ### Open conjectures (unimplemented, require preregistration)
 
