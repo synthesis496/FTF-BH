@@ -30,6 +30,7 @@ from simulation import (
     spectrum_runs,
     spectrum_rows,
     transfer_transmission,
+    transfer_matrix_transmission,
     schwarzschild_scalar_potential,
     closed_wave_energy_check,
     _flux_peaks,
@@ -37,6 +38,9 @@ from simulation import (
     _mirror_commutator_residual,
     _mirror_symmetrize_layout,
     _spectrum_verdict,
+    _spectrum_gauss_subcell_potentials,
+    _spectrum_layouts,
+    _spectrum_barrier_values,
     _normalized_sequence_distance,
     _peak_set_convergence,
     _scattering_verdict,
@@ -594,6 +598,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(len(comparisons), 4)
         self.assertEqual(len({row["verdict"] for row in rows}), 1)
         for row in spectra:
+            self.assertIn("seed", row)
             self.assertIn("unitarity_max_residual", row)
             self.assertIn("refinement_max_log10_difference", row)
             self.assertIn("refinement_normalized_curve_distance", row)
@@ -601,6 +606,7 @@ class SimulationTests(unittest.TestCase):
             self.assertIn("gap_fraction_below_0.01", row)
             self.assertIn("eigenvalue_min_dx2", row)
         for row in comparisons:
+            self.assertIn("seed", row)
             self.assertIn("normalized_log_curve_distance", row)
             self.assertIn("numerical_distance_tolerance", row)
         self.assertTrue(all(float(row["unitarity_max_residual"]) < 1e-10
@@ -612,7 +618,7 @@ class SimulationTests(unittest.TestCase):
 
     def test_spectrum_configurable_dx_and_seeded_shuffle_count(self):
         result = spectrum_runs(
-            generation=2, dx=0.1, shuffles=2, shuffle_seed_start=0,
+            generation=4, dx=0.1, shuffles=2, shuffle_seed_start=0,
         )
         reports = result["reports"]
         self.assertEqual(len(reports), 8)
@@ -626,6 +632,66 @@ class SimulationTests(unittest.TestCase):
         self.assertTrue(all(math.isclose(report["resolutions"][1]["dx"], 0.05,
                                          rel_tol=0, abs_tol=1e-15)
                             for report in reports))
+
+    def test_spectrum_gauss_quadrature_unitarity_and_free_space(self):
+        dx = 0.1
+        midpoints = [-1 + (index + 0.5) * dx for index in range(20)]
+        free = _spectrum_gauss_subcell_potentials([], midpoints, dx, 0.5, 1.0)
+        self.assertTrue(all(value == 0 for value in free))
+        free_result = transfer_matrix_transmission(free, dx / 2, 0.7)
+        self.assertAlmostEqual(free_result["transmission_probability"], 1.0, places=12)
+        self.assertAlmostEqual(free_result["reflection_probability"], 0.0, places=12)
+
+        barrier = _spectrum_gauss_subcell_potentials([0.0], midpoints, dx, 0.5, 1.0)
+        result = transfer_matrix_transmission(barrier, dx / 2, 0.9)
+        self.assertLess(result["unitarity_residual"], 1e-12)
+
+    def test_spectrum_gauss_quadrature_refinement_drops_below_threshold(self):
+        positions = [0.0]
+        width = 0.5
+        frequencies = (0.7, 1.0, 1.4, 2.0, 3.0)
+        curves = {"midpoint": [], "gauss": []}
+        for dx in (0.2, 0.1):
+            count = round(20 / dx)
+            midpoints = [-10 + (index + 0.5) * dx for index in range(count)]
+            midpoint_values = _spectrum_barrier_values(
+                positions, midpoints, width, 1.0)
+            gauss_values = _spectrum_gauss_subcell_potentials(
+                positions, midpoints, dx, width, 1.0)
+            for name, values, cell_width in (
+                    ("midpoint", midpoint_values, dx),
+                    ("gauss", gauss_values, dx / 2)):
+                solver = (transfer_transmission if name == "midpoint"
+                          else transfer_matrix_transmission)
+                curves[name].append([
+                    math.log10(max(
+                        solver(values, cell_width, omega)[
+                            "transmission_probability"], 1e-300))
+                    for omega in frequencies
+                ])
+        midpoint_error = max(abs(a - b) for a, b in zip(*curves["midpoint"]))
+        gauss_error = max(abs(a - b) for a, b in zip(*curves["gauss"]))
+        self.assertLess(gauss_error, midpoint_error)
+        self.assertLess(gauss_error, 0.05)
+        full_result = spectrum_runs(
+            generation=4, coupling=1.0, l_b=0.5, dx=0.025, shuffles=0,
+        )
+        self.assertTrue(all(
+            report["refinement_max_log10_difference"] < 0.05
+            for report in full_result["reports"]
+        ))
+
+    def test_spectrum_shuffles_exclude_fibonacci_and_reversal(self):
+        tau_kerr = 1 + math.sqrt(1 - 0.5 ** 2)
+        layouts = _spectrum_layouts(4, 1.0, PHI, tau_kerr, 5.0, 0, 20)
+        fib = layouts[0]["letters"]
+        fib_key = min(fib, fib[::-1])
+        shuffled = layouts[2:]
+        keys = [min(row["letters"], row["letters"][::-1]) for row in shuffled]
+        self.assertEqual(len(shuffled), 20)
+        self.assertEqual(len(set(keys)), 20)
+        self.assertNotIn(fib_key, keys)
+        self.assertEqual(len({row["seed"] for row in shuffled}), 20)
 
 
 if __name__ == "__main__":
