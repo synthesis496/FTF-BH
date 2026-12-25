@@ -1056,6 +1056,76 @@ ingredients, together with a specified matter sector and nonlinear field
 equations, are necessary before it can constrain compact objects or derive
 galactic-halo dynamics in Track C.
 
+### 5.3 Frequency-Domain Eigenmodes and Transfer-Matrix Transmission
+
+This section defines a linear 1+1D effective-model spectral diagnostic only.
+Its finite-grid eigenvalues and transfer-matrix curves are not physical
+gravitational-wave detections, a 4D field derivation, or a UV result.
+
+For a static real potential, write the wave equation as
+$\partial_t^2\phi+L\phi=0$, where $L=-\partial_{r_*}^2+V(r_*)$.
+Separating time dependence with $\phi(t,r_*)=e^{-i\omega t}\psi(r_*)$
+gives
+
+_Effective-model spectral diagnostic._
+
+$$
+L\psi=\omega^2\psi.
+$$
+
+On a uniform closed grid with Dirichlet endpoints, the interior finite-
+difference operator is the real symmetric tridiagonal matrix
+
+_Effective-model spectral diagnostic._
+
+$$
+(L_h)_{jj}=\frac{2}{dx^2}+V_j,\qquad
+(L_h)_{j,j+1}=(L_h)_{j+1,j}=-\frac{1}{dx^2}.
+$$
+
+Thus $L_h=L_h^{T}$. For $V_j\geq0$, its quadratic form is a sum of
+nonnegative discrete gradient and potential terms, so all eigenvalues are
+real and nonnegative: $\omega_k^2\geq0$. These are eigenmodes of this
+closed finite-difference diagnostic, not quasinormal modes of a radiating
+spacetime.
+
+For open scattering, compose the exact cell transfer matrices for the
+piecewise-constant approximation to a real compact barrier array. Conservation
+of the one-dimensional Wronskian/flux gives the transfer-matrix transmission
+identity
+
+_Effective-model spectral diagnostic._
+
+$$
+|T(\omega)|^2+|R(\omega)|^2=1.
+$$
+
+An optional mirror-symmetrized array is formed by including each barrier at
+$x_j$ and its reflected partner $2x_c-x_j$. With the reflection operator
+$(M\psi)(r_*)=\psi(2x_c-r_*)$, one has $M^2=I$ and, for the symmetric
+potential and matching closed boundaries, $[L_h,M]=0$. The eigenvectors can
+therefore be separated into even ($M\psi=+\psi$) and odd
+($M\psi=-\psi$) parity sectors.
+
+The `--mode spectrum` diagnostic samples a fixed frequency grid in units of
+$1/\tau_{\rm Kerr}$ at $dx$ and $dx/2$, for Fibonacci, periodic
+$ABAB\ldots$, and seeded shuffled gap controls with matched barrier count,
+height, and total optical length. For each ordering it reports the maximum
+refinement difference in $\log_{10}|T|^2$, the fractions of sampled
+frequencies below fixed transmission thresholds, and the maximum unitarity
+residual. Pairwise control metrics are normalized L2 distances between the
+finest-grid $\log_{10}|T|^2$ curves; their numerical tolerance is the larger
+of the two curves' normalized L2 distances between $dx$ and $dx/2$. The
+separate convergence gate uses the maximum absolute refinement difference in
+the log-transmission curves and the declared $0.05$-dex tolerance. If any
+curve's refinement error exceeds that threshold, the verdict is
+**UNCONVERGED**. Otherwise, separation from the periodic and every seeded
+shuffled control in both the standard and mirror-symmetrized configurations
+is **SEPARATED_IN_TESTED_PARAMETER_RANGE**; failure to separate is
+**FALSIFIED_IN_TESTED_PARAMETER_RANGE**. These are falsifiable numerical
+comparisons within the effective model, not physical echo or spacetime
+claims.
+
 ## 6. Cross-Scale Validation Strategy
 
 ### Track A — Astrophysical black holes and soliton scattering

@@ -1038,9 +1038,306 @@ def scattering_rows(result, sweep_point=None):
     return rows
 
 
+def _cell_scattering(value, dx, omega):
+    """Scattering amplitudes of one constant-potential cell in free space."""
+    q = cmath.sqrt(complex(omega * omega - value, 0.0))
+    if abs(q) < 1e-14:
+        cosine, sine_over_q = 1 + 0j, complex(dx)
+        q_sine = 0j
+    else:
+        cosine = cmath.cos(q * dx)
+        sine_over_q = cmath.sin(q * dx) / q
+        q_sine = q * cmath.sin(q * dx)
+    matrix = ((cosine, sine_over_q), (-q_sine, cosine))
+    forward = (matrix[0][0] + 1j * omega * matrix[0][1],
+               matrix[1][0] + 1j * omega * matrix[1][1])
+    backward = (matrix[0][0] - 1j * omega * matrix[0][1],
+                matrix[1][0] - 1j * omega * matrix[1][1])
+    denominator = backward[1] - 1j * omega * backward[0]
+    if abs(denominator) < 1e-300:
+        raise ArithmeticError("cell transfer denominator underflowed")
+    reflection = (1j * omega * forward[0] - forward[1]) / denominator
+    transmission = forward[0] + reflection * backward[0]
+    return reflection, reflection, transmission, transmission
+
+
+def transfer_transmission(potential, dx, omega):
+    """Return transmission, reflection probabilities, and unitarity residual."""
+    if (not math.isfinite(dx) or dx <= 0 or not math.isfinite(omega)
+            or omega <= 0 or any(not math.isfinite(value) or value < 0
+                                 for value in potential)):
+        raise ValueError("dx and omega must be positive; potential must be finite and nonnegative")
+    scattering = (0j, 0j, 1 + 0j, 1 + 0j)
+    for value in potential:
+        cell = _cell_scattering(value, dx, omega)
+        r_left, r_right, t_lr, t_rl = scattering
+        cell_r_left, cell_r_right, cell_t_lr, cell_t_rl = cell
+        denominator = 1 - r_right * cell_r_left
+        if abs(denominator) < 1e-300:
+            raise ArithmeticError("scattering-matrix composition denominator underflowed")
+        scattering = (
+            r_left + t_rl * cell_r_left * t_lr / denominator,
+            cell_r_right + cell_t_lr * r_right * cell_t_rl / denominator,
+            cell_t_lr * t_lr / denominator,
+            t_rl * cell_t_rl / denominator,
+        )
+    reflection, _, transmission, _ = scattering
+    transmission_probability = abs(transmission) ** 2
+    reflection_probability = abs(reflection) ** 2
+    return {
+        "transmission_probability": transmission_probability,
+        "reflection_probability": reflection_probability,
+        "unitarity_residual": abs(transmission_probability + reflection_probability - 1),
+    }
+
+
+def _spectrum_barrier_values(positions, x_values, width, coupling):
+    values = []
+    for x in x_values:
+        total = 0.0
+        for center in positions:
+            z = (x - center) / width
+            if abs(z) < 0.5:
+                total += math.exp(1 - 1 / (1 - 4 * z * z))
+        values.append(coupling * total / (width * width))
+    return values
+
+
+def _mirror_symmetrize_layout(layout, x_c):
+    positions = sorted(set(layout["positions"] +
+                           [2 * x_c - position for position in layout["positions"]]))
+    return dict(layout, name=layout["name"] + "_mirror",
+                positions=positions, barrier_count=len(positions),
+                optical_length=positions[-1] - positions[0])
+
+
+def _mirror_commutator_residual(potential):
+    """For the symmetric nearest-neighbor closed-grid operator, [L,M] is diagonal."""
+    return max((abs(potential[index] - potential[-1 - index])
+                for index in range(len(potential))), default=0.0)
+
+
+def _smallest_dirichlet_eigenvalue(potential, dx):
+    """Find the lowest eigenvalue of the symmetric tridiagonal L_h by Sturm bisection."""
+    if len(potential) < 2 or dx <= 0 or any(value < 0 for value in potential):
+        raise ValueError("eigenvalue diagnostic requires nonnegative V and positive dx")
+    diagonal = [2 / (dx * dx) + value for value in potential[1:-1]]
+    if not diagonal:
+        raise ValueError("closed grid must have at least one interior point")
+    off_diagonal = -1 / (dx * dx)
+
+    def count_below(value):
+        pivot = diagonal[0] - value
+        count = int(pivot < 0)
+        for entry in diagonal[1:]:
+            if abs(pivot) < 1e-30:
+                pivot = -1e-30
+            pivot = entry - value - off_diagonal * off_diagonal / pivot
+            count += int(pivot < 0)
+        return count
+
+    low = 0.0
+    high = max(diagonal) + 2 * abs(off_diagonal)
+    for _ in range(80):
+        middle = (low + high) / 2
+        if count_below(middle) >= 1:
+            high = middle
+        else:
+            low = middle
+    return (low + high) / 2
+
+
+def _log_transmission(probability):
+    return math.log10(max(probability, 1e-300))
+
+
+def _normalized_curve_distance(first, second):
+    if len(first) != len(second) or not first:
+        return ""
+    scale = max(
+        math.sqrt(math.fsum(value * value for value in first) / len(first)),
+        math.sqrt(math.fsum(value * value for value in second) / len(second)),
+    )
+    if scale == 0:
+        return 0.0
+    return math.sqrt(math.fsum((a - b) ** 2 for a, b in zip(first, second)) / len(first)) / scale
+
+
+def _spectrum_verdict(reports, comparisons, convergence_tolerance):
+    if (not reports or
+            any(report["refinement_max_log10_difference"] > convergence_tolerance
+                for report in reports)):
+        return "UNCONVERGED"
+    if comparisons and all(
+            comparison["normalized_log_curve_distance"] >
+            comparison["numerical_distance_tolerance"] + 1e-12
+            for comparison in comparisons):
+        return "SEPARATED_IN_TESTED_PARAMETER_RANGE"
+    return "FALSIFIED_IN_TESTED_PARAMETER_RANGE"
+
+
+SPECTRUM_FREQUENCY_SCALES = tuple(0.2 + 0.1 * index for index in range(39))
+SPECTRUM_GAP_THRESHOLDS = (0.1, 0.01)
+SPECTRUM_CONVERGENCE_TOLERANCE = 0.05
+
+
+def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
+                  x_c=5.0, generation=4, coupling=1.0, dx=0.1,
+                  seed=496, shuffles=3):
+    """Compare transfer-matrix spectra at dx and dx/2 for matched layouts."""
+    values = (mass, chi, a_A, a_B, l_b, x_c, coupling, dx)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("spectrum parameters must be finite")
+    if mass <= 0 or not 0 <= chi < 1 or coupling < 0:
+        raise ValueError("mass must be positive, chi in [0,1), and lambda nonnegative")
+    tau_kerr = mass * (1 + math.sqrt(1 - chi * chi))
+    if (a_A <= 0 or a_B <= 0 or l_b <= 0
+            or l_b >= min(a_A, a_B) * tau_kerr or dx <= 0):
+        raise ValueError("gap scales and dx must be positive; l_b must be below both Kerr-scaled gaps")
+    if dx > l_b / 2:
+        raise ValueError("spectrum dx/2 must resolve l_b with at least four cells")
+    layouts = scattering_layouts(generation, a_A, a_B, tau_kerr, x_c, seed, shuffles)
+    expanded = []
+    for layout in layouts:
+        expanded.extend((layout, _mirror_symmetrize_layout(layout, x_c)))
+    reports = []
+    for layout in expanded:
+        resolution_data = []
+        for spacing in (dx, dx / 2):
+            start = layout["positions"][0] - 2 * spacing
+            end = layout["positions"][-1] + 2 * spacing
+            cells = max(1, math.ceil((end - start) / spacing))
+            actual_dx = (end - start) / cells
+            midpoints = [start + (index + 0.5) * actual_dx for index in range(cells)]
+            potential = _spectrum_barrier_values(
+                layout["positions"], midpoints, l_b, coupling)
+            probabilities = []
+            reflections = []
+            residuals = []
+            log_curve = []
+            for scale in SPECTRUM_FREQUENCY_SCALES:
+                result = transfer_transmission(potential, actual_dx, scale / tau_kerr)
+                probabilities.append(result["transmission_probability"])
+                reflections.append(result["reflection_probability"])
+                residuals.append(result["unitarity_residual"])
+                log_curve.append(_log_transmission(result["transmission_probability"]))
+            gap_fractions = {
+                threshold: sum(value < threshold for value in probabilities) / len(probabilities)
+                for threshold in SPECTRUM_GAP_THRESHOLDS
+            }
+            operator_dx = actual_dx
+            eig_start = layout["positions"][0] - 3 * l_b
+            eig_end = layout["positions"][-1] + 3 * l_b
+            eig_count = max(12, math.ceil((eig_end - eig_start) / operator_dx) + 1)
+            eig_dx = (eig_end - eig_start) / (eig_count - 1)
+            eig_x = [eig_start + index * eig_dx for index in range(eig_count)]
+            eig_potential = _spectrum_barrier_values(layout["positions"], eig_x, l_b, coupling)
+            resolution_data.append({
+                "dx": actual_dx,
+                "transmission": probabilities,
+                "reflection": reflections,
+                "unitarity_max_residual": max(residuals, default=0.0),
+                "log10_transmission": log_curve,
+                "gap_fractions": gap_fractions,
+                "eigenvalue_min": _smallest_dirichlet_eigenvalue(eig_potential, eig_dx),
+                "mirror_commutator_residual": _mirror_commutator_residual(eig_potential),
+            })
+        coarse, fine = resolution_data
+        refinement_error = max(
+            abs(a - b) for a, b in zip(coarse["log10_transmission"],
+                                        fine["log10_transmission"])
+        )
+        normalized_refinement_error = _normalized_curve_distance(
+            coarse["log10_transmission"], fine["log10_transmission"])
+        reports.append({
+            "arrangement": layout["name"],
+            "base_arrangement": layout["name"].replace("_mirror", ""),
+            "mirror_symmetrized": layout["name"].endswith("_mirror"),
+            "barrier_count": layout["barrier_count"],
+            "optical_length": layout["optical_length"],
+            "resolutions": resolution_data,
+            "refinement_max_log10_difference": refinement_error,
+            "refinement_normalized_curve_distance": normalized_refinement_error,
+        })
+
+    comparisons = []
+    for mirror in (False, True):
+        fib = next(report for report in reports
+                   if report["base_arrangement"] == "fibonacci"
+                   and report["mirror_symmetrized"] == mirror)
+        fib_curve = fib["resolutions"][1]["log10_transmission"]
+        for report in reports:
+            if report["mirror_symmetrized"] != mirror or report is fib:
+                continue
+            control_curve = report["resolutions"][1]["log10_transmission"]
+            numerical_tolerance = max(
+                fib["refinement_normalized_curve_distance"],
+                report["refinement_normalized_curve_distance"],
+            )
+            comparisons.append({
+                "fibonacci_layout": fib["arrangement"],
+                "control": report["arrangement"],
+                "normalized_log_curve_distance": _normalized_curve_distance(
+                    fib_curve, control_curve),
+                "numerical_distance_tolerance": numerical_tolerance,
+            })
+    verdict = _spectrum_verdict(
+        reports, comparisons, SPECTRUM_CONVERGENCE_TOLERANCE)
+    return {
+        "reports": reports,
+        "comparisons": comparisons,
+        "verdict": verdict,
+        "convergence_tolerance": SPECTRUM_CONVERGENCE_TOLERANCE,
+        "frequency_scales": SPECTRUM_FREQUENCY_SCALES,
+        "thresholds": SPECTRUM_GAP_THRESHOLDS,
+    }
+
+
+def spectrum_rows(result):
+    rows = []
+    for report in result["reports"]:
+        coarse, fine = report["resolutions"]
+        row = {
+            "record_type": "spectrum",
+            "arrangement": report["arrangement"],
+            "mirror_symmetrized": report["mirror_symmetrized"],
+            "barrier_count": report["barrier_count"],
+            "optical_length": report["optical_length"],
+            "dx_coarse": coarse["dx"],
+            "dx_fine": fine["dx"],
+            "unitarity_max_residual": max(
+                coarse["unitarity_max_residual"], fine["unitarity_max_residual"]),
+            "refinement_max_log10_difference": report["refinement_max_log10_difference"],
+            "refinement_normalized_curve_distance":
+                report["refinement_normalized_curve_distance"],
+            "eigenvalue_min_dx": coarse["eigenvalue_min"],
+            "eigenvalue_min_dx2": fine["eigenvalue_min"],
+            "mirror_commutator_residual": fine["mirror_commutator_residual"],
+            "frequency_scales": ";".join("{:.6g}".format(value)
+                                         for value in result["frequency_scales"]),
+            "log10_transmission_dx2": ";".join(
+                "{:.9g}".format(value) for value in fine["log10_transmission"]),
+        }
+        for threshold in result["thresholds"]:
+            key = "{:g}".format(threshold)
+            row["gap_fraction_below_{}".format(key)] = fine["gap_fractions"][threshold]
+        row["verdict"] = result["verdict"]
+        rows.append(row)
+    for comparison in result["comparisons"]:
+        rows.append({
+            "record_type": "control_comparison",
+            "arrangement": comparison["control"],
+            "fibonacci_layout": comparison["fibonacci_layout"],
+            "normalized_log_curve_distance": comparison["normalized_log_curve_distance"],
+            "numerical_distance_tolerance": comparison["numerical_distance_tolerance"],
+            "verdict": result["verdict"],
+        })
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("operator", "waveform", "emergence", "scattering"), default="operator",
+    parser.add_argument("--mode", choices=("operator", "waveform", "emergence", "scattering", "spectrum"), default="operator",
                         help="simulation mode (default: operator)")
     parser.add_argument("--steps", type=int, default=10,
                         help="operator time steps or emergence substitution generations")
@@ -1074,6 +1371,8 @@ def main():
                         help="coarse spacing; dx/4 resolves l_b with at least 12 points by default")
     parser.add_argument("--scatter-duration", type=float, default=42.0,
                         help="scattering evolution duration")
+    parser.add_argument("--spectrum-dx", type=float, default=0.1,
+                        help="coarse spectrum transfer-matrix cell width")
     parser.add_argument("--packet-width", type=float, default=2.0,
                         help="incoming Gaussian packet width")
     parser.add_argument("--seed", type=int, default=496, help="seed for shuffled barrier controls")
@@ -1114,6 +1413,14 @@ def main():
                     shuffles=args.shuffles, **common
                 )
                 rows = scattering_rows(result)
+        elif args.mode == "spectrum":
+            result = spectrum_runs(
+                mass=args.mass, chi=args.chi, a_A=args.a_a, a_B=args.a_b,
+                l_b=args.l_b, x_c=args.x_c, generation=args.scatter_generation,
+                coupling=args.scatter_coupling, dx=args.spectrum_dx, seed=args.seed,
+                shuffles=args.shuffles,
+            )
+            rows = spectrum_rows(result)
         elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")
@@ -1145,7 +1452,7 @@ def main():
     output = open(path, "w", newline="", encoding="utf-8") if path else nullcontext(sys.stdout)
     with output as stream:
         fieldnames = (list(dict.fromkeys(key for row in rows for key in row))
-                      if args.mode == "scattering" else rows[0].keys())
+                      if args.mode in ("scattering", "spectrum") else rows[0].keys())
         writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)

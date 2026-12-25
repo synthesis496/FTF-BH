@@ -27,10 +27,16 @@ from simulation import (
     scattering_layouts,
     scattering_parameter_sweep,
     scattering_rows,
+    spectrum_runs,
+    spectrum_rows,
+    transfer_transmission,
     schwarzschild_scalar_potential,
     closed_wave_energy_check,
     _flux_peaks,
     _smooth_flux_envelope,
+    _mirror_commutator_residual,
+    _mirror_symmetrize_layout,
+    _spectrum_verdict,
     _normalized_sequence_distance,
     _peak_set_convergence,
     _scattering_verdict,
@@ -536,6 +542,73 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(dx_levels[1:], [dx_levels[0] / 2, dx_levels[0] / 4])
             self.assertTrue(all(dt <= 0.5 * dx for dx, dt in zip(dx_levels, dt_levels)))
             self.assertLessEqual(dx_levels[-1], 0.5 / 12)
+
+    def test_transfer_matrix_unitarity_for_real_compact_barrier(self):
+        result = transfer_transmission([0.2, 0.8, 1.1, 0.8, 0.2], 0.1, 0.9)
+        self.assertAlmostEqual(
+            result["transmission_probability"] + result["reflection_probability"],
+            1.0,
+            places=12,
+        )
+        self.assertLess(result["unitarity_residual"], 1e-12)
+
+    def test_transfer_matrix_free_space_identity(self):
+        result = transfer_transmission([0.0] * 50, 0.1, 0.7)
+        self.assertAlmostEqual(result["transmission_probability"], 1.0, places=12)
+        self.assertAlmostEqual(result["reflection_probability"], 0.0, places=12)
+
+    def test_mirror_symmetrized_potential_commutes_with_reflection(self):
+        layouts = scattering_layouts(3, 1.0, PHI, 1.7, 0.0, shuffles=1)
+        mirrored = _mirror_symmetrize_layout(layouts[0], 0.0)
+        grid = [-10 + 0.1 * index for index in range(201)]
+        from simulation import _spectrum_barrier_values
+        potential = _spectrum_barrier_values(mirrored["positions"], grid, 0.5, 1.0)
+        self.assertLess(_mirror_commutator_residual(potential), 1e-12)
+
+    def test_spectrum_verdict_integrity(self):
+        converged = [{"refinement_max_log10_difference": 0.01}]
+        unconverged = [{"refinement_max_log10_difference": 0.2}]
+        comparisons = [
+            {"normalized_log_curve_distance": 0.3, "numerical_distance_tolerance": 0.1},
+            {"normalized_log_curve_distance": 0.4, "numerical_distance_tolerance": 0.2},
+        ]
+        self.assertEqual(_spectrum_verdict(unconverged, comparisons, 0.05), "UNCONVERGED")
+        self.assertEqual(_spectrum_verdict(converged, comparisons, 0.05),
+                         "SEPARATED_IN_TESTED_PARAMETER_RANGE")
+        comparisons[1]["normalized_log_curve_distance"] = 0.1
+        self.assertEqual(_spectrum_verdict(converged, comparisons, 0.05),
+                         "FALSIFIED_IN_TESTED_PARAMETER_RANGE")
+
+    def test_spectrum_mode_reports_all_layouts_and_metrics(self):
+        script = Path(__file__).with_name("simulation.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--mode", "spectrum",
+             "--scatter-generation", "2", "--shuffles", "1",
+             "--spectrum-dx", "0.1"],
+            check=True, capture_output=True, text=True,
+        )
+        rows = list(csv.DictReader(io.StringIO(result.stdout)))
+        spectra = [row for row in rows if row["record_type"] == "spectrum"]
+        comparisons = [row for row in rows if row["record_type"] == "control_comparison"]
+        self.assertEqual(len(spectra), 6)
+        self.assertEqual(len(comparisons), 4)
+        self.assertEqual(len({row["verdict"] for row in rows}), 1)
+        for row in spectra:
+            self.assertIn("unitarity_max_residual", row)
+            self.assertIn("refinement_max_log10_difference", row)
+            self.assertIn("refinement_normalized_curve_distance", row)
+            self.assertIn("gap_fraction_below_0.1", row)
+            self.assertIn("gap_fraction_below_0.01", row)
+            self.assertIn("eigenvalue_min_dx2", row)
+        for row in comparisons:
+            self.assertIn("normalized_log_curve_distance", row)
+            self.assertIn("numerical_distance_tolerance", row)
+        self.assertTrue(all(float(row["unitarity_max_residual"]) < 1e-10
+                            for row in spectra))
+        self.assertTrue(all(float(row["eigenvalue_min_dx2"]) >= 0
+                            for row in spectra))
+        self.assertTrue(all(float(row["mirror_commutator_residual"]) < 1e-10
+                            for row in spectra if row["mirror_symmetrized"] == "True"))
 
 
 if __name__ == "__main__":
