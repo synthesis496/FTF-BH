@@ -58,6 +58,58 @@ class EchoSpacingBenchmarkTests(unittest.TestCase):
         odd = benchmark.benchmark(trials=1, slides=101)
         self.assertGreater(odd["background"]["minimum_absolute_offset_seconds"], .010)
 
+    def test_waveform_veto_rejects_near_coincident_glitches(self):
+        rng = np.random.default_rng(20261225)
+        glitch_coefficients = benchmark._pulse_coefficients(
+            rng, "near_coincident_glitch", 200, 10
+        )
+        glitch = benchmark.waveform_consistency(
+            glitch_coefficients, np.zeros(200, dtype=int), .85
+        )
+        self.assertEqual(int(glitch["passes"].sum()), 0)
+
+    def test_coherent_fibonacci_echoes_pass_phase_and_waveform_veto(self):
+        rng = np.random.default_rng(496)
+        trials, terms, gamma = 256, 10, .85
+        coefficients = (
+            rng.standard_normal((trials, 2, 2, terms))
+            + 1j * rng.standard_normal((trials, 2, 2, terms))
+        ) / np.sqrt(2)
+        weights = benchmark._pulse_template_weights(gamma, terms, 0)
+        coefficients += 8 * weights[None, None, None, :]
+        result = benchmark.waveform_consistency(
+            coefficients, np.zeros(trials, dtype=int), gamma
+        )
+        self.assertGreater(np.mean(result["passes"]), .99)
+        self.assertLess(float(np.median(
+            result["cross_detector_phase_residual_radians"]
+        )), .1)
+        self.assertAlmostEqual(weights[0], gamma + gamma**2)
+        self.assertAlmostEqual(weights[1], gamma**3)
+
+    def test_v3_benchmark_is_reproducible_and_reports_v2_comparison(self):
+        first = benchmark.benchmark_v3(trials=20, slides=100)
+        second = benchmark.benchmark_v3(trials=20, slides=100)
+        self.assertEqual(first, second)
+        stress = first["stress_tests"]
+        self.assertEqual(len(stress["false_alarm"]), 8)
+        self.assertEqual(len(stress["power"]), 80)
+        self.assertEqual(
+            stress["config"]["waveform_consistency"][
+                "reduced_complex_chi2_null_tail_probability"
+            ],
+            0.01,
+        )
+        for row in stress["false_alarm"]:
+            self.assertLessEqual(
+                row["after_waveform_phase_chi2_v3"]["false_alarms"],
+                row["after_time_and_scalar_coherence_v2"]["false_alarms"],
+            )
+        for row in stress["power"]:
+            self.assertIn("power_after_v2_vetting", row)
+            self.assertIn("power_after_v3_vetting", row)
+            self.assertIn("mean_logL_fibonacci_minus_linear", row)
+
 
 if __name__ == "__main__":
     unittest.main()

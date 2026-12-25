@@ -107,8 +107,8 @@ seeded colored-noise stress runs for single-detector and near-coincident
 glitches, coherent vetting, ringdown-subtraction parameter mismatch, and a
 zero-spin control. The v2 JSON records the thresholds and assumptions; the
 two stress CSVs report exact sample counts, empirical false-alarm proportions,
-and detection power. Generate them with
-`python3 analysis/echo_spacing_benchmark.py --output-prefix results/track_a_echo_spacing_v2`.
+and detection power. These legacy v2 files remain preserved under
+`results/track_a_echo_spacing_v2_*`.
 These synthetic stress populations are not a substitute for detector-data
 calibration or blind observational tests.
 With the locked 1,000-trial configuration, Fibonacci-injection power at
@@ -119,6 +119,42 @@ spin 0.67 (0.713 at zero spin). Final-vetting false-alarm proportions were
 near-coincident glitches, and 10/1,000 (spin 0.67) or 15/1,000 (zero spin)
 for ringdown mismatch. These are synthetic empirical proportions, not
 observational rates.
+
+The v3 benchmark adds a full pulse-window complex-amplitude fit, H1/L1 phase
+consistency, and a reduced complex chi-square veto. The chi-square cutoff is
+the configured 1% upper-tail threshold of the complex Gaussian null, not a
+threshold tuned on benchmark trials. It models the first two Fibonacci
+arrivals as one coherently overlapping window with weight
+$\gamma+\gamma^2$; linear spacing remains only a control. Generate v3 with
+`python3 analysis/echo_spacing_benchmark.py --output-prefix results/track_a_echo_spacing_v3`.
+The summary retains the unchanged v2 results beside v3, and the comparison CSVs
+give the exact trial counts and Fibonacci SNR=4 values:
+
+The v2 leakage arose because its coincidence, amplitude-ratio, and phase
+checks were computed from one selected scalar matched-filter value rather than
+the waveform residuals across all echo windows. Independent transient
+glitches could therefore pass after one scalar projection happened to meet
+those checks.
+
+| Spin | Stress condition | Final false alarms v2 to v3 | Fibonacci power v2 to v3 | Mean logL delta, all trials | Accepted-event mean logL delta v2 to v3 |
+|---:|---|---:|---:|---:|---:|
+| 0.67 | clean | 0/1000 to 0/1000 | 0.792 to 0.673 | 4.035119 | 4.346886 to 5.091427 |
+| 0.67 | single-detector glitch | 0/1000 to 0/1000 | 0.136 to 0.001 | 4.355069 | 7.954771 to 14.401633 |
+| 0.67 | near-coincident glitch | 122/1000 to 0/1000 | 0.235 to 0.000 | 3.133219 | 4.038949 to n/a |
+| 0.67 | ringdown mismatch | 10/1000 to 7/1000 | 0.722 to 0.668 | 3.872134 | 4.314675 to 4.606917 |
+| 0 | clean | 0/1000 to 0/1000 | 0.792 to 0.672 | 4.035119 | 4.346886 to 5.105048 |
+| 0 | single-detector glitch | 0/1000 to 0/1000 | 0.136 to 0.002 | 4.355069 | 7.954771 to 24.225049 |
+| 0 | near-coincident glitch | 122/1000 to 0/1000 | 0.235 to 0.000 | 3.133219 | 4.038949 to n/a |
+| 0 | ringdown mismatch | 15/1000 to 12/1000 | 0.713 to 0.638 | 4.043927 | 4.517175 to 5.038217 |
+
+The veto removes the observed near-coincident glitch leakage in these 1,000
+trials, at a substantial power cost: clean SNR=4 power falls by about 12
+percentage points, and most SNR=4 injections combined with simulated glitches
+are rejected. This is a synthetic efficacy/power tradeoff, not a detector-
+calibrated or observational false-alarm rate. In the workflow path detector,
+Track C output generation is restricted to Track C inputs/scripts and workflow
+changes (or explicit dispatch); Track A-only changes do not request the slow
+galaxy fits.
 
 The optional `--galaxy-holdout` mode of
 `track_c_galaxies/density_first_comparison.py` fits the shared base on a

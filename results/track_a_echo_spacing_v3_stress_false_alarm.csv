@@ -1,0 +1,9 @@
+remnant_spin,condition,v2_final_false_alarms,v2_final_rate,network_threshold,single_detector_threshold,nominal_alpha,time_coincidence_seconds,pre_vetting_false_alarms,pre_vetting_trials,pre_vetting_rate,after_time_and_scalar_coherence_v2_false_alarms,after_time_and_scalar_coherence_v2_trials,after_time_and_scalar_coherence_v2_rate,after_waveform_phase_chi2_v3_false_alarms,after_waveform_phase_chi2_v3_trials,after_waveform_phase_chi2_v3_rate
+0.67,clean,0,0.0,2.339250005181893,2.491347326320548,0.01,0.01,8,1000,0.008,0,1000,0.0,0,1000,0.0
+0.67,single_detector_glitch,0,0.0,2.339250005181893,2.491347326320548,0.01,0.01,999,1000,0.999,0,1000,0.0,0,1000,0.0
+0.67,near_coincident_glitch,122,0.122,2.339250005181893,2.491347326320548,0.01,0.01,1000,1000,1.0,122,1000,0.122,0,1000,0.0
+0.67,ringdown_mismatch,10,0.01,2.339250005181893,2.491347326320548,0.01,0.01,57,1000,0.057,10,1000,0.01,7,1000,0.007
+0.0,clean,0,0.0,2.339250005181893,2.491347326320548,0.01,0.01,8,1000,0.008,0,1000,0.0,0,1000,0.0
+0.0,single_detector_glitch,0,0.0,2.339250005181893,2.491347326320548,0.01,0.01,999,1000,0.999,0,1000,0.0,0,1000,0.0
+0.0,near_coincident_glitch,122,0.122,2.339250005181893,2.491347326320548,0.01,0.01,1000,1000,1.0,122,1000,0.122,0,1000,0.0
+0.0,ringdown_mismatch,15,0.015,2.339250005181893,2.491347326320548,0.01,0.01,70,1000,0.07,15,1000,0.015,12,1000,0.012
