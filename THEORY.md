@@ -1126,6 +1126,19 @@ is **SEPARATED_IN_TESTED_PARAMETER_RANGE**; failure to separate is
 comparisons within the effective model, not physical echo or spacetime
 claims.
 
+**2026-12-25 refined-grid check.** With $M=1$, $\chi=0.5$,
+$\lambda=1.0$, $l_b=0.5$, generation 4, and deterministic shuffled seeds
+$0$--$19$, the linear 1+1D scalar transfer-matrix check at
+$dx=0.025$ versus $dx/2=0.0125$ remains **UNCONVERGED** for both standard
+and mirror-symmetrized layouts: the worst refinement difference is
+$0.174816$ dex (standard) and $0.171417$ dex (mirror), above the unchanged
+$0.05$-dex gate. The maximum unitarity residual across all evaluated layouts
+is $8.99\times10^{-13}$. The normalized Fibonacci/control distance exceeds
+its normalized refinement tolerance for 19/20 standard shuffles and 20/20
+mirror shuffles; this does not change the unconverged verdict. This is only an
+effective linear 1+1D scalar transfer-matrix result, never a physical
+gravitational-wave echo detection or a 4D/UV derivation.
+
 ## 6. Cross-Scale Validation Strategy
 
 ### Track A — Astrophysical black holes and soliton scattering
