@@ -1,6 +1,8 @@
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 from scipy.integrate import quad
@@ -130,6 +132,54 @@ class DensityFirstComparisonTests(unittest.TestCase):
                     result_b[model]["radial_holdout"]["chi2"],
                     places=9,
                 )
+
+    def test_galaxy_holdout_and_refitted_influence(self):
+        curves = legacy.synthetic_curves("disk")
+        clone, baryon = curves[0]
+        curves.append((replace(clone, name="UGC06787"), baryon))
+        short = replace(clone, name="Four points", radius=clone.radius[:4],
+                        observed=clone.observed[:4], error=clone.error[:4],
+                        gas=clone.gas[:4], disk=clone.disk[:4], bulge=clone.bulge[:4])
+        curves.append((short, baryon[:4]))
+        result = density.galaxy_holdout_comparison(curves)
+        self.assertEqual(len(result["training_galaxies"]), 3)
+        self.assertEqual(len(result["heldout_galaxies"]), 1)
+        self.assertFalse(set(result["training_galaxies"]) & set(result["heldout_galaxies"]))
+        self.assertEqual(result["radial_holdout_ineligible"], ["Four points"])
+        self.assertEqual(result["falsification"]["formal_result"], "inconclusive")
+        self.assertEqual(len(result["leave_one_galaxy_out"]["refitted_base_deltas"]), 4)
+        for model in density.MODEL_NAMES:
+            self.assertEqual(result["scores"][model]["n_points"], 6)
+        requested = result["leave_one_galaxy_out"]["requested"]
+        self.assertTrue(requested[0]["present"])
+        self.assertIn("base_delta", requested[0])
+        self.assertTrue(all(not row["present"] for row in requested[1:]))
+
+    def test_four_point_galaxy_stays_in_training_without_holdout(self):
+        np.testing.assert_array_equal(density._holdout_mask(np.arange(4)), np.zeros(4, dtype=bool))
+        with self.assertRaisesRegex(ValueError, "at least four"):
+            density._holdout_mask(np.arange(3))
+
+    def test_training_fit_does_not_use_holdout_velocities_for_bounds(self):
+        curve, baryon = legacy.synthetic_curves("disk")[0]
+        mask = ~density._holdout_mask(curve.radius)
+        changed = curve.observed.copy()
+        changed[~mask] = 1000000.0
+        modified = replace(curve, observed=changed)
+        first = density.fit_models([(curve, baryon)], [mask], "nfw")
+        second = density.fit_models([(modified, baryon)], [mask], "nfw")
+        np.testing.assert_allclose(first["vector"], second["vector"], rtol=0, atol=0)
+
+    def test_galaxy_holdout_cli_writes_separate_artifacts(self):
+        curves = legacy.synthetic_curves("disk")
+        clone, baryon = curves[0]
+        curves.append((replace(clone, name="Synthetic extra"), baryon))
+        with tempfile.TemporaryDirectory() as temporary, \
+                patch.object(density, "load_curves", return_value=(curves, "synthetic")):
+            prefix = Path(temporary) / "density_v2"
+            density.main(["--galaxy-holdout", "--output-prefix", str(prefix)])
+            for suffix in ("_summary.json", "_per_galaxy.csv", "_galaxy_holdout.csv"):
+                self.assertTrue(prefix.with_name(prefix.name + suffix).is_file())
 
 
 if __name__ == "__main__":

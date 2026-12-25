@@ -942,6 +942,16 @@ couplings cannot be silently refitted independently for each track.
    is likewise a surrogate coupling, not a physical derivation; see the
    [injection method](README.md#synthetic-null-and-injection-validation).
 
+   The separate `analysis/echo_spacing_benchmark.py` uses finite
+   $T_\gamma$ trains and their analytic transforms, comparing Fibonacci
+   arrivals with a linear-spacing control. For seed 496, 4,096 synthetic
+   time slides span approximately 130.8 seconds and give a per-window
+   probability resolution of $1/4097$. In the band
+   $k_u\in[0.875,1.125]$, the noiseless spectral fractions are 0.3175
+   (Fibonacci) and 0.2755 (linear). These are fixed-template,
+   independent-Gaussian-noise simulations, not observational rates or
+   evidence of an echo mechanism; see the versioned results for assumptions.
+
 ### Track C — Galactic rotation curves: validation and roadmap
 
 1. The checked-in fitted Track C results use public SPARC Rotmod rotation
@@ -1058,6 +1068,15 @@ couplings cannot be silently refitted independently for each track.
    $15.931884083256055$. The automated rule therefore rejects the
    base-$\varphi$ claim for this synthetic check. These deliberately
    NFW-generated fallback curves are not observational evidence.
+
+   The optional `--galaxy-holdout` mode separately learns the shared base
+   from a deterministic set of training galaxies, calibrates nuisance
+   parameters on a subset of each held-out galaxy's radii, and scores its
+   remaining radii. It refits the shared base after each galaxy is omitted
+   to report influence on that base. Four-point curves stay in training
+   because they cannot supply four calibration points plus a holdout. The
+   reported Wald interval and raw-score flag are exploratory and do not
+   implement the preregistered trials-corrected credible-interval rule.
 
    Version 5 uses the Fibonacci-time spiral prescription and positivity
    correction in Section 4, with no free parameters. The correction applies
