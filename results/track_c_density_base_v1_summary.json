@@ -1,0 +1,729 @@
+{
+  "schema_version": 1,
+  "source": "synthetic",
+  "galaxies": 2,
+  "points": 60,
+  "split": {
+    "method": "deterministic radial rank split within each galaxy",
+    "holdout_stride": 5,
+    "holdout_offset": 2,
+    "holdout_fraction_approx": 0.2
+  },
+  "parameter_bounds": {
+    "amplitude_km_s": "0.001 to 100 times per-galaxy speed limit",
+    "core_cutoff_kpc": "0.001 times minimum to 1000 times maximum training radius",
+    "epsilon": "strictly within (-0.999, 0.999) numerical search bounds; theory permits |epsilon|<1",
+    "continuous_base": [
+      1.25,
+      4.0
+    ],
+    "nfw": "same per-galaxy amplitude and scale bounds as density families"
+  },
+  "mass_integration": {
+    "coordinate": "x=ln(r/r_c)",
+    "quadrature": "composite cumulative Simpson integration with monotone PCHIP interpolation",
+    "samples_per_log_period": 48,
+    "maximum_log_grid_step": 0.02,
+    "omitted_central_log_span": 12,
+    "omitted_outer_log_span": 12,
+    "tail_bounds": "central O(r^3) and outer O(r^-1) mass-integrand tails"
+  },
+  "models": {
+    "rho_cut": {
+      "full_sample": {
+        "chi2": 83.14939356951942,
+        "n_points": 60,
+        "n_parameters": 6,
+        "aic": 95.14939356951942,
+        "bic": 107.71546094285202,
+        "base": null,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 10,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 198.92589486700393,
+            "core": 1.9640909603723005,
+            "cutoff": 13743.708902029395,
+            "epsilon": 0.0,
+            "base": null
+          },
+          {
+            "amplitude": 141.98585026207542,
+            "core": 1.0384852728380711,
+            "cutoff": 4950.669444866107,
+            "epsilon": 0.0,
+            "base": null
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 55.435079193019625,
+          "Synthetic z=11": 27.714314376499793
+        }
+      },
+      "radial_holdout": {
+        "chi2": 15.931884083256055,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 10.644438827083961,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 5.287445256172092,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 199.3008063252004,
+          "core": 1.9763825597146065,
+          "cutoff": 13359.611751819568,
+          "epsilon": 0.0,
+          "base": null
+        },
+        {
+          "amplitude": 142.29609424413215,
+          "core": 1.0458978127433196,
+          "cutoff": 5081.901714456023,
+          "epsilon": 0.0,
+          "base": null
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": null
+    },
+    "rho_mod_phi": {
+      "full_sample": {
+        "chi2": 83.07892624071289,
+        "n_points": 60,
+        "n_parameters": 8,
+        "aic": 99.07892624071289,
+        "bic": 115.8336827384897,
+        "base": 1.618033988749895,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 17,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 198.8789662267062,
+            "core": 1.9618859278058902,
+            "cutoff": 15600.138381049228,
+            "epsilon": -0.007060824169482123,
+            "base": 1.618033988749895
+          },
+          {
+            "amplitude": 142.27108510851417,
+            "core": 1.0498195131147199,
+            "cutoff": 5962.43754410512,
+            "epsilon": 0.11604215215617854,
+            "base": 1.618033988749895
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 55.43465907776057,
+          "Synthetic z=11": 27.644267162952275
+        }
+      },
+      "radial_holdout": {
+        "chi2": 19.392719653674284,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 12.769699402479798,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 6.623020251194487,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 201.04066810348132,
+          "core": 2.0838881459922884,
+          "cutoff": 14162.584444065165,
+          "epsilon": 0.36924041248325623,
+          "base": 1.618033988749895
+        },
+        {
+          "amplitude": 142.22543243767856,
+          "core": 1.0609770985886167,
+          "cutoff": 4984.231738798316,
+          "epsilon": 0.4438416539804393,
+          "base": 1.618033988749895
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": null
+    },
+    "rho_mod_sqrt2": {
+      "full_sample": {
+        "chi2": 82.95795475218303,
+        "n_points": 60,
+        "n_parameters": 8,
+        "aic": 98.95795475218303,
+        "bic": 115.71271124995982,
+        "base": 1.4142135623730951,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 16,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 199.46489427696267,
+            "core": 1.991414208167485,
+            "cutoff": 11478.068238291713,
+            "epsilon": 0.1399024971017109,
+            "base": 1.4142135623730951
+          },
+          {
+            "amplitude": 141.82061583090405,
+            "core": 1.0349967355934042,
+            "cutoff": 5341.167401105319,
+            "epsilon": 0.198962945695582,
+            "base": 1.4142135623730951
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 55.361946481257185,
+          "Synthetic z=11": 27.596008270925847
+        }
+      },
+      "radial_holdout": {
+        "chi2": 17.280846850725027,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 11.703377497753928,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 5.5774693529711,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 198.69087533121666,
+          "core": 1.9483676359744149,
+          "cutoff": 16235.091221460516,
+          "epsilon": 0.3603986426447589,
+          "base": 1.4142135623730951
+        },
+        {
+          "amplitude": 140.7686858101048,
+          "core": 0.9940164594910971,
+          "cutoff": 7729.7869278703,
+          "epsilon": 0.3523933312317987,
+          "base": 1.4142135623730951
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": null
+    },
+    "rho_mod_two": {
+      "full_sample": {
+        "chi2": 83.06949264766533,
+        "n_points": 60,
+        "n_parameters": 8,
+        "aic": 99.06949264766533,
+        "bic": 115.82424914544214,
+        "base": 2.0,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 16,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 198.97383275109954,
+            "core": 1.9663912380859214,
+            "cutoff": 14975.89834941347,
+            "epsilon": -0.005853331708562717,
+            "base": 2.0
+          },
+          {
+            "amplitude": 142.32654741770952,
+            "core": 1.052093758590848,
+            "cutoff": 6546.812815568406,
+            "epsilon": -0.08717634107635816,
+            "base": 2.0
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 55.434401943188206,
+          "Synthetic z=11": 27.63509070447712
+        }
+      },
+      "radial_holdout": {
+        "chi2": 16.11426117160855,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 10.764506745720567,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 5.3497544258879834,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 199.0287063431272,
+          "core": 1.9656042781177652,
+          "cutoff": 12589.032448402702,
+          "epsilon": 0.05096709054981979,
+          "base": 2.0
+        },
+        {
+          "amplitude": 142.22992897539663,
+          "core": 1.0427381343449054,
+          "cutoff": 5898.744396996033,
+          "epsilon": 0.026179664443626124,
+          "base": 2.0
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": null
+    },
+    "rho_mod_continuous": {
+      "full_sample": {
+        "chi2": 82.60104270809151,
+        "n_points": 60,
+        "n_parameters": 9,
+        "aic": 100.60104270809151,
+        "bic": 119.45014376809041,
+        "base": 1.7583425354088529,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 18,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 198.80591806314126,
+            "core": 1.9648226880994553,
+            "cutoff": 8066.120531582847,
+            "epsilon": -0.14863933832254966,
+            "base": 1.7583425354088529
+          },
+          {
+            "amplitude": 141.48941292089017,
+            "core": 1.0248191405554812,
+            "cutoff": 3610.086540944213,
+            "epsilon": -0.1509622394676015,
+            "base": 1.7583425354088529
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 55.06991756541845,
+          "Synthetic z=11": 27.531125142673066
+        }
+      },
+      "radial_holdout": {
+        "chi2": 20.364813551760488,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 13.416589730834596,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 6.948223820925892,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 197.6865662194898,
+          "core": 1.9404939417514828,
+          "cutoff": 11428.292843398283,
+          "epsilon": -0.39946988341821915,
+          "base": 1.7753721193055496
+        },
+        {
+          "amplitude": 139.87915368444177,
+          "core": 0.9856980115964394,
+          "cutoff": 5943.813173149823,
+          "epsilon": -0.43548265479238235,
+          "base": 1.7753721193055496
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": {
+        "lower": 1.689474804321687,
+        "upper": 1.8656366783007245,
+        "method": "approximate 95% likelihood-based Wald interval; not Bayesian credible interval",
+        "overlaps_base_2": false
+      }
+    },
+    "nfw": {
+      "full_sample": {
+        "chi2": 6.288879915778601e-25,
+        "n_points": 60,
+        "n_parameters": 4,
+        "aic": 8.0,
+        "bic": 16.3773782488884,
+        "base": null,
+        "optimizer_success": true,
+        "optimizer_function_evaluations": 7,
+        "per_galaxy_parameters": [
+          {
+            "amplitude": 447.25369031638104,
+            "scale": 21.249999999999993
+          },
+          {
+            "amplitude": 321.9150592313621,
+            "scale": 11.428571428571082
+          }
+        ],
+        "physical_predictions": 60,
+        "total_predictions": 60,
+        "per_galaxy_chi2": {
+          "Synthetic z=6": 6.444980973881183e-26,
+          "Synthetic z=11": 5.644381818390482e-25
+        }
+      },
+      "radial_holdout": {
+        "chi2": 4.4452879989055775e-26,
+        "n_points": 12,
+        "by_galaxy": [
+          {
+            "galaxy": "Synthetic z=6",
+            "n_holdout": 6,
+            "chi2": 1.6802106192483375e-27,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          },
+          {
+            "galaxy": "Synthetic z=11",
+            "n_holdout": 6,
+            "chi2": 4.277266936980744e-26,
+            "physical_predictions": 6,
+            "total_predictions": 6
+          }
+        ]
+      },
+      "radial_holdout_training_parameters": [
+        {
+          "amplitude": 447.25369031638184,
+          "scale": 21.25
+        },
+        {
+          "amplitude": 321.91505923136464,
+          "scale": 11.42857142857123
+        }
+      ],
+      "radial_holdout_optimizer_success": true,
+      "continuous_base_interval": null
+    },
+    "held_out_falsification": {
+      "rule": "Reject base-phi claim if the continuous-base interval overlaps 2 or the continuous-base model fails to beat either NFW or unmodulated rho_cut on held-out points.",
+      "continuous_base_interval_overlaps_2": false,
+      "continuous_beats_holdout_baselines": {
+        "nfw": false,
+        "rho_cut": false
+      },
+      "continuous_beats_both_holdout_baselines": false,
+      "reject_base_phi_claim": true
+    }
+  },
+  "leave_one_galaxy_out_influence": {
+    "rho_cut": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 27.714314376499793,
+          "delta_from_full_chi2": -55.435079193019625
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 55.435079193019625,
+          "delta_from_full_chi2": -27.714314376499793
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 55.435079193019625
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 27.714314376499793
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    },
+    "rho_mod_phi": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 27.644267162952318,
+          "delta_from_full_chi2": -55.43465907776057
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 55.434659077760614,
+          "delta_from_full_chi2": -27.644267162952275
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 55.43465907776057
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 27.644267162952275
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    },
+    "rho_mod_sqrt2": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 27.596008270925843,
+          "delta_from_full_chi2": -55.361946481257185
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 55.36194648125718,
+          "delta_from_full_chi2": -27.596008270925847
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 55.361946481257185
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 27.596008270925847
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    },
+    "rho_mod_two": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 27.635090704477122,
+          "delta_from_full_chi2": -55.434401943188206
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 55.434401943188206,
+          "delta_from_full_chi2": -27.63509070447712
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 55.434401943188206
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 27.63509070447712
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    },
+    "rho_mod_continuous": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 27.531125142673062,
+          "delta_from_full_chi2": -55.06991756541845
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 55.06991756541845,
+          "delta_from_full_chi2": -27.531125142673066
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 55.06991756541845
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 27.531125142673066
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    },
+    "nfw": {
+      "leave_one_galaxy_out_total_chi2": [
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_without_galaxy": 5.644381818390483e-25,
+          "delta_from_full_chi2": -6.444980973881183e-26
+        },
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_without_galaxy": 6.44498097388119e-26,
+          "delta_from_full_chi2": -5.644381818390482e-25
+        }
+      ],
+      "largest_contributors": [
+        {
+          "galaxy": "Synthetic z=11",
+          "chi2_contribution": 5.644381818390482e-25
+        },
+        {
+          "galaxy": "Synthetic z=6",
+          "chi2_contribution": 6.444980973881183e-26
+        }
+      ],
+      "requested_galaxies": [
+        {
+          "galaxy": "UGC06787",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC09133",
+          "present": false,
+          "chi2_contribution": null
+        },
+        {
+          "galaxy": "UGC02953",
+          "present": false,
+          "chi2_contribution": null
+        }
+      ],
+      "method": "remove each galaxy's full-fit chi-squared contribution; parameters are not refit for each omission"
+    }
+  },
+  "limitations": [
+    "Synthetic fallback contains two deterministic NFW-generated benchmark galaxies and is not observational validation.",
+    "The radial holdout split tests withheld points within the same galaxies, not generalization to an independent galaxy population.",
+    "The continuous-base interval is a local linearized Wald interval from the training-fit Jacobian, not a Bayesian credible interval.",
+    "The independent per-galaxy full-sample parameter fits are exploratory and do not establish a shared physical field solution.",
+    "The strict density-derived model uses no velocity clipping; held-out unphysical total-speed predictions are penalized in the common score."
+  ]
+}
