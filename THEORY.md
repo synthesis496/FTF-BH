@@ -815,6 +815,20 @@ The outer scale $R$ is a phenomenological fit parameter, not a solution of
 field equations; a fit may hit its search bound when observations do not
 constrain the cutoff.
 
+The optional density-first implementation is
+`track_c_galaxies/density_first_comparison.py`. It computes the log-periodic
+enclosed mass by cumulative Simpson quadrature in $\ln(r/r_c)$, interpolates
+the cumulative integral monotonically, and obtains halo speed from
+$GM_{\rm mod}(r)/r$ without velocity clipping. The $\epsilon=0$ limit is
+checked against the analytic $\rho_{\rm cut}$ mass. It compares the
+unmodulated cutoff, fixed $b_{\rm rip}=\varphi,\sqrt2,2$, continuous
+$b_{\rm rip}\in[1.25,4]$, and NFW models using the same weighted
+velocity-residual objective, with AIC/BIC accounting for their different
+parameter counts. The continuous base is shared across the fitted galaxies;
+amplitude, core and cutoff scales, and where applicable $\epsilon$, are
+galaxy-specific. The fit's finite search bounds are numerical choices, not
+new theoretical restrictions on $b_{\rm rip}>1$ or $|\epsilon|<1$.
+
 ### Open conjectures (unimplemented, require preregistration)
 
 | Hypothesis | Required pre-test specification | Falsification criterion |
@@ -1022,6 +1036,29 @@ couplings cannot be silently refitted independently for each track.
    and [per-galaxy results](results/track_c_ripple_controls.csv) for
    assumptions and limitations.
 
+   The separate density-first experiment in Section 4 is run offline, for
+   example, with
+   `python3 track_c_galaxies/density_first_comparison.py --output-prefix /tmp/track_c_density_base_v2`.
+   It leaves existing Track C CLI modes and CSVs unchanged and writes
+   versioned outputs to
+   `results/track_c_density_base_v1_per_galaxy.csv` and
+   `results/track_c_density_base_v1_summary.json`. Its deterministic
+   within-galaxy radial-rank split holds out every fifth ordered radius; it
+   reports full-sample fit metrics, holdout scores, and leave-one-galaxy-out
+   score contributions at the full-fit parameters (not refitted omissions).
+   The summary applies the base-$\varphi$ falsification rule and separately
+   marks whether UGC06787, UGC09133 and UGC02953 are present. Its continuous
+   base interval is a local linearized, likelihood-based Wald interval, not a
+   Bayesian credible interval. In the current no-SPARC run, deterministic
+   fallback data provide only two synthetic NFW-generated curves (60 points,
+   48 training and 12 held-out). The continuous-base interval is
+   $[1.689474804321687,1.8656366783007245]$, which does not overlap $2$;
+   however its held-out $\chi^2=20.364813551760488$ exceeds both the NFW
+   score $4.4452879989055775\times10^{-26}$ and the unmodulated cutoff score
+   $15.931884083256055$. The automated rule therefore rejects the
+   base-$\varphi$ claim for this synthetic check. These deliberately
+   NFW-generated fallback curves are not observational evidence.
+
    Version 5 uses the Fibonacci-time spiral prescription and positivity
    correction in Section 4, with no free parameters. The correction applies
    at two points: UGC01281 at 0.08 and 0.23 kpc, where uncorrected total
@@ -1068,8 +1105,11 @@ verification and preregistered statistical comparison against standard
 relativistic, astrophysical and halo-dynamical alternatives are required
 across Tracks A and C.
 
-**Held-out base-$\varphi$ falsification rule:** On held-out data, if the
-credible interval for continuous $b$ overlaps a competing base such as
-$b=2$, or if held-out model comparison does not improve over NFW and
-periodic-echo baselines after trials correction, reject the base-$\varphi$
-claim.
+**Held-out base-$\varphi$ falsification rule:** On held-out data, reject the
+claim if the uncertainty interval for continuous $b$ overlaps a competing
+base such as $b=2$, or if the preregistered held-out comparison fails to
+improve over the relevant NFW and periodic-echo baselines after trials
+correction. For the density-first Track C comparison, the summary applies
+the analogous test against both NFW and unmodulated $\rho_{\rm cut}$; the
+continuous-base model must beat both, and its reported Wald interval is not
+a Bayesian credible interval.
