@@ -306,6 +306,7 @@ jobs:
       - name: Commit and push results
         if: >-
           github.event_name != 'pull_request' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.run_density) &&
           (steps.changes.outputs.sim == 'true' ||
            steps.changes.outputs.track_a == 'true' ||
            steps.changes.outputs.track_b == 'true' ||
