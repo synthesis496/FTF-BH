@@ -875,6 +875,123 @@ couplings cannot be silently refitted independently for each track.
    astrophysical models using the same datasets and likelihoods. Report
    failed predictions and parameter exclusions as well as successes.
 
+### 5.2 Minimal 1+1D Effective Action and Scattering Test
+
+All definitions and equations below are **unsimulated dynamical proposals**:
+no numerical runs have established their solutions or scattering
+predictions. This is a finite, linear test model, not a derived
+gravitational theory.
+
+Work in natural units $\hbar=c=G=1$ on a fixed Schwarzschild exterior,
+with tortoise coordinate $r_*$ defined by
+$dr_*/dr=(1-2M/r)^{-1}$ for $r>2M$. For this minimal test, the reference
+single-barrier potential for a massless scalar partial wave of integer
+angular index $\ell_{\rm ang}$ is
+
+_Unsimulated dynamical proposal._
+
+$$
+V_{\rm GR}(r_*)=
+\left(1-\frac{2M}{r}\right)
+\left[\frac{\ell_{\rm ang}(\ell_{\rm ang}+1)}{r^2}
++\frac{2M}{r^3}\right],
+\qquad r=r(r_*).
+$$
+
+This is the standard scalar ringdown potential on a GR background, not a
+spin-2 gravitational-wave perturbation equation. The Kerr timescale below
+sets only the proposed spacing scale; for $\chi\ne0$ this is not a Kerr
+background solution. To define finite Fibonacci approximants, let $W_0=A$
+and repeatedly apply
+$A\mapsto AB,\ B\mapsto A$ to obtain $W_n$; its letters specify successive
+barrier separations, not arrival times. For $0\leq\chi<1$, set
+$\tau_{\rm Kerr}=M(1+\sqrt{1-\chi^2})$ in these units. Choose fixed
+dimensionless $a_A,a_B>0$, angular index
+$\ell_{\rm ang}=0,1,2,\ldots$, a width
+$0<\ell_b<\min(a_A,a_B)\tau_{\rm Kerr}$, and a smooth, nonnegative,
+compactly supported shape $U$ with support
+$[-1/2,1/2]$ and maximum one. If $W_n=w_1\ldots w_m$, place $m+1$ barriers
+at $x_0=x_c$ and $x_{j+1}=x_j+a_{w_{j+1}}\tau_{\rm Kerr}$ for
+$j=0,\ldots,m-1$, where $a_{w}$ is $a_A$ or $a_B$. The fixed origin $x_c$
+and the finite word length must be specified before a run. Define
+
+_Unsimulated dynamical proposal._
+
+$$
+V_{\rm Fib}^{(n)}(r_*)=V_{\rm GR}(r_*)+
+\frac{\lambda}{\ell_b^2}
+\sum_{j=0}^{m}U\!\left(\frac{r_*-x_j}{\ell_b}\right),
+\qquad \lambda\geq0.
+$$
+
+Here $M,r,r_*,x_j,\tau_{\rm Kerr},\ell_b$ have units of length;
+$V_{\rm GR}$ and $V_{\rm Fib}$ have units of inverse length squared; and
+$a_A,a_B,\lambda$ and $\ell_{\rm ang}$ are dimensionless. The real field
+$\phi$ is dimensionless in 1+1 dimensions. For smooth finite-energy data
+and a static potential, the action and its Euler-Lagrange equation are
+
+_Unsimulated dynamical proposal._
+
+$$
+S[\phi]=\frac12\int dt\,dr_*
+\left[(\partial_t\phi)^2-(\partial_{r_*}\phi)^2
+-V_{\rm Fib}^{(n)}\phi^2\right],
+\qquad
+\partial_t^2\phi-\partial_{r_*}^2\phi+
+V_{\rm Fib}^{(n)}\phi=0.
+$$
+
+For scattering, specify a smooth finite-energy incoming wave packet from
+$r_*\to+\infty$ and impose outgoing conditions at both asymptotic ends
+after the packet is initialized.
+
+Since $M>0$, $0\leq\chi<1$, $\lambda\geq0$, and $U\geq0$, this reference
+potential and every finite Fibonacci approximant are nonnegative. With
+vanishing boundary flux, the conserved energy is positive:
+
+_Unsimulated dynamical proposal._
+
+$$
+E=\frac12\int_{\mathbb R}dr_*
+\left[(\partial_t\phi)^2+(\partial_{r_*}\phi)^2
++V_{\rm Fib}^{(n)}\phi^2\right]\geq0.
+$$
+
+The principal part is the 1+1D wave operator, so the characteristics
+propagate at speed $c=1$; the static potential changes scattering, not the
+causal cone. The exact single-barrier limit is $\lambda=0$, when
+$V_{\rm Fib}^{(n)}=V_{\rm GR}$ for every word. At fixed positive frequency,
+the added-barrier reflection amplitudes tend to zero as $\lambda\to0$;
+there are then no additional multiple-reflection echoes and the model
+reduces to conventional GR-background scalar ringdown. It does not assert
+that echoes occur, or that a scalar calculation is a gravitational-wave
+detection.
+
+For a falsifiable test, evolve identical preregistered initial data and
+extract outgoing-flux peak times from the converged solutions, without
+inserting an arrival-time comb. Compare the Fibonacci ordering with (a) a
+periodic $ABAB\ldots$ gap ordering and (b) multiple shuffled orderings of
+the same Fibonacci gap multiset. Use the same barrier profile, count and
+height in every run; preserve the shuffled array's total optical length,
+and apply only a common gap rescaling to the periodic control to match that
+length when its $A/B$ counts differ. Hold the field parameters and peak
+selection rule fixed, and preregister a spacing statistic and numerical
+convergence criterion. The emergent-Fibonacci-spacing claim is falsified
+for the tested parameter range if the Fibonacci ordering does not yield a
+converged spacing pattern distinguishable from both controls, or if either
+control matches or predicts held-out peak spacings as well as or better
+than the Fibonacci ordering. A numerical preference would still be a
+result of this effective model, not evidence of a physical compact-object
+echo mechanism.
+
+**Bridge to four dimensions and Track C:** This 1+1D fixed-background
+scattering model has no 4D metric backreaction or self-consistent
+stress-energy source, and supplies no curvature-invariant analysis,
+geodesic-completeness result, or ultraviolet (UV) behavior. Those missing
+ingredients, together with a specified matter sector and nonlinear field
+equations, are necessary before it can constrain compact objects or derive
+galactic-halo dynamics in Track C.
+
 ## 6. Cross-Scale Validation Strategy
 
 ### Track A — Astrophysical black holes and soliton scattering
