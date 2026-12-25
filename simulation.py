@@ -1091,6 +1091,93 @@ def transfer_transmission(potential, dx, omega):
     }
 
 
+def _constant_potential_transfer_matrix(value, dx, omega):
+    """Exact real unimodular transfer matrix for one constant-potential cell."""
+    wave_number_squared = omega * omega - value
+    if wave_number_squared > 0:
+        wave_number = math.sqrt(wave_number_squared)
+        cosine = math.cos(wave_number * dx)
+        sine_over_wave_number = math.sin(wave_number * dx) / wave_number
+        negative_wave_sine = -wave_number * math.sin(wave_number * dx)
+    elif wave_number_squared < 0:
+        decay_rate = math.sqrt(-wave_number_squared)
+        cosine = math.cosh(decay_rate * dx)
+        sine_over_wave_number = math.sinh(decay_rate * dx) / decay_rate
+        negative_wave_sine = decay_rate * math.sinh(decay_rate * dx)
+    else:
+        cosine = 1.0
+        sine_over_wave_number = dx
+        negative_wave_sine = 0.0
+    return ((cosine, sine_over_wave_number),
+            (negative_wave_sine, cosine))
+
+
+def _scattering_from_transfer_matrix(matrix, omega):
+    def left_incidence(current):
+        a, b = current[0]
+        c, d = current[1]
+        forward = (a + 1j * omega * b, c + 1j * omega * d)
+        backward = (a - 1j * omega * b, c - 1j * omega * d)
+        denominator = backward[1] - 1j * omega * backward[0]
+        if abs(denominator) < 1e-300:
+            raise ArithmeticError("transfer-matrix scattering denominator underflowed")
+        reflection = (1j * omega * forward[0] - forward[1]) / denominator
+        transmission = forward[0] + reflection * backward[0]
+        return reflection, transmission
+
+    # The reflected potential has transfer matrix J M^-1 J.
+    # For det(M)=1 this is [[D,B],[C,A]].
+    reflected_matrix = (
+        (matrix[1][1], matrix[0][1]),
+        (matrix[1][0], matrix[0][0]),
+    )
+    reflection_left, transmission = left_incidence(matrix)
+    reflection_right, _ = left_incidence(reflected_matrix)
+    return reflection_left, reflection_right, transmission, transmission
+
+
+def transfer_matrix_transmission(potential, dx, omega):
+    """Multiply each exact real cell pair, then stably compose cell scattering data."""
+    if (not math.isfinite(dx) or dx <= 0 or not math.isfinite(omega)
+            or omega <= 0 or any(not math.isfinite(value) or value < 0
+                                 for value in potential)):
+        raise ValueError("dx and omega must be positive; potential must be finite and nonnegative")
+    if len(potential) % 2:
+        raise ValueError("transfer-matrix subcell potential must contain cell pairs")
+
+    scattering = (0j, 0j, 1 + 0j, 1 + 0j)
+    for index in range(0, len(potential), 2):
+        first = _constant_potential_transfer_matrix(potential[index], dx, omega)
+        second = _constant_potential_transfer_matrix(potential[index + 1], dx, omega)
+        # State vectors propagate rightward, so the second subcell multiplies first.
+        cell_matrix = (
+            (second[0][0] * first[0][0] + second[0][1] * first[1][0],
+             second[0][0] * first[0][1] + second[0][1] * first[1][1]),
+            (second[1][0] * first[0][0] + second[1][1] * first[1][0],
+             second[1][0] * first[0][1] + second[1][1] * first[1][1]),
+        )
+        cell = _scattering_from_transfer_matrix(cell_matrix, omega)
+        r_left, r_right, t_lr, t_rl = scattering
+        cell_r_left, cell_r_right, cell_t_lr, cell_t_rl = cell
+        composition_denominator = 1 - r_right * cell_r_left
+        if abs(composition_denominator) < 1e-300:
+            raise ArithmeticError("scattering-matrix composition denominator underflowed")
+        scattering = (
+            r_left + t_rl * cell_r_left * t_lr / composition_denominator,
+            cell_r_right + cell_t_lr * r_right * cell_t_rl / composition_denominator,
+            cell_t_lr * t_lr / composition_denominator,
+            t_rl * cell_t_rl / composition_denominator,
+        )
+    reflection, _, transmission, _ = scattering
+    transmission_probability = abs(transmission) ** 2
+    reflection_probability = abs(reflection) ** 2
+    return {
+        "transmission_probability": transmission_probability,
+        "reflection_probability": reflection_probability,
+        "unitarity_residual": abs(transmission_probability + reflection_probability - 1),
+    }
+
+
 def _spectrum_barrier_values(positions, x_values, width, coupling):
     values = []
     for x in x_values:
@@ -1101,6 +1188,61 @@ def _spectrum_barrier_values(positions, x_values, width, coupling):
                 total += math.exp(1 - 1 / (1 - 4 * z * z))
         values.append(coupling * total / (width * width))
     return values
+
+
+def _spectrum_gauss_subcell_potentials(positions, cell_midpoints, dx, width, coupling):
+    """Sample each smooth barrier with 2-point Gauss-Legendre nodes per cell."""
+    offset = dx / (2 * math.sqrt(3.0))
+    sample_points = [
+        point
+        for midpoint in cell_midpoints
+        for point in (midpoint - offset, midpoint + offset)
+    ]
+    return _spectrum_barrier_values(positions, sample_points, width, coupling)
+
+
+def _spectrum_layouts(generation, a_A, a_B, tau_kerr, x_c, seed_start, shuffles):
+    """Build controls with distinct gap permutations modulo left-right reversal."""
+    layouts = scattering_layouts(
+        generation, a_A, a_B, tau_kerr, x_c, seed_start, shuffles=0)
+    fib_word = layouts[0]["letters"]
+    seen_gap_sequences = {min(fib_word, fib_word[::-1])}
+    accepted = 0
+    seed_candidate = seed_start
+    attempts = 0
+    max_seed_attempts = max(1000, shuffles * 100)
+    while accepted < shuffles and attempts < max_seed_attempts:
+        sequence = list(fib_word)
+        random.Random(seed_candidate).shuffle(sequence)
+        sequence = "".join(sequence)
+        key = min(sequence, sequence[::-1])
+        if key not in seen_gap_sequences:
+            seen_gap_sequences.add(key)
+            gaps = [a_A if letter == "A" else a_B for letter in sequence]
+            positions = [x_c]
+            for gap in gaps:
+                positions.append(positions[-1] + gap * tau_kerr)
+            positions[-1] = x_c + layouts[0]["optical_length"]
+            candidate = {
+                "name": "shuffled_seed_{}".format(seed_candidate),
+                "letters": sequence,
+                "gaps": gaps,
+                "positions": positions,
+                "barrier_count": len(positions),
+                "optical_length": layouts[0]["optical_length"],
+                "target_optical_length": layouts[0]["optical_length"],
+                "seed": seed_candidate,
+            }
+            layouts.append(candidate)
+            accepted += 1
+        seed_candidate += 1
+        attempts += 1
+    if accepted != shuffles:
+        raise ValueError(
+            "could not generate {} distinct shuffled controls in {} seed attempts"
+            .format(shuffles, max_seed_attempts)
+        )
+    return layouts
 
 
 def _mirror_symmetrize_layout(layout, x_c):
@@ -1199,48 +1341,37 @@ def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
     if not isinstance(shuffles, int) or isinstance(shuffles, bool) or shuffles < 0:
         raise ValueError("shuffles must be a non-negative integer")
     if shuffle_seed_start is None:
-        layouts = scattering_layouts(
-            generation, a_A, a_B, tau_kerr, x_c, seed, shuffles)
-    else:
-        if (not isinstance(shuffle_seed_start, int)
-                or isinstance(shuffle_seed_start, bool)
-                or shuffle_seed_start < 0):
-            raise ValueError("spectrum shuffle seed start must be a non-negative integer")
-        layouts = scattering_layouts(
-            generation, a_A, a_B, tau_kerr, x_c, seed, shuffles=0)
-        for shuffle_seed in range(shuffle_seed_start,
-                                  shuffle_seed_start + shuffles):
-            seeded_layout = scattering_layouts(
-                generation, a_A, a_B, tau_kerr, x_c,
-                seed=shuffle_seed, shuffles=1,
-            )[2]
-            seeded_layout["name"] = "shuffled_seed_{}".format(shuffle_seed)
-            seeded_layout["seed"] = shuffle_seed
-            layouts.append(seeded_layout)
+        shuffle_seed_start = seed
+    if (not isinstance(shuffle_seed_start, int)
+            or isinstance(shuffle_seed_start, bool)
+            or shuffle_seed_start < 0):
+        raise ValueError("spectrum shuffle seed start must be a non-negative integer")
+    layouts = _spectrum_layouts(
+        generation, a_A, a_B, tau_kerr, x_c, shuffle_seed_start, shuffles)
     expanded = []
     for layout in layouts:
         expanded.extend((layout, _mirror_symmetrize_layout(layout, x_c)))
     reports = []
     for layout in expanded:
         resolution_data = []
+        coarse_start = math.floor(
+            (layout["positions"][0] - 2 * dx) / dx) * dx
+        coarse_cells = math.ceil(
+            (layout["positions"][-1] + 2 * dx - coarse_start) / dx)
         for spacing in (dx, dx / 2):
-            center = (layout["positions"][0] + layout["positions"][-1]) / 2
-            half_cells = math.ceil(
-                ((layout["positions"][-1] - layout["positions"][0]) / 2
-                 + 2 * spacing) / spacing
-            )
-            cells = 2 * half_cells
-            start = center - half_cells * spacing
+            cells = coarse_cells * (2 if spacing == dx / 2 else 1)
+            start = coarse_start
             actual_dx = spacing
             midpoints = [start + (index + 0.5) * actual_dx for index in range(cells)]
-            potential = _spectrum_barrier_values(
-                layout["positions"], midpoints, l_b, coupling)
+            subcell_potential = _spectrum_gauss_subcell_potentials(
+                layout["positions"], midpoints, actual_dx, l_b, coupling)
             probabilities = []
             reflections = []
             residuals = []
             log_curve = []
             for scale in SPECTRUM_FREQUENCY_SCALES:
-                result = transfer_transmission(potential, actual_dx, scale / tau_kerr)
+                result = transfer_matrix_transmission(
+                    subcell_potential, actual_dx / 2, scale / tau_kerr)
                 probabilities.append(result["transmission_probability"])
                 reflections.append(result["reflection_probability"])
                 residuals.append(result["unitarity_residual"])
@@ -1279,6 +1410,7 @@ def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
             "mirror_symmetrized": layout["name"].endswith("_mirror"),
             "barrier_count": layout["barrier_count"],
             "optical_length": layout["optical_length"],
+            "seed": layout.get("seed"),
             "resolutions": resolution_data,
             "refinement_max_log10_difference": refinement_error,
             "refinement_normalized_curve_distance": normalized_refinement_error,
@@ -1301,6 +1433,7 @@ def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
             comparisons.append({
                 "fibonacci_layout": fib["arrangement"],
                 "control": report["arrangement"],
+                "seed": report["seed"],
                 "normalized_log_curve_distance": _normalized_curve_distance(
                     fib_curve, control_curve),
                 "numerical_distance_tolerance": numerical_tolerance,
@@ -1327,6 +1460,7 @@ def spectrum_rows(result):
             "mirror_symmetrized": report["mirror_symmetrized"],
             "barrier_count": report["barrier_count"],
             "optical_length": report["optical_length"],
+            "seed": report["seed"],
             "dx_coarse": coarse["dx"],
             "dx_fine": fine["dx"],
             "unitarity_max_residual": max(
@@ -1352,6 +1486,7 @@ def spectrum_rows(result):
             "record_type": "control_comparison",
             "arrangement": comparison["control"],
             "fibonacci_layout": comparison["fibonacci_layout"],
+            "seed": comparison["seed"],
             "normalized_log_curve_distance": comparison["normalized_log_curve_distance"],
             "numerical_distance_tolerance": comparison["numerical_distance_tolerance"],
             "verdict": result["verdict"],

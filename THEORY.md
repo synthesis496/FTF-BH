@@ -1110,7 +1110,16 @@ therefore be separated into even ($M\psi=+\psi$) and odd
 The `--mode spectrum` diagnostic samples a fixed frequency grid in units of
 $1/\tau_{\rm Kerr}$ at $dx$ and $dx/2$, for Fibonacci, periodic
 $ABAB\ldots$, and seeded shuffled gap controls with matched barrier count,
-height, and total optical length. For each ordering it reports the maximum
+height, and total optical length. Each transfer cell uses 2-point
+Gauss--Legendre nodes $x_{\rm mid}\pm dx/(2\sqrt{3})$ to sample the smooth
+potential; the two values define successive exact constant-potential
+$2\times2$ real unimodular transfer matrices on subcells of width $dx/2$.
+The refinement pair uses one shared domain origin aligned to the coarse grid,
+so the fine cells nest the coarse cells rather than shifting the barrier array
+relative to the mesh. Shuffled controls are deduplicated against the
+Fibonacci gap sequence, its reversal, and previously accepted sequences
+modulo reversal; each accepted seed is recorded in its output row. For each
+ordering it reports the maximum
 refinement difference in $\log_{10}|T|^2$, the fractions of sampled
 frequencies below fixed transmission thresholds, and the maximum unitarity
 residual. Pairwise control metrics are normalized L2 distances between the
@@ -1126,7 +1135,8 @@ is **SEPARATED_IN_TESTED_PARAMETER_RANGE**; failure to separate is
 comparisons within the effective model, not physical echo or spacetime
 claims.
 
-**2026-12-25 refined-grid check.** With $M=1$, $\chi=0.5$,
+**2026-12-25 point-sampled refined-grid check (superseded below).** With
+$M=1$, $\chi=0.5$,
 $\lambda=1.0$, $l_b=0.5$, generation 4, and deterministic shuffled seeds
 $0$--$19$, the linear 1+1D scalar transfer-matrix check at
 $dx=0.025$ versus $dx/2=0.0125$ remains **UNCONVERGED** for both standard
@@ -1138,6 +1148,25 @@ its normalized refinement tolerance for 19/20 standard shuffles and 20/20
 mirror shuffles; this does not change the unconverged verdict. This is only an
 effective linear 1+1D scalar transfer-matrix result, never a physical
 gravitational-wave echo detection or a 4D/UV derivation.
+
+**2026-12-25 Gauss--Legendre refined-grid check.** Repeating the same
+parameters with 2-point subcell quadrature at $dx=0.025$ versus
+$dx/2=0.0125$ and 20 distinct shuffled controls gives
+**SEPARATED_IN_TESTED_PARAMETER_RANGE** for both standard and
+mirror-symmetrized layouts. The worst refinement differences are
+$0.000905$ dex (standard) and $0.004177$ dex (mirror), below the unchanged
+$0.05$-dex gate; the worst unitarity residuals are
+$1.8829\times10^{-12}$ and $2.8474\times10^{-12}$, respectively. The
+periodic normalized distance/tolerance is $0.120655/0.00004158$ (standard)
+and $0.149934/0.00005621$ (mirror). Across shuffled controls, distance
+min/median/max is $0.037798/0.108149/0.160888$ (standard) and
+$0.061711/0.133237/0.170657$ (mirror); all 20 in each layout exceed their
+respective normalized refinement tolerances. The accepted shuffle seeds are
+$0$--$8$, $10$--$13$, $16$--$19$, $21$, $24$, and $26$; rejected candidates
+were seed 9 (the Fibonacci reversal) and seeds 14, 15, 20, 22, 23, and 25
+(already-seen reversal classes).
+This result is strictly a linear 1+1D effective-model transfer-matrix check,
+not a physical gravitational-wave echo detection or a 4D/UV derivation.
 
 ## 6. Cross-Scale Validation Strategy
 
