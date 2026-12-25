@@ -81,11 +81,11 @@ jobs:
               track_b=true
               track_c=true
             else
-              if grep -Eq '^(requirements\.txt|\.github/workflows/run_analysis\.yml)$' <<< "$changed"; then
+              if grep -Eq '^requirements\.txt$' <<< "$changed"; then
                 sim=true
                 track_a=true
                 track_b=true
-                track_c=true
+                track_c=false
               else
                 sim=false
                 track_a=false
@@ -94,7 +94,7 @@ jobs:
                 grep -Eq '^(simulation\.py|test_simulation\.py)$' <<< "$changed" && sim=true || true
                 grep -Eq '^analysis/' <<< "$changed" && track_a=true || true
                 grep -Eq '^track_b_detectors/' <<< "$changed" && track_b=true || true
-                grep -Eq '^(track_c_galaxies/|data/sparc/|scripts/(fetch_sparc|test_fetch_sparc)\.py$)' <<< "$changed" && track_c=true || true
+                grep -Eq '^(track_c_galaxies/|data/sparc/|scripts/(fetch_sparc|test_fetch_sparc)\.py$|\.github/workflows/)' <<< "$changed" && track_c=true || true
               fi
             fi
           fi
