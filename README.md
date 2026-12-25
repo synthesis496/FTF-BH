@@ -5,6 +5,9 @@ synthetic detector responses, and galaxy rotation curves. It combines toy
 simulations, exploratory gravitational-wave diagnostics, and comparisons
 with the public SPARC galaxy catalog.
 
+<details>
+<summary>Historical release and seed-496 baseline</summary>
+
 > **Release status:** `v1.1.1` is dated 2026-12-24 and uses the Zenodo
 > [version-specific DOI](https://doi.org/10.5281/zenodo.25587298). The Zenodo
 > [Concept DOI](https://doi.org/10.5281/zenodo.25391224) identifies the
@@ -14,11 +17,40 @@ with the public SPARC galaxy catalog.
 > seed 496 gives a 5.0% null rate (10/200 null and 42/200 echo trials at
 > $p\le0.05$).
 
+</details>
+
 > **Research status:** Exploratory models and in-sample comparisons—not
 > evidence of gravitational-wave echoes, a physical soliton, or a replacement
 > for dark matter.
 
 ## Results at a glance
+
+**Track A: Fibonacci-time primary, linear head-to-head control.** The
+[v3 unified $T_\gamma/\widehat T_\gamma$ synthetic benchmark](results/track_a_echo_spacing_v3_summary.json)
+uses the exact piecewise ruler $u_{\rm exact}$. In the locked 1,000-trial
+colored-noise calibration at network SNR 4, near-coincident glitch false
+alarms fell from **122/1,000 in v2 to 0/1,000 in v3** at both spins.
+At spin 0.67, clean Fibonacci power fell from **0.792 to 0.673**, and
+near-coincident glitch power from **0.235 to 0.000**. These are synthetic
+calibration results, not observational detections; the v3 pulse-window
+coefficients are simulated, not measured from GWOSC strain. See the
+[blind-test protocol](analysis/BLIND_TEST_PROTOCOL.md) for the requirements
+that must be met before unblinding.
+
+**Track C: density-first positive-mass baseline.** The primary base is
+$b=\varphi$, compared with other $b>1$ values. The checked-in
+[density-first summary](results/track_c_density_base_v1_summary.json) is a
+two-galaxy, 60-point **synthetic** benchmark, not a SPARC catalog result:
+full-sample $\chi^2$ is 83.078926 for $\rho_{\rm mod}$ at $\varphi$ and
+82.601043 for the continuous-base fit ($b=1.758343$). A verified
+175-galaxy cached-SPARC density-first dispatch result is **pending**.
+The [separate legacy spiral-base comparison](results/track_c_primary_base_comparison/summary.json)
+does use 175 SPARC galaxies, but is not the density-first $\rho_{\rm mod}$
+analysis; its $\varphi$, $\sqrt2$, and 2 totals are 16936.215, 19765.171,
+and 15665.138 respectively.
+
+<details>
+<summary>Historical SPARC overview and seed-496 injection baseline</summary>
 
 ![SPARC overview: rotation-curve chi-squared and separate ripple-period control scores](track_c_galaxies/sparc_results_overview.png)
 
@@ -59,6 +91,8 @@ use different objectives and assumptions and must not be compared numerically.
 The right panel profiles distance, inclination, and stellar mass-to-light
 ratios; the left uses fixed baryonic inputs. See the linked methods for details.
 
+</details>
+
 See [THEORY.md](./THEORY.md) for the core phenomenological formulation and
 working equations. Prototype derivations and toy diagnostics are separated in
 [EXPLORATORY_NOTES.md](./EXPLORATORY_NOTES.md); they include mirror/operator
@@ -98,7 +132,7 @@ its provenance and usage notes.
 The offline `analysis/echo_spacing_benchmark.py` compares damped Fibonacci
 and linear echo trains using the exact Fibonacci ruler and simulated
 independent Gaussian detectors. Its versioned results in
-`results/track_a_echo_spacing_v1_*` are synthetic, not a detection or an
+`results/archive/track_a_echo_spacing_v1_*` are synthetic, not a detection or an
 observational false-alarm calibration.
 
 The v2 offline benchmark keeps $t_n=F_n\tau_0$ as its primary signal and
@@ -108,7 +142,7 @@ glitches, coherent vetting, ringdown-subtraction parameter mismatch, and a
 zero-spin control. The v2 JSON records the thresholds and assumptions; the
 two stress CSVs report exact sample counts, empirical false-alarm proportions,
 and detection power. These legacy v2 files remain preserved under
-`results/track_a_echo_spacing_v2_*`.
+`results/archive/track_a_echo_spacing_v2_*`.
 These synthetic stress populations are not a substitute for detector-data
 calibration or blind observational tests.
 With the locked 1,000-trial configuration, Fibonacci-injection power at
@@ -505,6 +539,9 @@ the plotted models and controls cover the same galaxies and point count.
 Combined results from the checked-in `ALL` rows (rounded to two decimals;
 $k$ counts fitted parameters across all galaxies):
 
+<details>
+<summary>Historical per-galaxy, global, and zero-parameter V5 fit table</summary>
+
 | Mode | Model | $k$ | $\chi^2$ | $\chi^2_{\rm red}$ | AIC | BIC | Galaxies with lower $\chi^2$ than NFW |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Per-galaxy | FVS uncut | 350 | 14715.43 | 4.84 | 15415.43 | 17560.54 | 137/175 |
@@ -519,6 +556,8 @@ $k$ counts fitted parameters across all galaxies):
 | Global + ripple | FVS cutoff + ripple | 178 | 93925.01 | 29.23 | 94281.01 | 95371.95 | 27/175 |
 | Zero-param V5 | Fibonacci-time spiral | 0 | 636717.67 | 187.77 | 636717.67 | 636717.67 | 3/175 |
 | All comparisons | NFW (two parameters per galaxy) | 350 | 20325.75 | 6.68 | 21025.75 | 23170.86 | — |
+
+</details>
 
 Win counts compare each galaxy's raw $\chi^2$ with its NFW fit; they do not
 penalize extra parameters. The smooth spiral beats the smooth uncut FVS in
@@ -546,6 +585,9 @@ independently validated.
 Each updated plot shows the first four galaxies, not the entire catalog;
 linked CSVs contain all 175 and the combined metrics.
 
+<details>
+<summary>Historical fit tables and plots retained for legacy scripts and CI</summary>
+
 | Mode and summary | Checked-in comparison plot |
 | --- | --- |
 | [Per-galaxy](results/track_c_galaxy_summary.csv) | ![Per-galaxy SPARC fits](track_c_galaxies/galaxy_rotation_comparison.png) |
@@ -554,8 +596,16 @@ linked CSVs contain all 175 and the combined metrics.
 | [Global + ripple](results/track_c_galaxy_summary_global_ripple.csv) | ![Global SPARC fits with ripple](track_c_galaxies/galaxy_rotation_comparison_global_ripple.png) |
 | [Zero-parameter V5 spiral](results/track_c_galaxy_summary_zero_param.csv) | ![Zero-parameter Version 5 SPARC comparison](track_c_galaxies/galaxy_rotation_comparison_zero_param.png) |
 
+</details>
+
+<details>
+<summary>Historical seed-496 injection summary</summary>
+
 The checked-in [injection summary](results/injection_summary.csv) records the
 post-fix seed-496 run: 10/200 null and 42/200 echo trials at $p\le0.05$.
+
+</details>
+
 The catalog summary contains exploratory fixed-bin results, not calibrated
 detection significances.
 
@@ -741,10 +791,15 @@ file [`H-H1_LOSC_4_V2-1126259446-32.hdf5`](https://github.com/farr/ringdown/blob
 SHA-256 `6e6976e932074a3b4e4a398ed02c62e30fcaa2781811762caea04937133583f6`.
 For that file:
 
+<details>
+<summary>Historical fixed-gate GW150914 comparison</summary>
+
 | Template | Zero-lag Pearson $r$ | Peak absolute correlation | Peak lag (s) | Signed peak | Background mean | Background sample std | 95th percentile | Empirical p |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Fibonacci | 0.048633 | 0.307045 | +0.002686 | -0.307045 | 0.251525 | 0.031434 | 0.290652 | 0.058824 |
 | Periodic | 0.138997 | 0.200145 | +0.010986 | -0.200145 | 0.138008 | 0.017239 | 0.170761 | 0.019608 |
+
+</details>
 
 The normal script fetches the available GWOSC data, which may have a
 different release version.
@@ -832,11 +887,16 @@ The nearest Fourier bin to $k_u=1$ is 1.047120 cycles/$u$ (bin spacing
 0.209424); all 500 paired background windows survived the quality and
 glitch vetoes.
 
+<details>
+<summary>Historical fixed-gate, pre-delay-scan GW150914 statistics</summary>
+
 | Statistic | On-source | Background mean | 95th percentile | 99th percentile | Exceedances | Empirical p |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | H1 normalized PSD | 4.72270 | 1.00000 | 2.75302 | 4.53252 | 4/500 | 5/501 = 0.009980 |
 | L1 normalized PSD | 5.45453 | 1.00000 | 3.12925 | 4.50259 | 1/500 | 2/501 = 0.003992 |
 | H1+L1 coherent CSD z-score | 7.18119 | 0.00000 | 1.64308 | 2.62959 | 0/500 | 1/501 = 0.001996 |
+
+</details>
 
 Each detector's power is a mean-subtracted, Hann-windowed one-sided PSD
 divided by its off-source mean. The joint value is in off-source standard
@@ -891,9 +951,12 @@ $2GM/c^3$, i.e. twice the earlier $\tau_0=GM/c^3$ convention.
 The **historical** figure and table show the same
 [19 December 2026 workflow run](https://github.com/synthesis496/FTF-BH/actions/runs/50452716972);
 the full-precision values are in
-[`results/multi_event_summary.csv`](results/multi_event_summary.csv). Each
+[`results/archive/multi_event_summary.csv`](results/archive/multi_event_summary.csv). Each
 event's statistic is the coherent cross-spectrum z-score, with the retained
 background count shown after the data-quality and glitch vetoes.
+
+<details>
+<summary>Historical fixed-gate multi-event table</summary>
 
 | Event | Remnant mass ($M_\odot$) | Spin $\chi$ | $\tau_{\rm Kerr}$ (s) | $k_u$ bin | On-source | Background mean | 95th pct. | 99th pct. | Exceedances | Empirical p |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -902,6 +965,8 @@ background count shown after the data-quality and glitch vetoes.
 | GW170104 | 48.7 | 0.64 | 0.000424183 | 1.047120 | 1.185107 | 0.000000 | 1.631108 | 2.767364 | 40/500 | 0.081836 |
 | GW170814 | 53.2 | 0.70 | 0.000449167 | 1.052632 | -0.113824 | 0.000000 | 1.741969 | 3.032250 | 288/499 | 0.578000 |
 | Four-event stack | — | — | — | 1.043841 | 1.760902 | -0.001397 | 0.831622 | 1.292774 | 1/497 | 0.004016 |
+
+</details>
 
 Fisher's combined result for the four individual event p-values is
 $X^2=24.871810$ (8 degrees of freedom), $p=0.001634$. It is an approximate
@@ -1061,6 +1126,9 @@ The optional run writes separate `injection_dimer_summary.csv` and
 
 ![Null and echo injection z-score distributions and mean spectra](analysis/injection_test_results.png)
 
+<details>
+<summary>Historical seed-496 injection baseline counts</summary>
+
 The post-fix deterministic run (seed 496; 200 evaluation trials per
 condition; 500 calibration trials) yielded **10/200 null** trials at
 $p\le0.05$ (5.0%; 95% exact-binomial interval [0.024, 0.090]) and **42/200
@@ -1082,6 +1150,8 @@ preregistered blind-search calibration. Independent Gaussian noise,
 fitted ringdown subtraction, finite off-source and calibration windows, and
 this single injected waveform limit generalization. The exact checked-in
 summary artifact is linked above.
+
+</details>
 
 ## Out-of-sample O3 catalog diagnostic
 
@@ -1123,6 +1193,9 @@ selection limitations above.
 
 ![Out-of-sample event spectra and stack](analysis/blind_gwtc3_comparison.png)
 
+<details>
+<summary>Historical pre-scan O3 event table</summary>
+
 | Event | $k_u$ bin | Cross-spectrum z-score | Exceedances | Empirical p |
 | --- | ---: | ---: | ---: | ---: |
 | GW190521 | 1.051525 | 16.356625 | 0/499 | 0.002000 |
@@ -1131,9 +1204,11 @@ selection limitations above.
 | GW190828_063405 | 1.052632 | 13.128397 | 0/499 | 0.002000 |
 | Four-event stack | 1.051525 | 7.555580 | 0/494 | 0.002020 |
 
+</details>
+
 Fisher's approximate combination gives $X^2=29.614972$ and $p=0.000247$.
 Full-precision results, background thresholds and GPS references are in
-[`results/blind_gwtc3_summary.csv`](results/blind_gwtc3_summary.csv).
+[`results/archive/blind_gwtc3_summary.csv`](results/archive/blind_gwtc3_summary.csv).
 
 
 ## Citation
