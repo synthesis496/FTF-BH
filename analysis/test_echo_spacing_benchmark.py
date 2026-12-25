@@ -35,6 +35,26 @@ class EchoSpacingBenchmarkTests(unittest.TestCase):
         self.assertGreater(first["background"]["minimum_absolute_offset_seconds"], .010)
         self.assertEqual(len(first["power"]), 10)
         self.assertTrue(all(0 <= row["power"] <= 1 for row in first["power"]))
+        stress = first["stress_tests"]
+        self.assertEqual(len(stress["false_alarm"]), 8)
+        self.assertEqual(len(stress["power"]), 80)
+        self.assertEqual({row["remnant_spin"] for row in stress["false_alarm"]}, {0.0, 0.67})
+        self.assertEqual(stress["config"]["gamma"], 0.85)
+        self.assertTrue(stress["spin_scenarios"][0]["ruler"][
+            "coherent_first_two_fibonacci_pulses"
+        ])
+        for row in stress["false_alarm"]:
+            for stage in (
+                "pre_vetting", "after_time_slide_vetting",
+                "after_time_and_coherence_vetting",
+            ):
+                self.assertEqual(
+                    row[stage]["rate"],
+                    row[stage]["false_alarms"] / row[stage]["trials"],
+                )
+        self.assertTrue(all(
+            0 <= row["power_after_vetting"] <= 1 for row in stress["power"]
+        ))
         odd = benchmark.benchmark(trials=1, slides=101)
         self.assertGreater(odd["background"]["minimum_absolute_offset_seconds"], .010)
 
