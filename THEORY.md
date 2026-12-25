@@ -24,21 +24,29 @@ Unless stated otherwise, equations use natural units ($\hbar = c = G = 1$) or ar
 
 ### Core postulate: Fibonacci time as a scale-covariant ruler
 
-The exploratory **Fibonacci-time postulate** is that selected physical
-recurrence or arrival times may be organized by
+The single core postulate is that recurrence or arrival times are organized
+by
 
 $$t_n = F_n \tau_0,$$
 
-rather than by a uniformly spaced sequence $t_n=n\tau_0$. Here $\tau_0$ is
-the system's characteristic timescale; this postulate concerns a proposed
-structure in recurrences, not a replacement of coordinate time in
-established dynamical laws. Since $F_n\sim\varphi^n/\sqrt{5}$ at large $n$,
-successive distinct Fibonacci times approach a ratio of $\varphi$. A
-candidate cross-scale principle is therefore **discrete scale covariance**:
-changing $\tau_0$ by $\varphi^k$ approximately shifts the large-$n$
-hierarchy by $k$ levels, not the exact finite-index Fibonacci sequence.
-It is not continuous scale invariance, and by itself does not establish a
-new fundamental clock.
+for $n\geq1$, rather than by a uniformly spaced sequence $t_n=n\tau_0$, with
+approximate discrete scale covariance under
+$\tau_0\mapsto\varphi^k\tau_0$ at large $n$. Here $\tau_0$ is the system's
+characteristic timescale. Since $F_n\sim\varphi^n/\sqrt{5}$ at large $n$, the
+successive distinct times approach a ratio of $\varphi$ and a scaling of
+$\tau_0$ by $\varphi^k$ approximately shifts the hierarchy by $k$ levels.
+This is not continuous scale invariance, an exact finite-$n$ identity, or a
+replacement for coordinate time in established dynamical laws.
+
+### Phenomenological parameters (unverified)
+
+| Parameter | Value | Units | Role |
+| --- | ---: | --- | --- |
+| $\eta_{\rm geom}$ | $\dfrac{212}{248\varphi}\approx0.5283$ | dimensionless | Proposed geometric baryon coupling used in Track C and $v_{\rm old}$ |
+| $v_{\rm floor}$ | $c\varphi^{-17}\simeq83.952$ | ${\rm km\,s^{-1}}$ | Proposed universal velocity scale in the Version 5 prescription |
+
+These fixed numerical inputs have not been derived from a field equation.
+They are testable phenomenological parameters, not derived laws.
 
 If a response inherits this hierarchy, its spectral features could be
 self-affine and form a quasi-periodic, staircase-like sequence of resonance
@@ -61,7 +69,49 @@ the Fibonacci sequence.
 
 ## 2. Fibonacci Time & Smooth Envelope (Time Domain)
 
-To model physical signals rather than idealized mathematical impulses, the discrete Dirac delta comb is regularized into a **Gaussian Smooth Envelope**:
+### Primary finite-area time-domain core
+
+For $\tau_0,\sigma>0$ and $0<q<1$, the primary damped envelope is
+
+$$
+T_q(t)=\sum_{n=1}^{\infty}q^n
+\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
+$$
+
+For example, $q=\varphi^{-1}$ is a golden-ratio choice, not a derived
+damping law. The terms are nonnegative and bounded by $q^n$, so the series
+converges uniformly and $0\le T_q(t)\le q/(1-q)$. Termwise integration gives
+
+$$
+\int_{-\infty}^{\infty}T_q(t)\,dt
+=\sqrt{\pi}\sigma\frac{q}{1-q}<\infty,\qquad
+\sup_t|T_q(t)-T_{q,N}(t)|\le\frac{q^{N+1}}{1-q}.
+$$
+
+Here $T_{q,N}$ is the sum through $N$, and the bound also makes the finite-$N$
+truncation error explicit. Finite area is a mathematical property, not a
+gravitational-energy calculation.
+
+In the baseline template, identify the envelope weight with the per-echo
+amplitude damping factor by setting $q=\gamma$, so $T_\gamma(t)\equiv T_q(t)|_{q=\gamma}$.
+Then
+
+$$
+\int_{-\infty}^{\infty}T_\gamma(t)\,dt
+=\sqrt{\pi}\sigma\frac{\gamma}{1-\gamma},
+\qquad
+\sup_t|T_\gamma(t)-T_{\gamma,N}(t)|\le
+\frac{\gamma^{N+1}}{1-\gamma}.
+$$
+
+Independent choices $q\neq\gamma$ remain possible when envelope weighting and
+echo amplitude damping are modeled as separate parameters.
+
+### Legacy / diagnostic ansatzes
+
+The following undamped and folded envelopes are legacy diagnostics, not the
+primary finite-area pair. To model physical signals rather than idealized
+impulses, the discrete comb can be regularized by a Gaussian smooth envelope:
 
 $$T_{\text{Fib}}(t) = \sum_{n=1}^{\infty} \exp\left( - \frac{(t - F_n \tau_0)^2}{\sigma^2} \right)$$
 
@@ -87,35 +137,6 @@ The dimensionful folded coordinate repeats after $\tau_0/\varphi$ and is
 generally discontinuous at the wrap; bounded coordinates do not imply
 bounded curvature or remove a singularity. The current implementation is
 unchanged and does not implement this dimensionful correction.
-
-### A finite-area envelope (proposed alternative)
-
-For $\tau_0,\sigma>0$ and $0<q<1$, consider
-
-$$
-T_q(t)=\sum_{n=1}^{\infty}q^n
-\exp\left[-\frac{(t-F_n\tau_0)^2}{\sigma^2}\right].
-$$
-
-For example, $q=\varphi^{-1}$ is a golden-ratio choice, not a derived
-physical damping law. Each term is at most $q^n$, so the series converges
-uniformly and $0\le T_q(t)\le q/(1-q)$. Since its terms are nonnegative,
-integrating over the whole real line gives
-
-$$
-\int_{-\infty}^{\infty}T_q(t)\,dt
-=\sqrt{\pi}\sigma\frac{q}{1-q}<\infty,\qquad
-\sup_t|T_q(t)-T_{q,N}(t)|\le\frac{q^{N+1}}{1-q}.
-$$
-
-Here $T_{q,N}$ is the sum through $N$. The original *undamped* infinite
-envelope is also finite at each fixed $t$: eventually $F_n$ grows
-exponentially, so its Gaussian terms are summable. But its integral over
-the real line is infinite, since every nonnegative pulse has the same
-positive area. Finite area is a mathematical property of the envelope,
-not by itself a gravitational-energy calculation. The weighted alternative
-does not replace the existing undamped `compute_t_fib_smooth`; the echo
-waveform already uses the independently chosen damping factor $\gamma^n$.
 
 For an illustrative oscillating echo strain, use a finite, damped sum:
 
@@ -182,26 +203,15 @@ $k_u=1$.
 
 ## 3. Spectral Density (Frequency Domain)
 
-For comparison with frequency-domain features, an independent
-phenomenological cosine series is proposed:
+### Primary exact Fourier pair
 
-$$\Psi_\varphi(\omega) = \sum_{m=1}^{\infty} \varphi^{-am} \cos\left(\varphi^m \omega \tau_0 + \theta_m\right)$$
+For the finite-area envelope $T_q(t)$ from Section 2, the ordinary two-sided
+Fourier transform is
 
-This is not an established Fourier transform of the Gaussian envelope.
-The undamped infinite envelope is not integrable on the real line, so an
-ordinary Fourier integral cannot be assumed; alternative generalized
-transform definitions would require separate justification. The real
-cosine series can also take negative values, so it is not automatically
-a nonnegative PSD. `compute_spectral_density` evaluates a finite version
-of this series; it does not calculate the Fourier transform of
-`compute_t_fib_smooth`.
-
-For the finite-area alternative $T_q$ above, the ordinary two-sided Fourier
-transform can instead be derived exactly using
-$\widehat T_q(\omega)=\int_{\mathbb R}T_q(t)e^{-i\omega t}\,dt$:
+$$\widehat{T}_q(\omega)=\int_{\mathbb R}T_q(t)e^{-i\omega t}\,dt.$$
 
 $$
-\widehat T_q(\omega)=\sqrt{\pi}\sigma e^{-\sigma^2\omega^2/4}
+\widehat{T}_q(\omega)=\sqrt{\pi}\sigma e^{-\sigma^2\omega^2/4}
 \sum_{n=1}^{\infty}q^n e^{-i\omega F_n\tau_0}.
 $$
 
@@ -209,10 +219,30 @@ The interchange of sum and integral is justified by
 $\sum_n\|q^n e^{-(t-F_n\tau_0)^2/\sigma^2}\|_1<\infty$.
 This exact transform is generally complex and has Fibonacci arrival phases
 and a Gaussian frequency envelope; it is not the independent real cosine
-ansatz $\Psi_\varphi$ or its finite truncation. Its squared magnitude is a
-finite-signal energy spectrum under the stated convention, not automatically
-an observational noise PSD. Predicting a detector PSD requires a stochastic
-signal/noise model and normalization.
+ansatz $\Psi_\varphi$ or its finite truncation. Its energy spectrum is
+
+$$
+\left|\widehat{T}_q(\omega)\right|^2
+=\pi\sigma^2e^{-\sigma^2\omega^2/2}
+\left|\sum_{n=1}^{\infty}q^n e^{-i\omega F_n\tau_0}\right|^2.
+$$
+
+This is a finite-signal energy spectrum under the stated convention, not
+automatically an observational noise PSD. Predicting a detector PSD requires
+a stochastic signal/noise model and normalization.
+
+### Legacy / diagnostic ansatzes
+
+The real cosine series
+
+$$\Psi_\varphi(\omega) = \sum_{m=1}^{\infty} \varphi^{-am} \cos\left(\varphi^m \omega \tau_0 + \theta_m\right)$$
+
+is a legacy phenomenological diagnostic, not the Fourier transform of
+$T_{\text{Fib}}(t)$ and not guaranteed nonnegative. The undamped infinite
+envelope is not integrable on the real line, so an ordinary Fourier integral
+cannot be assumed for it. `compute_spectral_density` evaluates a finite
+version of $\Psi_\varphi$; it does not calculate the Fourier transform of
+`compute_t_fib_smooth`.
 
 * **Physical Interpretation:** The harmonics have $\varphi$-related,
   incommensurate scales. As a phenomenological model, proposed spectral
@@ -229,7 +259,7 @@ signal/noise model and normalization.
   * $a > 0$: Spectral damping exponent ensuring convergence as $m \to \infty$.
   * $\theta_m$: Phase shift at harmonic level $m$.
 
-### Cross-scale resonance hypothesis
+### Legacy cross-scale cosine diagnostic
 
 The same ansatz is proposed as a scale-covariant phenomenology, with the
 characteristic time $\tau_0$ supplied independently for each physical
@@ -318,6 +348,76 @@ hypothesis, not a demonstrated unification: rescaling a parameter in
 $\Psi_\varphi$ does not itself derive a gravitational soliton or an
 observable gravitational-wave signal. The spacetime and spectral
 applications require explicit dynamics and independent falsification tests.
+
+### Density-first finite-mass baseline
+
+The primary physical baseline is a nonnegative spherical density profile,
+not a velocity-first ansatz. For $r_c>0$ and outer scale $R>0$, define
+
+$$
+\rho_{\rm cut}(r)=
+\frac{v_{\rm sol,\infty}^2}
+{4\pi G(r^2+r_c^2)(1+r^2/R^2)}\geq0,
+\qquad
+M_{\rm cut}(r)=4\pi\int_0^r s^2\rho_{\rm cut}(s)\,ds.
+$$
+
+Direct integration gives
+
+$$
+M_{\rm cut}(\infty)
+=\frac{\pi v_{\rm sol,\infty}^2 R^2}{2G(R+r_c)}<\infty,
+\qquad
+v_{\rm cut}^2(r)=v_{\rm baryon}^2(r)+\frac{G M_{\rm cut}(r)}{r}.
+$$
+
+For $b_{\rm rip}>1$, $r_c>0$, $|\epsilon|<1$, and $r>0$, a density-first
+modulated template is
+
+$$
+\rho_{\rm mod}(r)
+=\rho_{\rm cut}(r)\left[
+1+\epsilon\sin\left(
+2\pi\log_{b_{\rm rip}}(r/r_c)
+\right)\right].
+$$
+
+Because $\rho_{\rm cut}(r)\geq0$ and
+$1-|\epsilon|\leq1+\epsilon\sin x\leq1+|\epsilon|$, the density obeys
+
+$$
+(1-|\epsilon|)\rho_{\rm cut}(r)
+\leq\rho_{\rm mod}(r)
+\leq(1+|\epsilon|)\rho_{\rm cut}(r).
+$$
+
+For $r\to0^+$, $\rho_{\rm cut}(r)\to v_{\rm sol,\infty}^2/(4\pi G r_c^2)$
+and the log-periodic factor is bounded and oscillatory rather than divergent,
+so
+
+$$
+0\leq\rho_{\rm mod}(r)\leq
+(1+|\epsilon|)
+\frac{v_{\rm sol,\infty}^2}{4\pi G r_c^2},
+\qquad M_{\rm mod}(r)=O(r^3),
+\qquad v_{\rm mod}(r)=O(r).
+$$
+
+For $r\to\infty$, $\rho_{\rm cut}(r)=O(r^{-4})$, hence
+$\rho_{\rm mod}(r)=O(r^{-4})$. The envelope also gives
+
+$$
+(1-|\epsilon|)M_{\rm cut}(\infty)
+\leq M_{\rm mod}(\infty)
+\leq(1+|\epsilon|)M_{\rm cut}(\infty)<\infty,
+$$
+
+and therefore $v_{\rm mod}(r)\propto r^{-1/2}$ in the isolated outer
+Newtonian limit.
+
+This positive-density, finite-mass profile is the baseline for Track C.
+The density-only modulation is physical in sign even though a complete field
+solution and stability analysis remain absent.
 
 **Solitonic-core interpretation:** In nonlinear field theories, localized stationary solitonic profiles can exist when gradient/dispersion effects and nonlinear interactions balance self-attraction. This is established model-dependent equilibrium physics, not a universal guarantee: the existence, stability, size, and response of a solution depend on the field equation and its parameters, and some solutions are unstable to collapse or dispersion. A dynamical model remains to be specified; a stable soliton in a merger remnant or a replacement for a singular black-hole interior has not been established.
 
@@ -414,6 +514,10 @@ not fitted; the prescription has $k=0$ and depends on supplied baryonic
 templates and fixed stellar mass-to-light ratios. It is a phenomenological
 ansatz, not an independently validated consequence of Fibonacci-time
 dynamics.
+At the two checked catalog points in UGC01281 (0.08 and 0.23 kpc),
+uncorrected $v_{\rm halo}^2+v_{\rm baryon}^2$ values are $-15.44$ and
+$-11.77\,({\rm km/s})^2$, respectively; the maximum in
+$v_{\rm halo}^2(r)$ supplies the exact required clipping.
 
 For a synthetic thin exponential disk of mass $M_d$ and scale $r_d$,
 Track C uses its exact mid-plane potential:
@@ -485,15 +589,16 @@ $$
 
 The factor $1/\ln b$ is a constant phase-frequency scale factor for
 $\ln(1+r/r_c)$. Track C's implemented `fvs_spiral` profile is the special
-case $b=\varphi$; the ripple base $b_{\rm rip}$ is a separate choice, and
-the ripple-period controls vary it while retaining $b=\varphi$ in the
-underlying spiral.
+case $b=\varphi$ inside the general-base family $b>1$. Competing bases
+$b=\sqrt2$ and $b=2$ are nested alternatives with the same spiral profile,
+baryonic inputs, point uncertainties and fitted nuisance parameterization.
+The ripple base $b_{\rm rip}$ is a separate choice, and the ripple-period
+controls vary it while retaining $b=\varphi$ in the underlying spiral.
 
 The subtraction models phase cancellation at the center: for
 $\theta_b\ll1$, the bracket tends to $\theta_b^2/6$, and
 $\theta_b\sim r/(r_c\ln b)$ as $r\to0$. At large radius,
-$\theta_b$ grows logarithmically and $\sin\theta_b/
-\theta_b\to0$, so the smooth halo approaches
+$\theta_b$ grows logarithmically and $\sin\theta_b/\theta_b\to0$, so the smooth halo approaches
 $v_{\rm sol,\infty}^2$ with slowly varying oscillations rather than a phase
 that grows linearly with radius. In default ripple mode the separate factor
 $1+\epsilon\sin[2\pi\log_\varphi(r/r_c)]$ adds $\varphi$-spaced ridges in
@@ -506,6 +611,10 @@ with $b=\varphi$, $\epsilon=0$ and $\theta_\varphi=2\pi n$ for positive
 integer $n$, the smooth profile has
 $A/v_{\rm sol,\infty}^2=1-r/[(r+r_c)\ln\varphi]<0$. Thus the smooth
 spiral's implied spherical density is already negative at those radii.
+More explicitly, when $\theta_\varphi(r)=2\pi n$,
+$n\in\mathbb Z_{>0}$, negative density occurs exactly when
+$r>(r+r_c)\ln\varphi$, equivalently
+$r>r_c\ln\varphi/(1-\ln\varphi)$.
 
 ### Finite-mass halo alternative
 
@@ -541,49 +650,12 @@ observations do not constrain the cutoff.
 
 ### Open conjectures (not yet implemented)
 
-**Version 6 quantized resonance plateau hypothesis:** The fixed Version 5
-scale $v_{\rm floor}=c\varphi^{-17}$ can contribute to over-predicted
-rotation speeds in low-mass or low-surface-brightness systems, including
-DDO154 and UGC00128. Despite its name, $v_{\rm floor}$ is a universal
-normalization scale in the above baryon-dependent expression, not a
-literal lower bound on every predicted speed. As an alternative to this
-single fixed scale, a confined wave soliton might occupy discrete
-golden-ratio velocity modes
+### Open conjectures (unimplemented, require preregistration)
 
-$$
-v_n=c\varphi^{-n},\qquad n=16,17,18,19,\ldots,
-$$
-
-stepping down in speed by a factor $\varphi$ as $n$ increases. A proposed
-deterministic selection from the baryonic potential scale
-$B=\max_r |v_{\rm baryon}^2(r)|$ would assign a mode to each galaxy without
-fitting per-galaxy parameters. This is an analogy to the devil's staircase
-and discrete scale covariance of Section 1, not a derivation of quantized
-energies, plateau widths, confinement, or a selection rule. The mapping
-from $B$ to $n$, its thresholds and boundary cases remain to be specified
-independently and fixed before testing; a rule tuned on these galaxies
-would not constitute a parameter-free prediction.
-
-**Mass-window coupling (testable geometric-resonance hypothesis):** Let
-$R_{\text{sol}}$ denote a characteristic radius of a specified solitonic
-core (for example, a radius enclosing a fixed fraction of its mass) or a
-model-derived critical stability scale. A proposed enhancement in coupling
-would occur when this scale is geometrically comparable to the merger
-remnant's Kerr scale,
-$r_+=\frac{GM_{\rm det}}{c^2}(1+\sqrt{1-\chi^2})$, for example when
-$r_+/R_{\text{sol}}\sim\kappa$ with a model-dependent order-unity factor
-$\kappa$. This is a geometric resonance hypothesis, not a derived matching
-condition; $R_{\text{sol}}$ can itself depend on field parameters and the
-core state. It could select a mass window for efficient coupling, rather
-than imply equal echo strength at all masses. It could motivate testing
-whether candidate excesses around detector-frame remnant masses of roughly
-$54$--$62\,M_\odot$ are stronger than for ultra-massive remnants such as
-GW190521. The present eight-event diagnostic does not establish this trend:
-it uses point estimates, small and selected samples, and uncalibrated
-empirical statistics. A quantitative prediction requires specifying the
-soliton field model, core scale, coupling and reflection response in
-advance, then testing a larger independent catalog with uncertainties and
-trials accounted for.
+| Hypothesis | Required pre-test specification | Falsification criterion |
+| --- | --- | --- |
+| **Version 6 quantized resonance plateau:** $v_n=c\varphi^{-n}$ for $n=16,17,18,19,\ldots$, with $B=\max_r\lvert v_{\rm baryon}^2(r)\rvert$ proposed to select $n$ without fitting per-galaxy parameters. | Specify a closed-form $B\mapsto n$ rule, including thresholds, tie and boundary rules, plus the held-out galaxy set and unchanged baseline comparisons, before viewing held-out galaxies. | Held-out predictions fail to beat unchanged Version 5 and conventional halo baselines under the preregistered likelihood and uncertainty model. |
+| **Mass-window coupling:** $r_+/R_{\rm sol}\sim\kappa$, where $r_+=GM_{\rm det}(1+\sqrt{1-\chi^2})/c^2$ and $R_{\rm sol}$ is a specified core scale. | Specify the field model, fixed core definition, $\kappa$, coupling/reflection observable, mass window and statistical analysis before catalog inspection. | A larger independent catalog shows no preregistered mass-window enhancement after uncertainties and trials are accounted for, or the specified $\kappa$ regime is excluded. |
 
 ---
 
@@ -663,8 +735,8 @@ couplings cannot be silently refitted independently for each track.
    Both on-source and off-source windows use the same five-sigma veto.
    Each detector subtracts its ringdown anchored to its own arrival GPS
    before mapping onto $u_{\rm exact}$. In 200 paired evaluation trials per
-   condition (seed 496), 10 null trials ($5.0\%$; 95% exact-binomial
-   CI $[0.024234165472108552,0.09002753770135137]$) and 42 echo trials
+   condition (seed 496), 10/200 null trials ($5.0\%$; 95% exact-binomial
+   CI $[0.024234165472108552,0.09002753770135137]$) and 42/200 echo trials
    ($21.0\%$; 95% exact-binomial CI
    $[0.15573975672412832,0.27306870461379884]$) had empirical $p\le0.05$.
    This single seed hits the target 5.0% simulated null fraction; it does
@@ -778,6 +850,9 @@ couplings cannot be silently refitted independently for each track.
    UGC06787's fitted distance reaches its search bound; a stronger post-hoc
    search on four influential galaxies also found a worse local minimum for
    UGC09133's $\varphi$ fit despite meeting tolerance.
+   For a nested general-base test, fit continuous $b>1$ in
+   $\theta_b(r)=\ln(1+r/r_c)/\ln b$, with $b=\varphi,\sqrt2,2$ treated as
+   fixed alternatives under identical nuisance priors and likelihoods.
    The score is not ordinary $\chi^2$, AIC or BIC. See the [README](README.md)
    and [per-galaxy results](results/track_c_ripple_controls.csv) for
    assumptions and limitations.
@@ -827,3 +902,9 @@ hypotheses, not established derivations or detections. Independent empirical
 verification and preregistered statistical comparison against standard
 relativistic, astrophysical and halo-dynamical alternatives are required
 across Tracks A and C.
+
+**Held-out base-$\varphi$ falsification rule:** On held-out data, if the
+credible interval for continuous $b$ overlaps a competing base such as
+$b=2$, or if held-out model comparison does not improve over NFW and
+periodic-echo baselines after trials correction, reject the base-$\varphi$
+claim.
