@@ -23,6 +23,10 @@ from simulation import (
     simulate_emergence,
     evolve_coupled_modes,
     emergence_runs,
+    scattering_potential,
+    scattering_layouts,
+    schwarzschild_scalar_potential,
+    closed_wave_energy_check,
     PHI,
 )
 
@@ -367,6 +371,50 @@ class SimulationTests(unittest.TestCase):
         )
         self.assertEqual(result.stdout.splitlines()[0], "time,t_fib_smooth,t_fib_fold")
         self.assertEqual(len(result.stdout.splitlines()), 4)
+
+    def test_scattering_zero_coupling_is_exact_single_barrier_limit(self):
+        points = (-8.0, -2.0, 0.0, 3.0, 8.0, 15.0)
+        potential_with_word = scattering_potential(
+            points, mass=1, chi=0.4, l_ang=2, generation=3, coupling=0,
+        )
+        potential_without_barriers = [
+            schwarzschild_scalar_potential(point, mass=1, l_ang=2)
+            for point in points
+        ]
+        self.assertEqual(potential_with_word, potential_without_barriers)
+
+    def test_scattering_closed_boundary_discrete_energy_conservation(self):
+        result = closed_wave_energy_check(points=81, steps=120, dx=0.2, dt=0.08)
+        self.assertGreater(result["initial_energy"], 0)
+        self.assertLess(result["relative_drift"], 1e-10)
+
+    def test_scattering_controls_match_barrier_count_and_optical_length(self):
+        layouts = scattering_layouts(5, 1.0, PHI, 1.7, 4.0, seed=31, shuffles=4)
+        counts = {layout["barrier_count"] for layout in layouts}
+        lengths = [layout["optical_length"] for layout in layouts]
+        self.assertEqual(len(counts), 1)
+        self.assertTrue(all(math.isclose(length, lengths[0], rel_tol=1e-14)
+                            for length in lengths))
+        self.assertEqual(sorted(layouts[2]["gaps"]), sorted(layouts[0]["gaps"]))
+        self.assertNotEqual(layouts[2]["gaps"], layouts[0]["gaps"])
+
+    def test_scattering_cli_runs_on_small_grid_and_reports_verdict(self):
+        script = Path(__file__).with_name("simulation.py")
+        result = subprocess.run(
+            [sys.executable, str(script), "--mode", "scattering", "--n", "2",
+             "--shuffles", "1", "--scatter-dx", "1.0",
+             "--scatter-duration", "12", "--packet-width", "1.0"],
+            check=True, capture_output=True, text=True,
+        )
+        rows = list(csv.DictReader(io.StringIO(result.stdout)))
+        self.assertTrue(any(row["record_type"] == "comparison" for row in rows))
+        self.assertEqual(len({row["verdict"] for row in rows}), 1)
+        self.assertIn(rows[0]["verdict"], {
+            "FALSIFIED_IN_TESTED_PARAMETER_RANGE",
+            "NOT_FALSIFIED_IN_TESTED_PARAMETER_RANGE",
+        })
+        self.assertTrue(all(row["barrier_count"] == rows[0]["barrier_count"]
+                            for row in rows if row["record_type"] == "run"))
 
 
 if __name__ == "__main__":
