@@ -1,0 +1,168 @@
+{
+  "seed": 496,
+  "tau_kerr_seconds": 0.0005320829966109688,
+  "sigma_seconds": 7.981244949164532e-05,
+  "gamma": 0.85,
+  "terms": 10,
+  "truncation_bounds": {
+    "time_supremum": 1.1156216245974278,
+    "fourier_supremum": 0.00015782016747821186
+  },
+  "spectral_fraction_band_cycles_per_u": [
+    0.875,
+    1.125
+  ],
+  "spectral_fraction": {
+    "fibonacci": 0.3175363148122504,
+    "linear": 0.27546394887271003
+  },
+  "physical_fourier_zero": {
+    "fibonacci": 0.0006438085054145774,
+    "linear": 0.0006438085054145774
+  },
+  "background": {
+    "slides": 4096,
+    "minimum_absolute_offset_seconds": 0.03192497979665813,
+    "maximum_absolute_offset_seconds": 130.73279226731503,
+    "baseline_seconds": 130.7647172471117,
+    "threshold": 2.491044380480843,
+    "nominal_tail_probability": 0.01,
+    "empirical_tail_probability_plus_one": 0.00976324139614352,
+    "minimum_resolvable_probability": 0.000244081034903588,
+    "tail_counts": [
+      {
+        "threshold": 2.0,
+        "exceedances": 134,
+        "probability_plus_one": 0.03295093971198438,
+        "rate_per_second_plus_one": 1.032136587771111
+      },
+      {
+        "threshold": 2.5,
+        "exceedances": 39,
+        "probability_plus_one": 0.00976324139614352,
+        "rate_per_second_plus_one": 0.30581824822847736
+      },
+      {
+        "threshold": 3.0,
+        "exceedances": 9,
+        "probability_plus_one": 0.00244081034903588,
+        "rate_per_second_plus_one": 0.07645456205711934
+      },
+      {
+        "threshold": 3.5,
+        "exceedances": 3,
+        "probability_plus_one": 0.000976324139614352,
+        "rate_per_second_plus_one": 0.030581824822847735
+      },
+      {
+        "threshold": 4.0,
+        "exceedances": 1,
+        "probability_plus_one": 0.000488162069807176,
+        "rate_per_second_plus_one": 0.015290912411423867
+      }
+    ]
+  },
+  "assumptions": "Synthetic independent whitened Gaussian detectors; fixed known templates and amplitude. Rates are per non-overlapping simulated window, not observational rates. No trials correction beyond the two-template maximum. Not observational evidence.",
+  "power": [
+    {
+      "injected": "fibonacci",
+      "network_snr": 0.0,
+      "trials": 1000,
+      "detected": 18,
+      "power": 0.018,
+      "mean_log_lr_fibonacci_null": 0.0,
+      "mean_log_lr_linear_null": 0.0,
+      "mean_log_lr_fibonacci_linear": 0.0
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 2.0,
+      "trials": 1000,
+      "detected": 349,
+      "power": 0.349,
+      "mean_log_lr_fibonacci_null": 1.972471045408493,
+      "mean_log_lr_linear_null": 1.1371226207998006,
+      "mean_log_lr_fibonacci_linear": 0.8353484246086923
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 4.0,
+      "trials": 1000,
+      "detected": 928,
+      "power": 0.928,
+      "mean_log_lr_fibonacci_null": 8.054693430836181,
+      "mean_log_lr_linear_null": 4.543511339778463,
+      "mean_log_lr_fibonacci_linear": 3.511182091057718
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 6.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 17.940184017315936,
+      "mean_log_lr_linear_null": 10.241822685107433,
+      "mean_log_lr_fibonacci_linear": 7.698361332208504
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 8.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 31.991966678733156,
+      "mean_log_lr_linear_null": 18.517026663712418,
+      "mean_log_lr_fibonacci_linear": 13.47494001502074
+    },
+    {
+      "injected": "linear",
+      "network_snr": 0.0,
+      "trials": 1000,
+      "detected": 11,
+      "power": 0.011,
+      "mean_log_lr_fibonacci_null": 0.0,
+      "mean_log_lr_linear_null": 0.0,
+      "mean_log_lr_fibonacci_linear": 0.0
+    },
+    {
+      "injected": "linear",
+      "network_snr": 2.0,
+      "trials": 1000,
+      "detected": 343,
+      "power": 0.343,
+      "mean_log_lr_fibonacci_null": 1.1780949908454703,
+      "mean_log_lr_linear_null": 2.010207764156847,
+      "mean_log_lr_fibonacci_linear": -0.8321127733113765
+    },
+    {
+      "injected": "linear",
+      "network_snr": 4.0,
+      "trials": 1000,
+      "detected": 948,
+      "power": 0.948,
+      "mean_log_lr_fibonacci_null": 4.696181796454966,
+      "mean_log_lr_linear_null": 8.08541232888446,
+      "mean_log_lr_fibonacci_linear": -3.389230532429494
+    },
+    {
+      "injected": "linear",
+      "network_snr": 6.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 10.360827337070045,
+      "mean_log_lr_linear_null": 18.136992974018927,
+      "mean_log_lr_fibonacci_linear": -7.776165636948878
+    },
+    {
+      "injected": "linear",
+      "network_snr": 8.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 18.325659978335374,
+      "mean_log_lr_linear_null": 32.178925281663325,
+      "mean_log_lr_fibonacci_linear": -13.853265303327959
+    }
+  ]
+}

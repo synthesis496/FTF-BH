@@ -95,6 +95,24 @@ Track C uses synthetic profiles if no SPARC files are available; see
 [`data/README.md`](data/README.md) for how to obtain the public dataset and
 its provenance and usage notes.
 
+The offline `analysis/echo_spacing_benchmark.py` compares damped Fibonacci
+and linear echo trains using the exact Fibonacci ruler and simulated
+independent Gaussian detectors. Its versioned results in
+`results/track_a_echo_spacing_v1_*` are synthetic, not a detection or an
+observational false-alarm calibration.
+
+The optional `--galaxy-holdout` mode of
+`track_c_galaxies/density_first_comparison.py` fits the shared base on a
+deterministic galaxy split, then fits held-out galaxies' nuisance parameters
+on their calibration radii and scores their remaining radii. It also refits
+the shared base after each galaxy is omitted. Four-point curves remain in
+training but cannot contribute radial holdouts. This mode is computationally
+expensive and needs at least three galaxies, including two with five or
+more points; it is available as the
+manual Actions `run_density` input, with results uploaded as an artifact.
+The numerical falsification flag is exploratory: it uses a Wald interval and
+raw scores, not a preregistered, trials-corrected credible-interval test.
+
 ## Repository structure
 
 ```text

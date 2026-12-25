@@ -169,6 +169,10 @@ def modulated_velocity_squared(radius, amplitude, core, cutoff, epsilon, base):
 def _holdout_mask(radius):
     """Deterministic radial-stratified point split, independent of model values."""
     radius = np.asarray(radius, dtype=float)
+    if radius.size < 4:
+        raise ValueError("each curve needs at least four points")
+    if radius.size == 4:
+        return np.zeros(radius.size, dtype=bool)
     order = np.argsort(radius, kind="stable")
     mask = np.zeros(radius.size, dtype=bool)
     mask[order[HOLDOUT_OFFSET::HOLDOUT_STRIDE]] = True
@@ -226,16 +230,18 @@ def _model_velocity_squared(radius, model, parameters):
     )
 
 
-def _curve_speed_limit(curve, baryon_squared):
-    return max(float(np.max(curve.observed)),
-               float(np.sqrt(np.max(np.abs(baryon_squared)))), 1.0)
+def _curve_speed_limit(curve, baryon_squared, mask=None):
+    observed = curve.observed if mask is None else curve.observed[mask]
+    baryon = baryon_squared if mask is None else baryon_squared[mask]
+    return max(float(np.max(observed)),
+               float(np.sqrt(np.max(np.abs(baryon)))), 1.0)
 
 
 def fit_models(curves, masks, model, base=None, max_nfev=500):
     """Jointly fit per-galaxy nuisance parameters with a shared fixed/fit base."""
     if len(curves) != len(masks) or not curves:
         raise ValueError("curves and masks must have the same nonzero length")
-    if model not in MODEL_NAMES:
+    if model not in (*MODEL_NAMES, "rho_mod_frozen"):
         raise ValueError(f"unknown model: {model}")
     if model in FIXED_BASES:
         base = FIXED_BASES[model]
@@ -247,6 +253,9 @@ def fit_models(curves, masks, model, base=None, max_nfev=500):
         base = None
     elif model == "nfw":
         base = None
+    elif model == "rho_mod_frozen":
+        if base is None or not np.isfinite(base) or base <= 1:
+            raise ValueError("frozen base must exceed 1")
     elif model not in FIXED_BASES:
         raise ValueError(f"invalid model/base combination: {model}/{base}")
 
@@ -256,7 +265,7 @@ def fit_models(curves, masks, model, base=None, max_nfev=500):
         if mask.shape != curve.radius.shape or np.count_nonzero(mask) < 4:
             raise ValueError(f"{curve.name}: invalid training mask")
         layouts.append(_local_parameter_layout(
-            model, _curve_speed_limit(curve, baryon), curve.radius
+            model, _curve_speed_limit(curve, baryon, mask), curve.radius
         ))
 
     local_size = len(layouts[0][0])
@@ -292,7 +301,7 @@ def fit_models(curves, masks, model, base=None, max_nfev=500):
             total = baryon[mask] + _model_velocity_squared(
                 curve.radius[mask], model, params
             )
-            scale = _curve_speed_limit(curve, baryon)
+            scale = _curve_speed_limit(curve, baryon, mask)
             residual_values = np.empty_like(total)
             physical = total >= 0
             residual_values[physical] = (
@@ -348,6 +357,10 @@ def score_holdout(curves, masks, model, fit):
     points = 0
     for (curve, baryon), train_mask, params in zip(curves, masks, fit["parameters"]):
         test = ~np.asarray(train_mask, dtype=bool)
+        if not np.any(test):
+            rows.append({"galaxy": curve.name, "n_holdout": 0, "chi2": None,
+                         "physical_predictions": 0, "total_predictions": 0})
+            continue
         total_v2 = baryon[test] + _model_velocity_squared(curve.radius[test], model, params)
         physical = total_v2 >= 0
         residual = np.empty_like(total_v2)
@@ -356,7 +369,7 @@ def score_holdout(curves, masks, model, fit):
         ) / curve.error[test][physical]
         residual[~physical] = (
             np.sqrt(-total_v2[~physical]) + curve.observed[test][~physical]
-            + _curve_speed_limit(curve, baryon)
+            + _curve_speed_limit(curve, baryon, train_mask)
         ) / curve.error[test][~physical]
         chi2 = float(residual @ residual)
         rows.append({"galaxy": curve.name, "n_holdout": int(np.count_nonzero(test)),
@@ -527,6 +540,80 @@ def run_comparison(curves, max_nfev=500):
     return results, galaxy_influence
 
 
+def galaxy_holdout_comparison(curves, max_nfev=500, seed=496):
+    """Fit the shared base on training galaxies and score new galaxies' held-out radii."""
+    if len(curves) < 3:
+        raise ValueError("galaxy-level holdout requires at least three galaxies")
+    ordered = sorted(curves, key=lambda item: item[0].name)
+    if len({curve.name for curve, _ in ordered}) != len(ordered):
+        raise ValueError("duplicate galaxy names")
+    for curve, _ in ordered:
+        _holdout_mask(curve.radius)
+    eligible = [i for i, (curve, _) in enumerate(ordered)
+                if np.any(_holdout_mask(curve.radius))]
+    if len(eligible) < 2:
+        raise ValueError("galaxy holdout requires at least two curves with five or more points")
+    permutation = np.random.default_rng(seed).permutation(eligible)
+    count = max(1, len(eligible) // 5)
+    heldout_indices = set(permutation[:count])
+    train = [curve for i, curve in enumerate(ordered) if i not in heldout_indices]
+    heldout = [curve for i, curve in enumerate(ordered) if i in heldout_indices]
+    train_masks = [np.ones_like(curve.radius, dtype=bool) for curve, _ in train]
+    full_masks = [np.ones_like(curve.radius, dtype=bool) for curve, _ in ordered]
+    frozen_fit = fit_models(train, train_masks, "rho_mod_continuous", max_nfev=max_nfev)
+    interval = _base_interval(frozen_fit, "rho_mod_continuous", train, train_masks)
+    calibration_masks = [~_holdout_mask(curve.radius) for curve, _ in heldout]
+    scores = {}
+    for model in MODEL_NAMES:
+        actual_model = "rho_mod_frozen" if model == "rho_mod_continuous" else model
+        base = frozen_fit["base"] if model == "rho_mod_continuous" else None
+        fit = fit_models(heldout, calibration_masks, actual_model, base, max_nfev)
+        scores[model] = score_holdout(heldout, calibration_masks, actual_model, fit)
+
+    all_fit = fit_models(ordered, full_masks, "rho_mod_continuous", max_nfev=max_nfev)
+    influence = []
+    for index, (curve, _) in enumerate(ordered):
+        subset = ordered[:index] + ordered[index + 1:]
+        subset_masks = full_masks[:index] + full_masks[index + 1:]
+        omitted_fit = fit_models(subset, subset_masks, "rho_mod_continuous", max_nfev=max_nfev)
+        influence.append({
+            "galaxy": curve.name,
+            "base_without_galaxy": omitted_fit["base"],
+            "base_delta": omitted_fit["base"] - all_fit["base"],
+            "heldout_galaxy": index in heldout_indices,
+        })
+    control_scores = {name: scores[name]["chi2"] for name in ("nfw", "rho_cut")}
+    target = scores["rho_mod_continuous"]["chi2"]
+    beats = {name: target < value for name, value in control_scores.items()}
+    return {
+        "seed": seed,
+        "training_galaxies": [curve.name for curve, _ in train],
+        "heldout_galaxies": [curve.name for curve, _ in heldout],
+        "radial_holdout_ineligible": [curve.name for curve, _ in ordered
+                                     if not np.any(_holdout_mask(curve.radius))],
+        "method": "Fit shared base on disjoint training galaxies; calibrate nuisance parameters on 80% of each held-out galaxy's radii and score remaining radii.",
+        "shared_base": frozen_fit["base"], "base_interval": interval,
+        "scores": scores,
+        "falsification": {
+            "interval_overlaps_2": interval["overlaps_base_2"],
+            "beats_baselines": beats,
+            "exploratory_raw_reject": bool(interval["overlaps_base_2"] or not all(beats.values())),
+            "formal_result": "inconclusive",
+            "limitation": "Exploratory raw-score rule, without preregistration or trials correction; Wald interval is not a Bayesian credible interval.",
+        },
+        "leave_one_galaxy_out": {
+            "full_base": all_fit["base"], "refitted_base_deltas": influence,
+            "requested": [
+                ({"present": True, **item} if item is not None
+                 else {"galaxy": name, "present": False})
+                for name in INFLUENTIAL_GALAXIES
+                for item in [next((row for row in influence if row["galaxy"] == name), None)]
+            ],
+            "method": "Refit shared base after excluding each galaxy; delta is omitted-fit minus full-fit base.",
+        },
+    }
+
+
 def load_curves(data_dir, baryon_model="disk"):
     """Use local SPARC data when present; otherwise deterministic offline benchmarks."""
     curves = load_sparc_directory(data_dir)
@@ -544,19 +631,24 @@ def main(argv=None):
     parser.add_argument("--output-prefix", type=Path,
                         default=legacy.ROOT / "results" / "track_c_density_base_v1")
     parser.add_argument("--max-nfev", type=int, default=500)
+    parser.add_argument("--galaxy-holdout", action="store_true",
+                        help="also fit a galaxy-level holdout and refitted leave-one-galaxy-out base influence")
     args = parser.parse_args(argv)
     if args.max_nfev < 1:
         parser.error("--max-nfev must be positive")
     curves, source = load_curves(args.data_dir, args.baryon_model)
     try:
         results, influence = run_comparison(curves, max_nfev=args.max_nfev)
+        galaxy_holdout = (galaxy_holdout_comparison(curves, max_nfev=args.max_nfev)
+                          if args.galaxy_holdout else None)
     except (ValueError, RuntimeError) as error:
         parser.error(str(error))
     output_prefix = args.output_prefix
     output_prefix.parent.mkdir(parents=True, exist_ok=True)
     csv_path = output_prefix.with_name(output_prefix.name + "_per_galaxy.csv")
     json_path = output_prefix.with_name(output_prefix.name + "_summary.json")
-    if csv_path.exists() or json_path.exists():
+    galaxy_csv_path = output_prefix.with_name(output_prefix.name + "_galaxy_holdout.csv")
+    if csv_path.exists() or json_path.exists() or (args.galaxy_holdout and galaxy_csv_path.exists()):
         parser.error("versioned output already exists; choose a new --output-prefix")
     rows = []
     for model in MODEL_NAMES:
@@ -611,9 +703,11 @@ def main(argv=None):
         },
         "models": results,
         "leave_one_galaxy_out_influence": influence,
+        "galaxy_holdout": galaxy_holdout,
         "limitations": [
             "Synthetic fallback contains two deterministic NFW-generated benchmark galaxies and is not observational validation.",
             "The radial holdout split tests withheld points within the same galaxies, not generalization to an independent galaxy population.",
+            "Four-point galaxies have no radial holdout and cannot be selected as held-out galaxies; they remain in training and full fits.",
             "The continuous-base interval is a local linearized Wald interval from the training-fit Jacobian, not a Bayesian credible interval.",
             "The independent per-galaxy full-sample parameter fits are exploratory and do not establish a shared physical field solution.",
             "The strict density-derived model uses no velocity clipping; held-out unphysical total-speed predictions are penalized in the common score.",
@@ -626,6 +720,28 @@ def main(argv=None):
     with json_path.open("x", encoding="utf-8") as output:
         json.dump(summary, output, indent=2, allow_nan=False)
         output.write("\n")
+    if galaxy_holdout is not None:
+        influence_by_name = {
+            entry["galaxy"]: entry
+            for entry in galaxy_holdout["leave_one_galaxy_out"]["refitted_base_deltas"]
+        }
+        galaxy_rows = []
+        for model, result in galaxy_holdout["scores"].items():
+            heldout_by_name = {item["galaxy"]: item for item in result["by_galaxy"]}
+            for name in sorted(influence_by_name):
+                item = heldout_by_name.get(name)
+                galaxy_rows.append({
+                    "galaxy": name, "model": model,
+                    "split": "heldout" if item is not None else "training",
+                    "heldout_points": item["n_holdout"] if item else "",
+                    "holdout_chi2": item["chi2"] if item else "",
+                    "physical_predictions": item["physical_predictions"] if item else "",
+                    "base_delta_on_refit": influence_by_name[name]["base_delta"],
+                })
+        with galaxy_csv_path.open("x", encoding="utf-8", newline="") as output:
+            writer = csv.DictWriter(output, fieldnames=list(galaxy_rows[0]), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(galaxy_rows)
     print(json.dumps({
         "source": source, "galaxies": len(curves),
         "points": summary["points"], "csv": str(csv_path), "summary": str(json_path),

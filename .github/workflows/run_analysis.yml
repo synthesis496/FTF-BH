@@ -13,6 +13,11 @@ on:
         required: false
         type: boolean
         default: false
+      run_density:
+        description: 'Run the very slow SPARC density-first galaxy holdout and leave-one-out fits'
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -46,7 +51,7 @@ permissions:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 60 || 20 }}
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.run_density && 360 || (github.event_name == 'workflow_dispatch' && 60 || 20) }}
     env:
       GWPY_CACHE: '1'
       OPENBLAS_NUM_THREADS: '1'
@@ -165,6 +170,24 @@ jobs:
           fi
           python3 track_c_galaxies/galaxy_rotation_test.py --fast-modes
           python3 track_c_galaxies/plot_readme_overview.py
+
+      - name: Run density-first SPARC galaxy holdout
+        if: github.event_name == 'workflow_dispatch' && inputs.run_density
+        run: |
+          python3 track_c_galaxies/density_first_comparison.py \
+            --galaxy-holdout --output-prefix "$RUNNER_TEMP/track_c_density_base_v2"
+
+      - name: Upload density-first SPARC results
+        if: github.event_name == 'workflow_dispatch' && inputs.run_density
+        uses: actions/upload-artifact@v4
+        with:
+          name: track-c-density-base-v2
+          path: |
+            ${{ runner.temp }}/track_c_density_base_v2_per_galaxy.csv
+            ${{ runner.temp }}/track_c_density_base_v2_summary.json
+            ${{ runner.temp }}/track_c_density_base_v2_galaxy_holdout.csv
+          if-no-files-found: error
+
       - name: Regenerate Track C global fits
         id: global_fits
         if: github.event_name == 'workflow_dispatch' && inputs.run_global
@@ -283,6 +306,7 @@ jobs:
       - name: Commit and push results
         if: >-
           github.event_name != 'pull_request' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.run_density) &&
           (steps.changes.outputs.sim == 'true' ||
            steps.changes.outputs.track_a == 'true' ||
            steps.changes.outputs.track_b == 'true' ||
