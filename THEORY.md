@@ -877,10 +877,16 @@ couplings cannot be silently refitted independently for each track.
 
 ### 5.2 Minimal 1+1D Effective Action and Scattering Test
 
-All definitions and equations below are **unsimulated dynamical proposals**:
-no numerical runs have established their solutions or scattering
-predictions. This is a finite, linear test model, not a derived
-gravitational theory.
+The equations below define a finite, linear scalar test model, not a
+derived gravitational theory. The deterministic `--mode scattering`
+implementation tests finite-grid evolution, discrete energy conservation,
+resolution convergence, and median adjacent spacings against periodic and
+shuffled controls. The implementation selects positive outgoing-flux local
+maxima at or above 2% of the run's peak flux; spacing separation must exceed
+the larger coarse/fine median-spacing change or two fine-grid time steps.
+Its numerical outputs describe this scalar model only;
+the physical interpretation and any physical echo prediction remain
+unverified. This test establishes no physical echo detection or 4D/UV result.
 
 Work in natural units $\hbar=c=G=1$ on a fixed Schwarzschild exterior,
 with tortoise coordinate $r_*$ defined by

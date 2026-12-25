@@ -5,6 +5,7 @@ import argparse
 import cmath
 import csv
 import math
+import random
 import sys
 from contextlib import nullcontext
 
@@ -472,9 +473,428 @@ def emergence_runs(generations, tau_0, damping, coupling=0.0, sweep=False, max_s
             for row in simulate_emergence(generations, tau_0, damping, strength, phase, max_step)]
 
 
+def fibonacci_word(generation):
+    """Return W_n from W_0=A and A->AB, B->A."""
+    if (not isinstance(generation, int) or isinstance(generation, bool)
+            or not 0 <= generation <= 12):
+        raise ValueError("scattering generation must be an integer between 0 and 12")
+    word = "A"
+    for _ in range(generation):
+        word = "".join("AB" if letter == "A" else "A" for letter in word)
+    return word
+
+
+def scattering_layouts(generation, a_A, a_B, tau_kerr, x_c, seed=496, shuffles=3):
+    """Build Fibonacci, matched periodic, and seeded shuffled gap arrays."""
+    for name, value in (("a_A", a_A), ("a_B", a_B),
+                        ("tau_kerr", tau_kerr), ("x_c", x_c)):
+        if not math.isfinite(value):
+            raise ValueError("{} must be finite".format(name))
+    if a_A <= 0 or a_B <= 0 or tau_kerr <= 0:
+        raise ValueError("gap scales and tau_kerr must be positive")
+    if not isinstance(shuffles, int) or isinstance(shuffles, bool) or shuffles < 0:
+        raise ValueError("shuffles must be a non-negative integer")
+    word = fibonacci_word(generation)
+    fib_gaps = [a_A if letter == "A" else a_B for letter in word]
+    counts = {gap: fib_gaps.count(gap) for gap in set(fib_gaps)}
+    unique_permutations = math.factorial(len(fib_gaps))
+    for count in counts.values():
+        unique_permutations //= math.factorial(count)
+    if shuffles > unique_permutations:
+        raise ValueError("shuffles exceeds the number of distinct gap permutations")
+    periodic_word = "".join("AB"[index % 2] for index in range(len(word)))
+    periodic_gaps = [a_A if letter == "A" else a_B for letter in periodic_word]
+    fib_length = math.fsum(fib_gaps) * tau_kerr
+    periodic_scale = math.fsum(fib_gaps) / math.fsum(periodic_gaps)
+    periodic_gaps = [gap * periodic_scale for gap in periodic_gaps]
+    layouts = [
+        ("fibonacci", word, fib_gaps),
+        ("periodic", periodic_word, periodic_gaps),
+    ]
+    seen = {tuple(fib_gaps)}
+    rng = random.Random(seed)
+    while len(seen) <= shuffles:
+        shuffled = list(fib_gaps)
+        rng.shuffle(shuffled)
+        if tuple(shuffled) not in seen:
+            seen.add(tuple(shuffled))
+            index = len(seen) - 2
+            layouts.append(("shuffled_{}".format(index), word, shuffled))
+
+    result = []
+    for name, letters, gaps in layouts:
+        positions = [x_c]
+        for gap in gaps:
+            positions.append(positions[-1] + gap * tau_kerr)
+        positions[-1] = x_c + fib_length
+        result.append({
+            "name": name,
+            "letters": letters,
+            "gaps": gaps,
+            "positions": positions,
+            "barrier_count": len(positions),
+            "optical_length": fib_length,
+            "target_optical_length": fib_length,
+        })
+    return result
+
+
+def schwarzschild_scalar_potential(r_star, mass=1.0, l_ang=1):
+    """Evaluate the standard massless scalar Schwarzschild potential."""
+    if not isinstance(l_ang, int) or isinstance(l_ang, bool) or l_ang < 0:
+        raise ValueError("l_ang must be a non-negative integer")
+    radius = schwarzschild_r_from_tortoise(r_star, mass)
+    return (1 - 2 * mass / radius) * (
+        l_ang * (l_ang + 1) / (radius * radius) + 2 * mass / radius ** 3
+    )
+
+
+def schwarzschild_r_from_tortoise(r_star, mass):
+    """Invert r*=r+2M log(r/(2M)-1) by bracketed bisection."""
+    if not math.isfinite(r_star) or not math.isfinite(mass) or mass <= 0:
+        raise ValueError("r_star must be finite and mass must be finite and positive")
+    horizon = 2 * mass
+
+    def tortoise(radius):
+        return radius + 2 * mass * math.log(radius / horizon - 1)
+
+    low = math.nextafter(horizon, math.inf)
+    high = max(horizon + mass, r_star + 2 * mass)
+    while tortoise(high) < r_star:
+        high = horizon + 2 * (high - horizon)
+    for _ in range(64):
+        middle = (low + high) / 2
+        if tortoise(middle) < r_star:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2
+
+
+def scattering_potential(r_stars, mass=1.0, chi=0.5, l_ang=1,
+                         a_A=1.0, a_B=PHI, l_b=0.5, x_c=5.0,
+                         generation=4, coupling=1.0, positions=None):
+    """Evaluate the scalar Schwarzschild potential plus smooth barriers."""
+    for name, value in (("mass", mass), ("chi", chi), ("a_A", a_A),
+                        ("a_B", a_B), ("l_b", l_b), ("x_c", x_c),
+                        ("coupling", coupling)):
+        if not math.isfinite(value):
+            raise ValueError("{} must be finite".format(name))
+    if mass <= 0 or not 0 <= chi < 1:
+        raise ValueError("mass must be positive and chi must be in [0,1)")
+    if (a_A <= 0 or a_B <= 0 or l_b <= 0 or
+            l_b >= min(a_A, a_B) * mass * (1 + math.sqrt(1 - chi * chi))):
+        raise ValueError("a_A, a_B, l_b must be positive and l_b below both Kerr-scaled gaps")
+    if not isinstance(l_ang, int) or isinstance(l_ang, bool) or l_ang < 0:
+        raise ValueError("l_ang must be a non-negative integer")
+    if coupling < 0:
+        raise ValueError("coupling must be non-negative")
+    if positions is None:
+        layout = scattering_layouts(
+            generation, a_A, a_B, mass * (1 + math.sqrt(1 - chi * chi)), x_c,
+            shuffles=0,
+        )[0]
+        positions = layout["positions"]
+
+    width = l_b
+    potential = []
+    for r_star in r_stars:
+        base = schwarzschild_scalar_potential(r_star, mass, l_ang)
+        if coupling == 0:
+            potential.append(base)
+            continue
+        barrier_sum = 0.0
+        for center in positions:
+            z = (r_star - center) / width
+            if abs(z) < 0.5:
+                barrier_sum += math.exp(1 - 1 / (1 - 4 * z * z))
+        potential.append(base + coupling * barrier_sum / (width * width))
+    return potential
+
+
+def discrete_wave_energy(previous, current, potential, dx, dt):
+    """Leapfrog invariant for Dirichlet boundaries and a static potential."""
+    if not (len(previous) == len(current) == len(potential)) or len(current) < 3:
+        raise ValueError("wave states and potential must have equal length >= 3")
+    kinetic = 0.0
+    bilinear = 0.0
+    for index in range(1, len(current) - 1):
+        velocity = (current[index] - previous[index]) / dt
+        kinetic += velocity * velocity
+        bilinear += potential[index] * current[index] * previous[index]
+    for index in range(len(current) - 1):
+        gradient_new = (current[index + 1] - current[index]) / dx
+        gradient_old = (previous[index + 1] - previous[index]) / dx
+        bilinear += gradient_new * gradient_old
+    return 0.5 * dx * (kinetic + bilinear)
+
+
+def closed_wave_energy_check(points=101, steps=200, dx=0.2, dt=0.08):
+    """Measure the conserved discrete leapfrog energy with fixed endpoints."""
+    if points < 3 or steps < 1 or dx <= 0 or dt <= 0 or dt > 0.5 * dx:
+        raise ValueError("invalid closed-boundary energy-check grid or CFL step")
+    x = [(index - (points - 1) / 2) * dx for index in range(points)]
+    potential = [0.3] * points
+    current = [math.exp(-(value / 1.5) ** 2) for value in x]
+    current[0] = current[-1] = 0.0
+    velocity = [0.0] * points
+    acceleration = [0.0] * points
+    for index in range(1, points - 1):
+        acceleration[index] = (
+            current[index + 1] - 2 * current[index] + current[index - 1]
+        ) / dx ** 2 - potential[index] * current[index]
+    following = [
+        current[index] + dt * velocity[index] + 0.5 * dt * dt * acceleration[index]
+        for index in range(points)
+    ]
+    energy = discrete_wave_energy(current, following, potential, dx, dt)
+    initial_energy = energy
+    for _ in range(steps - 1):
+        next_state = [0.0] * points
+        for index in range(1, points - 1):
+            next_state[index] = (
+                2 * following[index] - current[index]
+                + (dt / dx) ** 2
+                * (following[index + 1] - 2 * following[index] + following[index - 1])
+                - dt * dt * potential[index] * following[index]
+            )
+        energy = discrete_wave_energy(following, next_state, potential, dx, dt)
+        current, following = following, next_state
+    return {
+        "initial_energy": initial_energy,
+        "final_energy": energy,
+        "relative_drift": abs(energy - initial_energy) / max(abs(initial_energy), 1e-300),
+    }
+
+
+def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
+                           packet_width, observation_x):
+    """Evolve one open-boundary packet and sample right-going flux."""
+    count = len(potential)
+    x = [x_min + index * dx for index in range(count)]
+    initial = [math.exp(-((value - packet_center) / packet_width) ** 2) for value in x]
+    gradient = [0.0] * count
+    acceleration = [0.0] * count
+    for index in range(1, count - 1):
+        gradient[index] = (initial[index + 1] - initial[index - 1]) / (2 * dx)
+        acceleration[index] = (
+            initial[index + 1] - 2 * initial[index] + initial[index - 1]
+        ) / dx ** 2 - potential[index] * initial[index]
+    previous = [
+        initial[index] + dt * gradient[index] + 0.5 * dt * dt * acceleration[index]
+        for index in range(count)
+    ]
+    ratio = (dt - dx) / (dt + dx)
+    previous[0] = initial[1] + ratio * (previous[1] - initial[0])
+    previous[-1] = initial[-2] + ratio * (previous[-2] - initial[-1])
+    current = initial
+    observer = min(count - 2, max(1, round((observation_x - x_min) / dx)))
+    flux = []
+    times = []
+    iterations = math.floor(duration / dt)
+    for step in range(1, iterations + 1):
+        following = [0.0] * count
+        for index in range(1, count - 1):
+            following[index] = (
+                2 * current[index] - previous[index]
+                + (dt / dx) ** 2
+                * (current[index + 1] - 2 * current[index] + current[index - 1])
+                - dt * dt * potential[index] * current[index]
+            )
+        following[0] = current[1] + ratio * (following[1] - current[0])
+        following[-1] = current[-2] + ratio * (following[-2] - current[-1])
+        time_derivative = (following[observer] - previous[observer]) / (2 * dt)
+        space_derivative = (
+            current[observer + 1] - current[observer - 1]
+        ) / (2 * dx)
+        right_flux = max(0.0, -time_derivative * space_derivative)
+        times.append(step * dt)
+        flux.append(right_flux)
+        previous, current = current, following
+    return times, flux
+
+
+def _flux_peaks(times, flux):
+    if not flux:
+        return []
+    threshold = max(flux) * 0.02
+    return [times[index] for index in range(1, len(flux) - 1)
+            if flux[index] >= threshold and flux[index] > flux[index - 1]
+            and flux[index] >= flux[index + 1]]
+
+
+def _median(values):
+    if not values:
+        return ""
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+
+
+def _spacing_values(peak_times):
+    return [later - earlier for earlier, later in zip(peak_times, peak_times[1:])]
+
+
+def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
+                    l_b=0.5, x_c=5.0, generation=4, coupling=1.0,
+                    dx=0.4, duration=60.0, packet_width=2.0,
+                    seed=496, shuffles=3):
+    """Run matched finite-difference Fibonacci and control scattering tests."""
+    values = (mass, chi, a_A, a_B, l_b, x_c, coupling, dx, duration, packet_width)
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError("scattering parameters must be finite")
+    if mass <= 0 or not 0 <= chi < 1:
+        raise ValueError("mass must be positive and chi must be in [0,1)")
+    if coupling < 0 or a_A <= 0 or a_B <= 0:
+        raise ValueError("coupling must be non-negative and gap scales positive")
+    if not isinstance(l_ang, int) or isinstance(l_ang, bool) or l_ang < 0:
+        raise ValueError("l_ang must be a non-negative integer")
+    tau_kerr = mass * (1 + math.sqrt(1 - chi * chi))
+    if l_b <= 0 or l_b >= min(a_A, a_B) * tau_kerr:
+        raise ValueError("l_b must be positive and below both Kerr-scaled gaps")
+    if dx <= 0 or duration <= 0 or packet_width <= 0:
+        raise ValueError("dx, duration, and packet width must be positive")
+    if not isinstance(shuffles, int) or isinstance(shuffles, bool) or not 1 <= shuffles <= 20:
+        raise ValueError("shuffles must be an integer between 1 and 20")
+    layouts = scattering_layouts(generation, a_A, a_B, tau_kerr, x_c, seed, shuffles)
+    max_position = max(layout["positions"][-1] for layout in layouts)
+    packet_center = max_position + 8 * packet_width
+    observation_x = max_position + 2 * l_b
+    x_min = min(-20 * mass, x_c - 20 * mass) - duration - 5 * mass
+    x_max = packet_center + duration + 5 * mass
+    energy_check = closed_wave_energy_check(dx=dx / 2, dt=0.2 * dx)
+    reports = []
+    for layout in layouts:
+        resolutions = []
+        for spacing in (dx, dx / 2):
+            dt = 0.45 * spacing
+            count = math.ceil((x_max - x_min) / spacing) + 1
+            grid = [x_min + index * spacing for index in range(count)]
+            potential = scattering_potential(
+                grid, mass, chi, l_ang, a_A, a_B, l_b, x_c,
+                generation, coupling, layout["positions"],
+            )
+            times, flux = _scattering_flux_trace(
+                potential, x_min, spacing, dt, duration,
+                packet_center, packet_width, observation_x,
+            )
+            peaks = _flux_peaks(times, flux)
+            spacings = _spacing_values(peaks)
+            resolutions.append({
+                "dx": spacing,
+                "dt": dt,
+                "peak_times": peaks,
+                "spacings": spacings,
+                "peak_count": len(peaks),
+                "median_spacing": _median(spacings),
+            })
+        coarse, fine = resolutions
+        matching_count = min(len(coarse["peak_times"]), len(fine["peak_times"]))
+        convergence_error = (
+            sum(abs(coarse["peak_times"][index] - fine["peak_times"][index])
+                for index in range(matching_count)) / matching_count
+            if matching_count else ""
+        )
+        reports.append({
+            "arrangement": layout["name"],
+            "word": layout["letters"],
+            "barrier_count": layout["barrier_count"],
+            "optical_length": layout["optical_length"],
+            "coarse": coarse,
+            "fine": fine,
+            "convergence_peak_count": matching_count,
+            "convergence_mean_abs_peak_time": convergence_error,
+            "convergence_median_spacing_error": (
+                abs(coarse["median_spacing"] - fine["median_spacing"])
+                if coarse["median_spacing"] != "" and fine["median_spacing"] != "" else ""
+            ),
+        })
+
+    fib = next(report for report in reports if report["arrangement"] == "fibonacci")
+    fib_spacing = fib["fine"]["median_spacing"]
+    fib_error = fib["convergence_median_spacing_error"]
+    comparisons = []
+    separated = fib_spacing != "" and fib_error != ""
+    for report in reports:
+        if report["arrangement"] == "fibonacci":
+            continue
+        control_spacing = report["fine"]["median_spacing"]
+        control_error = report["convergence_median_spacing_error"]
+        distance = (abs(fib_spacing - control_spacing)
+                    if fib_spacing != "" and control_spacing != "" else "")
+        tolerance = (max(fib_error, control_error, 2 * report["fine"]["dt"])
+                     if fib_error != "" and control_error != "" else "")
+        distinguishable = distance != "" and tolerance != "" and distance > tolerance
+        separated = separated and distinguishable
+        comparisons.append({
+            "control": report["arrangement"],
+            "fibonacci_median_spacing": fib_spacing,
+            "control_median_spacing": control_spacing,
+            "absolute_median_spacing_difference": distance,
+            "numerical_separation_tolerance": tolerance,
+            "distinguishable": distinguishable,
+        })
+    verdict = ("NOT_FALSIFIED_IN_TESTED_PARAMETER_RANGE"
+               if separated else "FALSIFIED_IN_TESTED_PARAMETER_RANGE")
+    return {
+        "reports": reports,
+        "comparisons": comparisons,
+        "verdict": verdict,
+        "energy_check": energy_check,
+        "parameters": {
+            "mass": mass, "chi": chi, "l_ang": l_ang, "a_A": a_A, "a_B": a_B,
+            "l_b": l_b, "x_c": x_c, "generation": generation, "coupling": coupling,
+            "dx": dx, "duration": duration, "packet_width": packet_width,
+            "seed": seed, "shuffles": shuffles,
+        },
+    }
+
+
+def scattering_rows(result):
+    """Flatten scattering results to honest CSV summary records."""
+    rows = []
+    for report in result["reports"]:
+        for resolution_name in ("coarse", "fine"):
+            resolution = report[resolution_name]
+            rows.append({
+                "record_type": "run",
+                "arrangement": report["arrangement"],
+                "word": report["word"],
+                "resolution": resolution_name,
+                "dx": resolution["dx"],
+                "dt": resolution["dt"],
+                "barrier_count": report["barrier_count"],
+                "optical_length": report["optical_length"],
+                "peak_count": resolution["peak_count"],
+                "peak_times": ";".join("{:.9g}".format(value)
+                                       for value in resolution["peak_times"]),
+                "adjacent_spacings": ";".join("{:.9g}".format(value)
+                                              for value in resolution["spacings"]),
+                "median_spacing": resolution["median_spacing"],
+                "convergence_peak_count": report["convergence_peak_count"],
+                "convergence_mean_abs_peak_time": report["convergence_mean_abs_peak_time"],
+                "convergence_median_spacing_error": report["convergence_median_spacing_error"],
+                "energy_check_relative_drift": result["energy_check"]["relative_drift"],
+                "verdict": result["verdict"],
+            })
+    for comparison in result["comparisons"]:
+        rows.append({
+            "record_type": "comparison",
+            "arrangement": comparison["control"],
+            "fibonacci_median_spacing": comparison["fibonacci_median_spacing"],
+            "control_median_spacing": comparison["control_median_spacing"],
+            "absolute_median_spacing_difference": comparison["absolute_median_spacing_difference"],
+            "numerical_separation_tolerance": comparison["numerical_separation_tolerance"],
+            "distinguishable": comparison["distinguishable"],
+            "energy_check_relative_drift": result["energy_check"]["relative_drift"],
+            "verdict": result["verdict"],
+        })
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("operator", "waveform", "emergence"), default="operator",
+    parser.add_argument("--mode", choices=("operator", "waveform", "emergence", "scattering"), default="operator",
                         help="simulation mode (default: operator)")
     parser.add_argument("--steps", type=int, default=10,
                         help="operator time steps or emergence substitution generations")
@@ -493,6 +913,25 @@ def main():
                         help="non-positive emergence radial relaxation rate (default: -0.1)")
     parser.add_argument("--emergence-step", type=float, default=0.02,
                         help="maximum dimensionless emergence integration step in [0.001,0.1]")
+    parser.add_argument("--mass", type=float, default=1.0, help="scattering mass M in natural units")
+    parser.add_argument("--chi", type=float, default=0.5, help="scattering dimensionless spin in [0,1)")
+    parser.add_argument("--l-ang", type=int, default=1, help="scattering scalar angular index")
+    parser.add_argument("--a-a", type=float, default=1.0, help="dimensionless A-gap scale")
+    parser.add_argument("--a-b", type=float, default=PHI, help="dimensionless B-gap scale")
+    parser.add_argument("--l-b", type=float, default=0.5, help="scattering barrier width")
+    parser.add_argument("--x-c", type=float, default=5.0, help="first scattering barrier tortoise coordinate")
+    parser.add_argument("--scatter-generation", "--n", type=int, default=4,
+                        help="Fibonacci substitution generation for scattering")
+    parser.add_argument("--lambda", dest="scatter_coupling", type=float, default=1.0,
+                        help="dimensionless scattering barrier coupling")
+    parser.add_argument("--scatter-dx", type=float, default=0.4,
+                        help="coarse scattering grid spacing (fine grid uses dx/2)")
+    parser.add_argument("--scatter-duration", type=float, default=60.0,
+                        help="scattering evolution duration")
+    parser.add_argument("--packet-width", type=float, default=2.0,
+                        help="incoming Gaussian packet width")
+    parser.add_argument("--seed", type=int, default=496, help="seed for shuffled barrier controls")
+    parser.add_argument("--shuffles", type=int, default=3, help="number of shuffled controls in [1,20]")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--nonlinear-coupling", type=float, default=0.0,
                        help="emergence cubic coupling, dimensionless in [0,4]")
@@ -507,6 +946,15 @@ def main():
         if args.mode == "emergence":
             rows = emergence_runs(args.steps, args.tau_0, args.damping,
                                   args.nonlinear_coupling, args.sweep, args.emergence_step)
+        elif args.mode == "scattering":
+            result = scattering_runs(
+                mass=args.mass, chi=args.chi, l_ang=args.l_ang, a_A=args.a_a,
+                a_B=args.a_b, l_b=args.l_b, x_c=args.x_c,
+                generation=args.scatter_generation, coupling=args.scatter_coupling,
+                dx=args.scatter_dx, duration=args.scatter_duration,
+                packet_width=args.packet_width, seed=args.seed, shuffles=args.shuffles,
+            )
+            rows = scattering_rows(result)
         elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")
@@ -537,7 +985,9 @@ def main():
         Path(path).parent.mkdir(parents=True, exist_ok=True)
     output = open(path, "w", newline="", encoding="utf-8") if path else nullcontext(sys.stdout)
     with output as stream:
-        writer = csv.DictWriter(stream, fieldnames=rows[0].keys(), lineterminator="\n")
+        fieldnames = (list(dict.fromkeys(key for row in rows for key in row))
+                      if args.mode == "scattering" else rows[0].keys())
+        writer = csv.DictWriter(stream, fieldnames=fieldnames, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
