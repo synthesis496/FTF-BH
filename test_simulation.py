@@ -25,8 +25,12 @@ from simulation import (
     emergence_runs,
     scattering_potential,
     scattering_layouts,
+    scattering_parameter_sweep,
+    scattering_rows,
     schwarzschild_scalar_potential,
     closed_wave_energy_check,
+    _flux_peaks,
+    _smooth_flux_envelope,
     _normalized_sequence_distance,
     _peak_set_convergence,
     _scattering_verdict,
@@ -448,17 +452,72 @@ class SimulationTests(unittest.TestCase):
         time_mismatch = converged[:2] + [level(0.1, 0.045, [1.3, 2.3])]
         self.assertEqual(_peak_set_convergence(time_mismatch)[2], False)
 
+    def test_scattering_smoothed_squared_flux_is_nonnegative_and_grid_consistent(self):
+        peak_centers = (2.0, 5.0, 9.0)
+
+        def sampled(dt):
+            count = round(12 / dt) + 1
+            times = [index * dt for index in range(count)]
+            flux = [
+                sum(math.exp(-((time - center) / 0.3) ** 2) for center in peak_centers)
+                * (1 + 0.1 * math.cos(2 * math.pi * 8 * time))
+                for time in times
+            ]
+            envelope = _smooth_flux_envelope(times, flux, smoothing_width=0.5)
+            return times, envelope, _flux_peaks(times, flux, smoothing_width=0.5)
+
+        coarse = sampled(0.08)
+        fine = sampled(0.04)
+        finest = sampled(0.02)
+        self.assertTrue(all(value >= 0 for value in coarse[1] + fine[1] + finest[1]))
+        self.assertEqual([len(coarse[2]), len(fine[2]), len(finest[2])], [3, 3, 3])
+        self.assertLessEqual(
+            max(abs(a - b) for a, b in zip(fine[2], finest[2])),
+            2 * 0.02,
+        )
+
+    def test_scattering_fixed_sweep_output_schema(self):
+        results = scattering_parameter_sweep(
+            generation=2, dx=0.15, duration=12, packet_width=1.0,
+            shuffles=1, seed=31,
+        )
+        self.assertEqual(len(results), 4)
+        expected_pairs = {(0.25, 0.6), (0.25, 0.9), (1.0, 0.6), (1.0, 0.9)}
+        actual_pairs = set()
+        for result in results:
+            point = result["sweep_point"]
+            actual_pairs.add((point["coupling"], point["l_b"]))
+            rows = scattering_rows(result, point)
+            self.assertTrue(rows)
+            self.assertTrue(all(row["lambda"] == point["coupling"] and
+                                row["l_b"] == point["l_b"] for row in rows))
+            runs = [row for row in rows if row["record_type"] == "run"]
+            comparisons = [row for row in rows if row["record_type"] == "comparison"]
+            self.assertEqual(len(runs), 3)
+            self.assertEqual(len(comparisons), 2)
+            for row in runs:
+                self.assertIn("peak_counts_dx_dx2_dx4", row)
+                self.assertIn("spacing_sequence_dx4", row)
+                self.assertIn("spacing_ratios_dx4", row)
+                self.assertIn("ratio_phi_rmse_dx4", row)
+                self.assertIn("verdict", row)
+            for row in comparisons:
+                self.assertIn("normalized_sequence_distance", row)
+        self.assertEqual(actual_pairs, expected_pairs)
+
     def test_scattering_cli_runs_on_small_grid_and_reports_verdict(self):
         script = Path(__file__).with_name("simulation.py")
         result = subprocess.run(
             [sys.executable, str(script), "--mode", "scattering", "--n", "2",
              "--shuffles", "1", "--scatter-dx", "0.16",
-             "--scatter-duration", "12", "--packet-width", "1.0"],
+             "--scatter-duration", "12", "--packet-width", "1.0", "--sweep"],
             check=True, capture_output=True, text=True,
         )
         rows = list(csv.DictReader(io.StringIO(result.stdout)))
         run_rows = [row for row in rows if row["record_type"] == "run"]
         self.assertTrue(any(row["record_type"] == "comparison" for row in rows))
+        self.assertEqual({(float(row["lambda"]), float(row["l_b"])) for row in run_rows},
+                         {(0.25, 0.6), (0.25, 0.9), (1.0, 0.6), (1.0, 0.9)})
         self.assertEqual(run_rows[0]["peak_counts_dx_dx2_dx4"].count(";"), 2)
         self.assertIn("spacing_sequence_dx4", run_rows[0])
         self.assertIn("spacing_ratios_dx4", run_rows[0])

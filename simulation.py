@@ -4,6 +4,7 @@
 import argparse
 import cmath
 import csv
+from functools import lru_cache
 import math
 import random
 import sys
@@ -551,6 +552,7 @@ def schwarzschild_scalar_potential(r_star, mass=1.0, l_ang=1):
     )
 
 
+@lru_cache(maxsize=262144)
 def schwarzschild_r_from_tortoise(r_star, mass):
     """Invert r*=r+2M log(r/(2M)-1) by bracketed bisection."""
     if not math.isfinite(r_star) or not math.isfinite(mass) or mass <= 0:
@@ -669,6 +671,24 @@ def closed_wave_energy_check(points=101, steps=200, dx=0.2, dt=0.08):
     }
 
 
+def _wave_laplacian(values, index, dx):
+    if 2 <= index < len(values) - 2:
+        return (
+            -values[index + 2] + 16 * values[index + 1] - 30 * values[index]
+            + 16 * values[index - 1] - values[index - 2]
+        ) / (12 * dx * dx)
+    return (values[index + 1] - 2 * values[index] + values[index - 1]) / (dx * dx)
+
+
+def _wave_gradient(values, index, dx):
+    if 2 <= index < len(values) - 2:
+        return (
+            values[index - 2] - 8 * values[index - 1]
+            + 8 * values[index + 1] - values[index + 2]
+        ) / (12 * dx)
+    return (values[index + 1] - values[index - 1]) / (2 * dx)
+
+
 def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
                            packet_width, observation_x):
     """Evolve one open-boundary packet and sample right-going flux."""
@@ -678,10 +698,8 @@ def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
     gradient = [0.0] * count
     acceleration = [0.0] * count
     for index in range(1, count - 1):
-        gradient[index] = (initial[index + 1] - initial[index - 1]) / (2 * dx)
-        acceleration[index] = (
-            initial[index + 1] - 2 * initial[index] + initial[index - 1]
-        ) / dx ** 2 - potential[index] * initial[index]
+        gradient[index] = _wave_gradient(initial, index, dx)
+        acceleration[index] = _wave_laplacian(initial, index, dx) - potential[index] * initial[index]
     previous = [
         initial[index] + dt * gradient[index] + 0.5 * dt * dt * acceleration[index]
         for index in range(count)
@@ -690,7 +708,9 @@ def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
     previous[0] = initial[1] + ratio * (previous[1] - initial[0])
     previous[-1] = initial[-2] + ratio * (previous[-2] - initial[-1])
     current = initial
-    observer = min(count - 2, max(1, round((observation_x - x_min) / dx)))
+    observer_position = (observation_x - x_min) / dx
+    observer_left = min(count - 3, max(1, math.floor(observer_position)))
+    observer_fraction = observer_position - observer_left
     flux = []
     times = []
     iterations = math.floor(duration / dt)
@@ -699,16 +719,27 @@ def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
         for index in range(1, count - 1):
             following[index] = (
                 2 * current[index] - previous[index]
-                + (dt / dx) ** 2
-                * (current[index + 1] - 2 * current[index] + current[index - 1])
+                + dt * dt * _wave_laplacian(current, index, dx)
                 - dt * dt * potential[index] * current[index]
             )
         following[0] = current[1] + ratio * (following[1] - current[0])
         following[-1] = current[-2] + ratio * (following[-2] - current[-1])
-        time_derivative = (following[observer] - previous[observer]) / (2 * dt)
+        time_derivative_left = (
+            following[observer_left] - previous[observer_left]
+        ) / (2 * dt)
+        time_derivative_right = (
+            following[observer_left + 1] - previous[observer_left + 1]
+        ) / (2 * dt)
+        time_derivative = (
+            (1 - observer_fraction) * time_derivative_left
+            + observer_fraction * time_derivative_right
+        )
+        space_derivative_left = _wave_gradient(current, observer_left, dx)
+        space_derivative_right = _wave_gradient(current, observer_left + 1, dx)
         space_derivative = (
-            current[observer + 1] - current[observer - 1]
-        ) / (2 * dx)
+            (1 - observer_fraction) * space_derivative_left
+            + observer_fraction * space_derivative_right
+        )
         right_flux = max(0.0, -time_derivative * space_derivative)
         times.append(step * dt)
         flux.append(right_flux)
@@ -716,18 +747,48 @@ def _scattering_flux_trace(potential, x_min, dx, dt, duration, packet_center,
     return times, flux
 
 
-def _flux_peaks(times, flux):
+def _smooth_flux_envelope(times, flux, smoothing_width):
+    """Zero-phase smooth squared flux with a fixed physical Gaussian width.
+
+    Squaring forms a nonnegative energy-flux proxy; the Gaussian removes
+    carrier-scale oscillations. Its width is half the incoming packet width
+    and stays fixed across all grid levels and barrier orderings.
+    """
+    if (len(times) != len(flux) or not math.isfinite(smoothing_width)
+            or smoothing_width <= 0):
+        raise ValueError("times and flux must match and smoothing_width must be positive")
+    if len(times) < 2:
+        return [max(0.0, value) ** 2 for value in flux]
+    dt = times[1] - times[0]
+    radius = max(1, math.ceil(4 * smoothing_width / dt))
+    kernel = [math.exp(-0.5 * (offset * dt / smoothing_width) ** 2)
+              for offset in range(-radius, radius + 1)]
+    squared_flux = [max(0.0, value) ** 2 for value in flux]
+    envelope = []
+    for index in range(len(flux)):
+        weighted = weight_sum = 0.0
+        for source in range(max(0, index - radius), min(len(flux), index + radius + 1)):
+            weight = kernel[source - index + radius]
+            weighted += weight * squared_flux[source]
+            weight_sum += weight
+        envelope.append(weighted / weight_sum)
+    return envelope
+
+
+def _flux_peaks(times, flux, smoothing_width):
+    """Pick arrivals from the positive smoothed squared-flux envelope."""
     if not flux:
         return []
-    threshold = max(flux) * 0.02
+    envelope = _smooth_flux_envelope(times, flux, smoothing_width)
+    threshold = max(envelope) * 0.02
     dt = times[1] - times[0] if len(times) > 1 else 0.0
     peaks = []
-    for index in range(1, len(flux) - 1):
-        if (flux[index] < threshold or flux[index] <= flux[index - 1]
-                or flux[index] < flux[index + 1]):
+    for index in range(1, len(envelope) - 1):
+        if (envelope[index] < threshold or envelope[index] <= envelope[index - 1]
+                or envelope[index] < envelope[index + 1]):
             continue
-        curvature = flux[index - 1] - 2 * flux[index] + flux[index + 1]
-        offset = (0.5 * (flux[index - 1] - flux[index + 1]) / curvature
+        curvature = envelope[index - 1] - 2 * envelope[index] + envelope[index + 1]
+        offset = (0.5 * (envelope[index - 1] - envelope[index + 1]) / curvature
                   if curvature < 0 else 0.0)
         peaks.append(times[index] + max(-1.0, min(1.0, offset)) * dt)
     return peaks
@@ -783,7 +844,8 @@ def _scattering_verdict(reports, comparisons):
     if not reports or any(not report["peak_set_converged"] for report in reports):
         return "UNCONVERGED"
     if comparisons and all(
-            comparison["normalized_sequence_distance"] >
+            comparison["normalized_sequence_distance"] != ""
+            and comparison["normalized_sequence_distance"] >
             comparison["numerical_sequence_tolerance"] + 1e-12
             for comparison in comparisons):
         return "SEPARATED_IN_TESTED_PARAMETER_RANGE"
@@ -831,12 +893,13 @@ def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
                 generation, coupling, layout["positions"],
             )
             dt = min(0.45 * spacing,
-                     1.8 / math.sqrt(4 / spacing ** 2 + max(potential)))
+                     1.8 / math.sqrt(16 / (3 * spacing ** 2) + max(potential)))
             times, flux = _scattering_flux_trace(
                 potential, x_min, spacing, dt, duration,
                 packet_center, packet_width, observation_x,
             )
-            peaks = _flux_peaks(times, flux)
+            smoothing_width = 0.5 * packet_width
+            peaks = _flux_peaks(times, flux, smoothing_width)
             spacings = _spacing_values(peaks)
             ratios = _spacing_ratios(spacings)
             resolutions.append({
@@ -847,6 +910,7 @@ def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
                 "ratios": ratios,
                 "ratio_phi_rmse": _ratio_phi_rmse(ratios),
                 "peak_count": len(peaks),
+                "smoothing_width": smoothing_width,
             })
         coarse, fine, finest = resolutions
         max_peak_shift, peak_time_tolerance, peak_set_converged = (
@@ -901,8 +965,33 @@ def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
     }
 
 
-def scattering_rows(result):
+SCATTERING_SWEEP_COUPLINGS = (0.25, 1.0)
+SCATTERING_SWEEP_WIDTHS = (0.6, 0.9)
+
+
+def scattering_parameter_sweep(dx=0.15, duration=42.0, packet_width=2.0,
+                                shuffles=3, seed=496, **parameters):
+    """Run every point in the predeclared Cartesian coupling/width grid."""
+    results = []
+    mass = parameters.get("mass", 1.0)
+    for coupling in SCATTERING_SWEEP_COUPLINGS:
+        for width_scale in SCATTERING_SWEEP_WIDTHS:
+            width = width_scale * mass
+            result = scattering_runs(
+                dx=min(dx, width / 3), duration=duration, packet_width=packet_width,
+                shuffles=shuffles, seed=seed, coupling=coupling, l_b=width,
+                **parameters
+            )
+            result["sweep_point"] = {"coupling": coupling, "l_b": width}
+            results.append(result)
+    return results
+
+
+def scattering_rows(result, sweep_point=None):
     """Flatten scattering results to honest CSV summary records."""
+    sweep_point = sweep_point or {}
+    coupling = sweep_point.get("coupling", result["parameters"]["coupling"])
+    width = sweep_point.get("l_b", result["parameters"]["l_b"])
     rows = []
     for report in result["reports"]:
         finest = report["resolutions"][2]
@@ -910,6 +999,8 @@ def scattering_rows(result):
             "record_type": "run",
             "arrangement": report["arrangement"],
             "word": report["word"],
+            "lambda": coupling,
+            "l_b": width,
             "dx_levels": ";".join("{:.9g}".format(resolution["dx"])
                                   for resolution in report["resolutions"]),
             "dt_levels": ";".join("{:.9g}".format(resolution["dt"])
@@ -922,6 +1013,7 @@ def scattering_rows(result):
             "spacing_ratios_dx4": ";".join("{:.9g}".format(value)
                                            for value in finest["ratios"]),
             "ratio_phi_rmse_dx4": finest["ratio_phi_rmse"],
+            "smoothing_width": finest["smoothing_width"],
             "barrier_count": report["barrier_count"],
             "optical_length": report["optical_length"],
             "max_fine_peak_time_shift": report["max_fine_peak_time_shift"],
@@ -935,6 +1027,8 @@ def scattering_rows(result):
         rows.append({
             "record_type": "comparison",
             "arrangement": comparison["control"],
+            "lambda": coupling,
+            "l_b": width,
             "normalized_sequence_distance": comparison["normalized_sequence_distance"],
             "numerical_sequence_tolerance": comparison["numerical_sequence_tolerance"],
             "distinguishable": comparison["distinguishable"],
@@ -988,7 +1082,7 @@ def main():
     group.add_argument("--nonlinear-coupling", type=float, default=0.0,
                        help="emergence cubic coupling, dimensionless in [0,4]")
     group.add_argument("--sweep", action="store_true",
-                       help="run the fixed emergence coupling and initial-phase grid")
+                       help="run the fixed emergence grid or scattering lambda/l_b grid")
     parser.add_argument("--csv", metavar="PATH", help="write the output table to PATH instead of stdout")
     args = parser.parse_args()
 
@@ -999,14 +1093,27 @@ def main():
             rows = emergence_runs(args.steps, args.tau_0, args.damping,
                                   args.nonlinear_coupling, args.sweep, args.emergence_step)
         elif args.mode == "scattering":
-            result = scattering_runs(
-                mass=args.mass, chi=args.chi, l_ang=args.l_ang, a_A=args.a_a,
-                a_B=args.a_b, l_b=args.l_b, x_c=args.x_c,
-                generation=args.scatter_generation, coupling=args.scatter_coupling,
-                dx=args.scatter_dx, duration=args.scatter_duration,
-                packet_width=args.packet_width, seed=args.seed, shuffles=args.shuffles,
-            )
-            rows = scattering_rows(result)
+            common = {
+                "mass": args.mass, "chi": args.chi, "l_ang": args.l_ang,
+                "a_A": args.a_a, "a_B": args.a_b, "x_c": args.x_c,
+                "generation": args.scatter_generation,
+            }
+            if args.sweep:
+                results = scattering_parameter_sweep(
+                    dx=args.scatter_dx, duration=args.scatter_duration,
+                    packet_width=args.packet_width, seed=args.seed,
+                    shuffles=args.shuffles, **common
+                )
+                rows = [row for result in results
+                        for row in scattering_rows(result, result["sweep_point"])]
+            else:
+                result = scattering_runs(
+                    l_b=args.l_b, coupling=args.scatter_coupling,
+                    dx=args.scatter_dx, duration=args.scatter_duration,
+                    packet_width=args.packet_width, seed=args.seed,
+                    shuffles=args.shuffles, **common
+                )
+                rows = scattering_rows(result)
         elif args.mode == "waveform":
             if args.dt <= 0:
                 raise ValueError("dt must be positive")

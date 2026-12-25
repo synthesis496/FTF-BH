@@ -883,8 +883,14 @@ implementation tests finite-grid evolution, discrete energy conservation,
 three-level resolution convergence, and full adjacent-spacing sequences
 against periodic and seeded shuffled controls. These are effective-model
 numerical diagnostics only, not physical echo detections or 4D/UV results.
-The implementation selects positive outgoing-flux local maxima at or above
-2% of the run's peak flux.
+To suppress carrier-scale oscillations without choosing grid-dependent peak
+times, the implementation squares the positive outgoing-flux proxy and
+applies a zero-phase Gaussian convolution with fixed physical standard
+deviation $\sigma_{\rm env}=\sigma_{\rm packet}/2$. The same incoming packet
+width and hence the same smoothing width are used at all three resolutions
+and for every barrier ordering. Positive local maxima of the smoothed
+envelope at or above 2% of its run maximum define the reported peaks. This
+is an effective-model numerical diagnostic, not a physical echo detection.
 
 Run three spatial resolutions $dx$, $dx/2$, and $dx/4$, with
 $dt\leq0.5\,dx$ at each level. For each barrier ordering, require peak-set
@@ -926,6 +932,19 @@ combinations can create structured spacings without Fibonacci ordering;
 this motivates testing ratios against $\varphi$ while retaining the
 periodic and shuffled full-sequence controls. The physical interpretation
 and any physical echo prediction remain unverified.
+
+The optional `--sweep` mode evaluates the fixed Cartesian grid
+$\lambda\in\{0.25,1.0\}$ and $\ell_b\in\{0.6M,0.9M\}$, without dropping
+parameter points based on their outcomes. These widths obey
+$0<\ell_b<\min(a_A,a_B)\tau_{\rm Kerr}$ for the default geometry; other
+geometry choices that violate the bound are rejected rather than omitted.
+Each point uses the same packet, envelope rule, three-level CFL-constrained
+solver, barrier count, height, and matched total optical length across the
+Fibonacci, periodic, and seeded shuffled runs. Every point reports its three
+peak counts, convergence-aware verdict, full finest-level $\Delta t$ and
+$r_j$ sequences, RMS ratio deviation from $\varphi$, and normalized
+sequence distances from each control. A point that fails peak-set
+convergence remains **UNCONVERGED**, not falsified.
 
 Work in natural units $\hbar=c=G=1$ on a fixed Schwarzschild exterior,
 with tortoise coordinate $r_*$ defined by
