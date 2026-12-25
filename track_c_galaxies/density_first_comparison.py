@@ -2,8 +2,10 @@
 """Fit the density-first log-periodic halo without changing legacy Track C outputs."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import csv
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -237,7 +239,30 @@ def _curve_speed_limit(curve, baryon_squared, mask=None):
                float(np.sqrt(np.max(np.abs(baryon)))), 1.0)
 
 
-def fit_models(curves, masks, model, base=None, max_nfev=500):
+def _encode_local(parameters, model):
+    if model == "nfw":
+        return np.log([parameters["amplitude"], parameters["scale"]])
+    values = [
+        np.log(parameters["amplitude"]),
+        np.log(parameters["core"]),
+        np.log(parameters["cutoff"]),
+    ]
+    if model != "rho_cut":
+        epsilon = np.clip(
+            parameters["epsilon"] / EPSILON_FIT_BOUND, -0.999999, 0.999999
+        )
+        values.append(4 * np.arctanh(epsilon))
+    return np.asarray(values)
+
+
+def _near_parameter_boundary(vector, lower, upper):
+    scale = np.maximum(1.0, np.maximum(np.abs(lower), np.abs(upper)))
+    tolerance = 1e-7 * scale
+    return bool(np.any(vector - lower <= tolerance)
+                or np.any(upper - vector <= tolerance))
+
+
+def fit_models(curves, masks, model, base=None, max_nfev=500, initial_fit=None):
     """Jointly fit per-galaxy nuisance parameters with a shared fixed/fit base."""
     if len(curves) != len(masks) or not curves:
         raise ValueError("curves and masks must have the same nonzero length")
@@ -313,20 +338,56 @@ def fit_models(curves, masks, model, base=None, max_nfev=500):
             chunks.append(residual_values)
         return np.concatenate(chunks)
 
-    start_candidates = [initial]
-    if model != "nfw":
+    warm_start = None
+    if initial_fit is not None:
+        fitted_by_name = {
+            curve.name: parameters
+            for (curve, _), parameters in zip(
+                initial_fit["_curves"], initial_fit["parameters"]
+            )
+        }
+        try:
+            warm_locals = [
+                _encode_local(fitted_by_name[curve.name], model)
+                for curve, _ in curves
+            ]
+        except KeyError as error:
+            raise ValueError(f"warm-start fit is missing {error.args[0]}") from error
+        warm_start = np.concatenate(
+            warm_locals + ([np.array([np.log(initial_fit["base"])])]
+                           if has_shared_base else [])
+        )
+        margin = 1e-8 * np.maximum(1.0, upper - lower)
+        warm_start = np.maximum(lower + margin, np.minimum(upper - margin, warm_start))
+
+    def optimize(start):
+        return least_squares(
+            residual, start, bounds=(lower, upper), jac_sparsity=sparsity.tocsr(),
+            x_scale="jac", ftol=2e-8, xtol=2e-8, gtol=2e-8, max_nfev=max_nfev,
+        )
+
+    fits = []
+    warm_start_used = False
+    global_fallback = False
+    if warm_start is not None:
+        candidate = optimize(warm_start)
+        if (candidate.success and np.all(np.isfinite(candidate.fun))
+                and not _near_parameter_boundary(candidate.x, lower, upper)):
+            fits.append(candidate)
+            warm_start_used = True
+        else:
+            global_fallback = True
+
+    start_candidates = [] if fits else [initial]
+    if not fits and model != "nfw":
         for epsilon_start in (-1.0, 1.0):
             candidate = initial.copy()
             for index in range(len(curves)):
                 if model != "rho_cut":
                     candidate[index * local_size + 3] = epsilon_start
             start_candidates.append(candidate)
-    fits = []
     for start in start_candidates:
-        result = least_squares(
-            residual, start, bounds=(lower, upper), jac_sparsity=sparsity.tocsr(),
-            x_scale="jac", ftol=2e-8, xtol=2e-8, gtol=2e-8, max_nfev=max_nfev,
-        )
+        result = optimize(start)
         if result.success and np.all(np.isfinite(result.fun)):
             fits.append(result)
     if not fits:
@@ -347,6 +408,9 @@ def fit_models(curves, masks, model, base=None, max_nfev=500):
         "vector": result.x,
         "model": model,
         "local_size": local_size,
+        "_curves": curves,
+        "warm_start_used": warm_start_used,
+        "global_fallback": global_fallback,
     }
 
 
@@ -540,8 +604,54 @@ def run_comparison(curves, max_nfev=500):
     return results, galaxy_influence
 
 
-def galaxy_holdout_comparison(curves, max_nfev=500, seed=496):
+def _stable_galaxy_seed(seed, name):
+    """Derive a process-independent seed for any galaxy-scoped stochastic work."""
+    words = np.frombuffer(name.encode("utf-8"), dtype=np.uint8).astype(np.uint32)
+    return int(np.random.SeedSequence([seed, *words.tolist()]).generate_state(1)[0])
+
+
+def _fit_leave_one_galaxy_out(task):
+    index, ordered, full_fit, max_nfev, seed = task
+    curve = ordered[index][0]
+    subset = ordered[:index] + ordered[index + 1:]
+    masks = [np.ones_like(item.radius, dtype=bool) for item, _ in subset]
+    # The per-galaxy seed is stable across process counts; current least-squares
+    # fitting is deterministic and does not consume random numbers.
+    _stable_galaxy_seed(seed, curve.name)
+    omitted_fit = fit_models(
+        subset, masks, "rho_mod_continuous", max_nfev=max_nfev,
+        initial_fit=full_fit,
+    )
+    return {
+        "galaxy": curve.name,
+        "rng_seed": _stable_galaxy_seed(seed, curve.name),
+        "base_without_galaxy": omitted_fit["base"],
+        "base_delta": omitted_fit["base"] - full_fit["base"],
+        "warm_start_used": omitted_fit["warm_start_used"],
+        "global_fallback": omitted_fit["global_fallback"],
+        "optimizer_function_evaluations": omitted_fit["nfev"],
+    }
+
+
+_LOO_WORKER_CONTEXT = None
+
+
+def _initialize_loo_worker(ordered, full_fit, max_nfev, seed):
+    global _LOO_WORKER_CONTEXT
+    _LOO_WORKER_CONTEXT = (ordered, full_fit, max_nfev, seed)
+
+
+def _fit_leave_one_galaxy_out_worker(index):
+    ordered, full_fit, max_nfev, seed = _LOO_WORKER_CONTEXT
+    return _fit_leave_one_galaxy_out(
+        (index, ordered, full_fit, max_nfev, seed)
+    )
+
+
+def galaxy_holdout_comparison(curves, max_nfev=500, seed=496, workers=1):
     """Fit the shared base on training galaxies and score new galaxies' held-out radii."""
+    if not isinstance(workers, int) or workers < 1:
+        raise ValueError("workers must be a positive integer")
     if len(curves) < 3:
         raise ValueError("galaxy-level holdout requires at least three galaxies")
     ordered = sorted(curves, key=lambda item: item[0].name)
@@ -570,18 +680,31 @@ def galaxy_holdout_comparison(curves, max_nfev=500, seed=496):
         fit = fit_models(heldout, calibration_masks, actual_model, base, max_nfev)
         scores[model] = score_holdout(heldout, calibration_masks, actual_model, fit)
 
-    all_fit = fit_models(ordered, full_masks, "rho_mod_continuous", max_nfev=max_nfev)
-    influence = []
-    for index, (curve, _) in enumerate(ordered):
-        subset = ordered[:index] + ordered[index + 1:]
-        subset_masks = full_masks[:index] + full_masks[index + 1:]
-        omitted_fit = fit_models(subset, subset_masks, "rho_mod_continuous", max_nfev=max_nfev)
-        influence.append({
-            "galaxy": curve.name,
-            "base_without_galaxy": omitted_fit["base"],
-            "base_delta": omitted_fit["base"] - all_fit["base"],
-            "heldout_galaxy": index in heldout_indices,
-        })
+    all_fit = fit_models(
+        ordered, full_masks, "rho_mod_continuous", max_nfev=max_nfev
+    )
+    warm_fit = {
+        "parameters": all_fit["parameters"],
+        "base": all_fit["base"],
+        "_curves": ordered,
+    }
+    if workers == 1:
+        influence = [
+            _fit_leave_one_galaxy_out(
+                (index, ordered, warm_fit, max_nfev, seed)
+            )
+            for index in range(len(ordered))
+        ]
+    else:
+        with ProcessPoolExecutor(
+                max_workers=workers,
+                initializer=_initialize_loo_worker,
+                initargs=(ordered, warm_fit, max_nfev, seed)) as executor:
+            influence = list(executor.map(
+                _fit_leave_one_galaxy_out_worker, range(len(ordered))
+            ))
+    for index, item in enumerate(influence):
+        item["heldout_galaxy"] = index in heldout_indices
     control_scores = {name: scores[name]["chi2"] for name in ("nfw", "rho_cut")}
     target = scores["rho_mod_continuous"]["chi2"]
     beats = {name: target < value for name, value in control_scores.items()}
@@ -591,6 +714,7 @@ def galaxy_holdout_comparison(curves, max_nfev=500, seed=496):
         "heldout_galaxies": [curve.name for curve, _ in heldout],
         "radial_holdout_ineligible": [curve.name for curve, _ in ordered
                                      if not np.any(_holdout_mask(curve.radius))],
+        "workers": workers,
         "method": "Fit shared base on disjoint training galaxies; calibrate nuisance parameters on 80% of each held-out galaxy's radii and score remaining radii.",
         "shared_base": frozen_fit["base"], "base_interval": interval,
         "scores": scores,
@@ -609,7 +733,7 @@ def galaxy_holdout_comparison(curves, max_nfev=500, seed=496):
                 for name in INFLUENTIAL_GALAXIES
                 for item in [next((row for row in influence if row["galaxy"] == name), None)]
             ],
-            "method": "Refit shared base after excluding each galaxy; delta is omitted-fit minus full-fit base.",
+            "method": "Warm-start from the full-sample shared base and per-galaxy parameters; locally refine each omission, falling back to the existing global multi-start search on convergence or boundary failure. Delta is omitted-fit minus full-fit base.",
         },
     }
 
@@ -629,17 +753,24 @@ def main(argv=None):
     parser.add_argument("--data-dir", type=Path, default=legacy.ROOT / "data" / "sparc")
     parser.add_argument("--baryon-model", choices=("disk", "spherical"), default="disk")
     parser.add_argument("--output-prefix", type=Path,
-                        default=legacy.ROOT / "results" / "track_c_density_base_v1")
+                        default=legacy.ROOT / "results" / "track_c_density_base_v2")
     parser.add_argument("--max-nfev", type=int, default=500)
+    parser.add_argument("--workers", type=int,
+                        default=min(os.cpu_count() or 1, 8),
+                        help="leave-one-galaxy-out worker processes (default: CPU count capped at 8)")
     parser.add_argument("--galaxy-holdout", action="store_true",
                         help="also fit a galaxy-level holdout and refitted leave-one-galaxy-out base influence")
     args = parser.parse_args(argv)
     if args.max_nfev < 1:
         parser.error("--max-nfev must be positive")
+    if args.workers < 1:
+        parser.error("--workers must be positive")
     curves, source = load_curves(args.data_dir, args.baryon_model)
     try:
         results, influence = run_comparison(curves, max_nfev=args.max_nfev)
-        galaxy_holdout = (galaxy_holdout_comparison(curves, max_nfev=args.max_nfev)
+        galaxy_holdout = (galaxy_holdout_comparison(
+            curves, max_nfev=args.max_nfev, workers=args.workers
+        )
                           if args.galaxy_holdout else None)
     except (ValueError, RuntimeError) as error:
         parser.error(str(error))

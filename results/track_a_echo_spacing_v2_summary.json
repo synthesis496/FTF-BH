@@ -1,0 +1,2479 @@
+{
+  "seed": 496,
+  "tau_kerr_seconds": 0.0005320829966109688,
+  "sigma_seconds": 7.981244949164532e-05,
+  "gamma": 0.85,
+  "terms": 10,
+  "truncation_bounds": {
+    "time_supremum": 1.1156216245974278,
+    "fourier_supremum": 0.00015782016747821186
+  },
+  "spectral_fraction_band_cycles_per_u": [
+    0.875,
+    1.125
+  ],
+  "spectral_fraction": {
+    "fibonacci": 0.3175363148122504,
+    "linear": 0.27546394887271003
+  },
+  "physical_fourier_zero": {
+    "fibonacci": 0.0006438085054145774,
+    "linear": 0.0006438085054145774
+  },
+  "background": {
+    "slides": 4096,
+    "minimum_absolute_offset_seconds": 0.03192497979665813,
+    "maximum_absolute_offset_seconds": 130.73279226731503,
+    "baseline_seconds": 130.7647172471117,
+    "threshold": 2.491044380480843,
+    "nominal_tail_probability": 0.01,
+    "empirical_tail_probability_plus_one": 0.00976324139614352,
+    "minimum_resolvable_probability": 0.000244081034903588,
+    "tail_counts": [
+      {
+        "threshold": 2.0,
+        "exceedances": 134,
+        "probability_plus_one": 0.03295093971198438,
+        "rate_per_second_plus_one": 1.032136587771111
+      },
+      {
+        "threshold": 2.5,
+        "exceedances": 39,
+        "probability_plus_one": 0.00976324139614352,
+        "rate_per_second_plus_one": 0.30581824822847736
+      },
+      {
+        "threshold": 3.0,
+        "exceedances": 9,
+        "probability_plus_one": 0.00244081034903588,
+        "rate_per_second_plus_one": 0.07645456205711934
+      },
+      {
+        "threshold": 3.5,
+        "exceedances": 3,
+        "probability_plus_one": 0.000976324139614352,
+        "rate_per_second_plus_one": 0.030581824822847735
+      },
+      {
+        "threshold": 4.0,
+        "exceedances": 1,
+        "probability_plus_one": 0.000488162069807176,
+        "rate_per_second_plus_one": 0.015290912411423867
+      }
+    ]
+  },
+  "assumptions": "Synthetic independent whitened Gaussian detectors; fixed known templates and amplitude. Rates are per non-overlapping simulated window, not observational rates. No trials correction beyond the two-template maximum. Not observational evidence.",
+  "power": [
+    {
+      "injected": "fibonacci",
+      "network_snr": 0.0,
+      "trials": 1000,
+      "detected": 18,
+      "power": 0.018,
+      "mean_log_lr_fibonacci_null": 0.0,
+      "mean_log_lr_linear_null": 0.0,
+      "mean_log_lr_fibonacci_linear": 0.0
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 2.0,
+      "trials": 1000,
+      "detected": 349,
+      "power": 0.349,
+      "mean_log_lr_fibonacci_null": 1.972471045408493,
+      "mean_log_lr_linear_null": 1.1371226207998006,
+      "mean_log_lr_fibonacci_linear": 0.8353484246086923
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 4.0,
+      "trials": 1000,
+      "detected": 928,
+      "power": 0.928,
+      "mean_log_lr_fibonacci_null": 8.054693430836181,
+      "mean_log_lr_linear_null": 4.543511339778463,
+      "mean_log_lr_fibonacci_linear": 3.511182091057718
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 6.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 17.940184017315936,
+      "mean_log_lr_linear_null": 10.241822685107433,
+      "mean_log_lr_fibonacci_linear": 7.698361332208504
+    },
+    {
+      "injected": "fibonacci",
+      "network_snr": 8.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 31.991966678733156,
+      "mean_log_lr_linear_null": 18.517026663712418,
+      "mean_log_lr_fibonacci_linear": 13.47494001502074
+    },
+    {
+      "injected": "linear",
+      "network_snr": 0.0,
+      "trials": 1000,
+      "detected": 11,
+      "power": 0.011,
+      "mean_log_lr_fibonacci_null": 0.0,
+      "mean_log_lr_linear_null": 0.0,
+      "mean_log_lr_fibonacci_linear": 0.0
+    },
+    {
+      "injected": "linear",
+      "network_snr": 2.0,
+      "trials": 1000,
+      "detected": 343,
+      "power": 0.343,
+      "mean_log_lr_fibonacci_null": 1.1780949908454703,
+      "mean_log_lr_linear_null": 2.010207764156847,
+      "mean_log_lr_fibonacci_linear": -0.8321127733113765
+    },
+    {
+      "injected": "linear",
+      "network_snr": 4.0,
+      "trials": 1000,
+      "detected": 948,
+      "power": 0.948,
+      "mean_log_lr_fibonacci_null": 4.696181796454966,
+      "mean_log_lr_linear_null": 8.08541232888446,
+      "mean_log_lr_fibonacci_linear": -3.389230532429494
+    },
+    {
+      "injected": "linear",
+      "network_snr": 6.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 10.360827337070045,
+      "mean_log_lr_linear_null": 18.136992974018927,
+      "mean_log_lr_fibonacci_linear": -7.776165636948878
+    },
+    {
+      "injected": "linear",
+      "network_snr": 8.0,
+      "trials": 1000,
+      "detected": 1000,
+      "power": 1.0,
+      "mean_log_lr_fibonacci_null": 18.325659978335374,
+      "mean_log_lr_linear_null": 32.178925281663325,
+      "mean_log_lr_fibonacci_linear": -13.853265303327959
+    }
+  ],
+  "stress_tests": {
+    "config": {
+      "version": 2,
+      "seed": 496,
+      "primary_hypothesis": "Fibonacci-time postulate t_n=F_n*tau_0",
+      "linear_role": "head-to-head control only",
+      "remnant_spins": [
+        0.67,
+        0.0
+      ],
+      "gamma_equals_q": true,
+      "gamma": 0.85,
+      "terms": 10,
+      "nominal_false_alarm_probability": 0.01,
+      "time_coincidence_seconds": 0.01,
+      "coherent_phase_tolerance_radians": 0.5,
+      "minimum_detector_amplitude_ratio": 0.5,
+      "minimum_coherent_energy_fraction": 0.8,
+      "glitches": {
+        "single_detector_log_amplitude_median": 8.0,
+        "log_amplitude_sigma": 0.35,
+        "near_coincident_delay_sigma_seconds": 0.003
+      },
+      "ringdown_mismatch": {
+        "frequency_fraction_sigma": 0.02,
+        "damping_time_fraction_sigma": 0.1,
+        "amplitude_fraction_sigma": 0.1,
+        "phase_sigma_radians": 0.1,
+        "frequency_hz": 250.0,
+        "damping_time_seconds": 0.004,
+        "amplitude": 5.0,
+        "network_snr_scale": 20.0
+      },
+      "colored_noise": {
+        "frequency_bins": 64,
+        "psd_low_frequency_hz": 0.1,
+        "psd_power": 4,
+        "whitening": "ideal inverse-square-root PSD"
+      },
+      "trials": 1000,
+      "slides": 4096,
+      "remnant_spin": 0.67
+    },
+    "spin_scenarios": [
+      {
+        "remnant_spin": 0.67,
+        "ruler": {
+          "remnant_spin": 0.67,
+          "coordinate": "exact piecewise-linear u_exact(t) through distinct Fibonacci knots",
+          "sampled_coordinate_min": 1.0,
+          "sampled_coordinate_max": 9.0,
+          "time_samples": 2049,
+          "coherent_first_two_fibonacci_pulses": true,
+          "linear_control_only": true
+        },
+        "time_slide_background": {
+          "independent_detector_pairs": 4096,
+          "threshold": 2.339250005181893,
+          "nominal_tail_probability": 0.01,
+          "empirical_tail": {
+            "false_alarms": 39,
+            "trials": 4096,
+            "rate": 0.009521484375
+          },
+          "single_detector_threshold": 2.491347326320548,
+          "interpretation": "Synthetic PSD-shaped Gaussian noise, ideally whitened; finite-sample background, not an observational false-alarm calibration."
+        },
+        "false_alarm": [
+          {
+            "condition": "clean",
+            "pre_vetting": {
+              "false_alarms": 8,
+              "trials": 1000,
+              "rate": 0.008
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "single_detector_glitch",
+            "pre_vetting": {
+              "false_alarms": 999,
+              "trials": 1000,
+              "rate": 0.999
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 13,
+              "trials": 1000,
+              "rate": 0.013
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "pre_vetting": {
+              "false_alarms": 1000,
+              "trials": 1000,
+              "rate": 1.0
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 941,
+              "trials": 1000,
+              "rate": 0.941
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 122,
+              "trials": 1000,
+              "rate": 0.122
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "pre_vetting": {
+              "false_alarms": 57,
+              "trials": 1000,
+              "rate": 0.057
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 43,
+              "trials": 1000,
+              "rate": 0.043
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 10,
+              "trials": 1000,
+              "rate": 0.01
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          }
+        ],
+        "power": [
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 7,
+            "power_before_vetting": 0.007,
+            "detected_after_vetting": 4,
+            "power_after_vetting": 0.004,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 217,
+            "power_before_vetting": 0.217,
+            "detected_after_vetting": 259,
+            "power_after_vetting": 0.259,
+            "mean_logL_fibonacci_minus_linear": 0.993513778577141
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 974,
+            "power_before_vetting": 0.974,
+            "detected_after_vetting": 792,
+            "power_after_vetting": 0.792,
+            "mean_logL_fibonacci_minus_linear": 4.035118866834588
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 959,
+            "power_after_vetting": 0.959,
+            "mean_logL_fibonacci_minus_linear": 9.251317528227524
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 995,
+            "power_after_vetting": 0.995,
+            "mean_logL_fibonacci_minus_linear": 15.873697494015472
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 7,
+            "power_before_vetting": 0.007,
+            "detected_after_vetting": 2,
+            "power_after_vetting": 0.002,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 235,
+            "power_before_vetting": 0.235,
+            "detected_after_vetting": 270,
+            "power_after_vetting": 0.27,
+            "mean_logL_fibonacci_minus_linear": -1.052055261007338
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 960,
+            "power_before_vetting": 0.96,
+            "detected_after_vetting": 817,
+            "power_after_vetting": 0.817,
+            "mean_logL_fibonacci_minus_linear": -4.077328788932906
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 952,
+            "power_after_vetting": 0.952,
+            "mean_logL_fibonacci_minus_linear": -8.708387979819694
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 994,
+            "power_after_vetting": 0.994,
+            "mean_logL_fibonacci_minus_linear": -16.197771982649712
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 997,
+            "power_before_vetting": 0.997,
+            "detected_after_vetting": 0,
+            "power_after_vetting": 0.0,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 997,
+            "power_before_vetting": 0.997,
+            "detected_after_vetting": 11,
+            "power_after_vetting": 0.011,
+            "mean_logL_fibonacci_minus_linear": 1.5081749170541534
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 998,
+            "power_before_vetting": 0.998,
+            "detected_after_vetting": 136,
+            "power_after_vetting": 0.136,
+            "mean_logL_fibonacci_minus_linear": 4.355068874797563
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 306,
+            "power_after_vetting": 0.306,
+            "mean_logL_fibonacci_minus_linear": 8.454638092552786
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 384,
+            "power_after_vetting": 0.384,
+            "mean_logL_fibonacci_minus_linear": 14.284064652685354
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 998,
+            "power_before_vetting": 0.998,
+            "detected_after_vetting": 1,
+            "power_after_vetting": 0.001,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 995,
+            "power_before_vetting": 0.995,
+            "detected_after_vetting": 6,
+            "power_after_vetting": 0.006,
+            "mean_logL_fibonacci_minus_linear": -0.9775190510080554
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 130,
+            "power_after_vetting": 0.13,
+            "mean_logL_fibonacci_minus_linear": -4.25604090713963
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 305,
+            "power_after_vetting": 0.305,
+            "mean_logL_fibonacci_minus_linear": -8.589490656733302
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 427,
+            "power_after_vetting": 0.427,
+            "mean_logL_fibonacci_minus_linear": -15.080571220657376
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 123,
+            "power_after_vetting": 0.123,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 154,
+            "power_after_vetting": 0.154,
+            "mean_logL_fibonacci_minus_linear": 0.6435100392047005
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 235,
+            "power_after_vetting": 0.235,
+            "mean_logL_fibonacci_minus_linear": 3.1332187994722154
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 350,
+            "power_after_vetting": 0.35,
+            "mean_logL_fibonacci_minus_linear": 9.784461893490866
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 436,
+            "power_after_vetting": 0.436,
+            "mean_logL_fibonacci_minus_linear": 14.35186309231062
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 144,
+            "power_after_vetting": 0.144,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 141,
+            "power_after_vetting": 0.141,
+            "mean_logL_fibonacci_minus_linear": -1.5300670100996172
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 221,
+            "power_after_vetting": 0.221,
+            "mean_logL_fibonacci_minus_linear": -4.1225269432013585
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 336,
+            "power_after_vetting": 0.336,
+            "mean_logL_fibonacci_minus_linear": -9.830886467368856
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 434,
+            "power_after_vetting": 0.434,
+            "mean_logL_fibonacci_minus_linear": -13.803250357555743
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 44,
+            "power_before_vetting": 0.044,
+            "detected_after_vetting": 18,
+            "power_after_vetting": 0.018,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 386,
+            "power_before_vetting": 0.386,
+            "detected_after_vetting": 239,
+            "power_after_vetting": 0.239,
+            "mean_logL_fibonacci_minus_linear": 0.9236944985871535
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 942,
+            "power_before_vetting": 0.942,
+            "detected_after_vetting": 722,
+            "power_after_vetting": 0.722,
+            "mean_logL_fibonacci_minus_linear": 3.8721341293069833
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 923,
+            "power_after_vetting": 0.923,
+            "mean_logL_fibonacci_minus_linear": 9.1569295141754
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 986,
+            "power_after_vetting": 0.986,
+            "mean_logL_fibonacci_minus_linear": 15.743211450028937
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 50,
+            "power_before_vetting": 0.05,
+            "detected_after_vetting": 15,
+            "power_after_vetting": 0.015,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 361,
+            "power_before_vetting": 0.361,
+            "detected_after_vetting": 256,
+            "power_after_vetting": 0.256,
+            "mean_logL_fibonacci_minus_linear": -0.876219093412343
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 945,
+            "power_before_vetting": 0.945,
+            "detected_after_vetting": 733,
+            "power_after_vetting": 0.733,
+            "mean_logL_fibonacci_minus_linear": -3.926092079879779
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 920,
+            "power_after_vetting": 0.92,
+            "mean_logL_fibonacci_minus_linear": -8.828838423469442
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 985,
+            "power_after_vetting": 0.985,
+            "mean_logL_fibonacci_minus_linear": -16.262286942970327
+          }
+        ]
+      },
+      {
+        "remnant_spin": 0.0,
+        "ruler": {
+          "remnant_spin": 0.0,
+          "coordinate": "exact piecewise-linear u_exact(t) through distinct Fibonacci knots",
+          "sampled_coordinate_min": 1.0,
+          "sampled_coordinate_max": 9.0,
+          "time_samples": 2049,
+          "coherent_first_two_fibonacci_pulses": true,
+          "linear_control_only": true
+        },
+        "time_slide_background": {
+          "independent_detector_pairs": 4096,
+          "threshold": 2.339250005181893,
+          "nominal_tail_probability": 0.01,
+          "empirical_tail": {
+            "false_alarms": 39,
+            "trials": 4096,
+            "rate": 0.009521484375
+          },
+          "single_detector_threshold": 2.491347326320548,
+          "interpretation": "Synthetic PSD-shaped Gaussian noise, ideally whitened; finite-sample background, not an observational false-alarm calibration."
+        },
+        "false_alarm": [
+          {
+            "condition": "clean",
+            "pre_vetting": {
+              "false_alarms": 8,
+              "trials": 1000,
+              "rate": 0.008
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "single_detector_glitch",
+            "pre_vetting": {
+              "false_alarms": 999,
+              "trials": 1000,
+              "rate": 0.999
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 13,
+              "trials": 1000,
+              "rate": 0.013
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 0,
+              "trials": 1000,
+              "rate": 0.0
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "pre_vetting": {
+              "false_alarms": 1000,
+              "trials": 1000,
+              "rate": 1.0
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 941,
+              "trials": 1000,
+              "rate": 0.941
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 122,
+              "trials": 1000,
+              "rate": 0.122
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "pre_vetting": {
+              "false_alarms": 70,
+              "trials": 1000,
+              "rate": 0.07
+            },
+            "after_time_slide_vetting": {
+              "false_alarms": 44,
+              "trials": 1000,
+              "rate": 0.044
+            },
+            "after_time_and_coherence_vetting": {
+              "false_alarms": 15,
+              "trials": 1000,
+              "rate": 0.015
+            },
+            "network_threshold": 2.339250005181893,
+            "single_detector_threshold": 2.491347326320548,
+            "nominal_alpha": 0.01,
+            "time_coincidence_seconds": 0.01
+          }
+        ],
+        "power": [
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 7,
+            "power_before_vetting": 0.007,
+            "detected_after_vetting": 4,
+            "power_after_vetting": 0.004,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 217,
+            "power_before_vetting": 0.217,
+            "detected_after_vetting": 259,
+            "power_after_vetting": 0.259,
+            "mean_logL_fibonacci_minus_linear": 0.9935137785771415
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 974,
+            "power_before_vetting": 0.974,
+            "detected_after_vetting": 792,
+            "power_after_vetting": 0.792,
+            "mean_logL_fibonacci_minus_linear": 4.0351188668345905
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 959,
+            "power_after_vetting": 0.959,
+            "mean_logL_fibonacci_minus_linear": 9.251317528227528
+          },
+          {
+            "condition": "clean",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 995,
+            "power_after_vetting": 0.995,
+            "mean_logL_fibonacci_minus_linear": 15.873697494015481
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 7,
+            "power_before_vetting": 0.007,
+            "detected_after_vetting": 2,
+            "power_after_vetting": 0.002,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 235,
+            "power_before_vetting": 0.235,
+            "detected_after_vetting": 270,
+            "power_after_vetting": 0.27,
+            "mean_logL_fibonacci_minus_linear": -1.05205526100734
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 960,
+            "power_before_vetting": 0.96,
+            "detected_after_vetting": 817,
+            "power_after_vetting": 0.817,
+            "mean_logL_fibonacci_minus_linear": -4.077328788932913
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 952,
+            "power_after_vetting": 0.952,
+            "mean_logL_fibonacci_minus_linear": -8.708387979819705
+          },
+          {
+            "condition": "clean",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 994,
+            "power_after_vetting": 0.994,
+            "mean_logL_fibonacci_minus_linear": -16.19777198264974
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 997,
+            "power_before_vetting": 0.997,
+            "detected_after_vetting": 0,
+            "power_after_vetting": 0.0,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 997,
+            "power_before_vetting": 0.997,
+            "detected_after_vetting": 11,
+            "power_after_vetting": 0.011,
+            "mean_logL_fibonacci_minus_linear": 1.5081749170541543
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 998,
+            "power_before_vetting": 0.998,
+            "detected_after_vetting": 136,
+            "power_after_vetting": 0.136,
+            "mean_logL_fibonacci_minus_linear": 4.355068874797565
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 306,
+            "power_after_vetting": 0.306,
+            "mean_logL_fibonacci_minus_linear": 8.454638092552788
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 384,
+            "power_after_vetting": 0.384,
+            "mean_logL_fibonacci_minus_linear": 14.284064652685363
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 998,
+            "power_before_vetting": 0.998,
+            "detected_after_vetting": 1,
+            "power_after_vetting": 0.001,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 995,
+            "power_before_vetting": 0.995,
+            "detected_after_vetting": 6,
+            "power_after_vetting": 0.006,
+            "mean_logL_fibonacci_minus_linear": -0.9775190510080574
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 130,
+            "power_after_vetting": 0.13,
+            "mean_logL_fibonacci_minus_linear": -4.256040907139637
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 305,
+            "power_after_vetting": 0.305,
+            "mean_logL_fibonacci_minus_linear": -8.589490656733314
+          },
+          {
+            "condition": "single_detector_glitch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 427,
+            "power_after_vetting": 0.427,
+            "mean_logL_fibonacci_minus_linear": -15.080571220657406
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 123,
+            "power_after_vetting": 0.123,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 154,
+            "power_after_vetting": 0.154,
+            "mean_logL_fibonacci_minus_linear": 0.6435100392047011
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 235,
+            "power_after_vetting": 0.235,
+            "mean_logL_fibonacci_minus_linear": 3.1332187994722167
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 350,
+            "power_after_vetting": 0.35,
+            "mean_logL_fibonacci_minus_linear": 9.78446189349087
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 436,
+            "power_after_vetting": 0.436,
+            "mean_logL_fibonacci_minus_linear": 14.351863092310628
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 144,
+            "power_after_vetting": 0.144,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 141,
+            "power_after_vetting": 0.141,
+            "mean_logL_fibonacci_minus_linear": -1.5300670100996194
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 221,
+            "power_after_vetting": 0.221,
+            "mean_logL_fibonacci_minus_linear": -4.1225269432013665
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 336,
+            "power_after_vetting": 0.336,
+            "mean_logL_fibonacci_minus_linear": -9.83088646736887
+          },
+          {
+            "condition": "near_coincident_glitch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 434,
+            "power_after_vetting": 0.434,
+            "mean_logL_fibonacci_minus_linear": -13.803250357555774
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 54,
+            "power_before_vetting": 0.054,
+            "detected_after_vetting": 22,
+            "power_after_vetting": 0.022,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 401,
+            "power_before_vetting": 0.401,
+            "detected_after_vetting": 262,
+            "power_after_vetting": 0.262,
+            "mean_logL_fibonacci_minus_linear": 1.0058153949399897
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 942,
+            "power_before_vetting": 0.942,
+            "detected_after_vetting": 713,
+            "power_after_vetting": 0.713,
+            "mean_logL_fibonacci_minus_linear": 4.043927480020966
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 916,
+            "power_after_vetting": 0.916,
+            "mean_logL_fibonacci_minus_linear": 9.374290769256772
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "fibonacci",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 984,
+            "power_after_vetting": 0.984,
+            "mean_logL_fibonacci_minus_linear": 16.091406389558195
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 0.0,
+            "trials": 1000,
+            "detected_before_vetting": 52,
+            "power_before_vetting": 0.052,
+            "detected_after_vetting": 14,
+            "power_after_vetting": 0.014,
+            "mean_logL_fibonacci_minus_linear": 0.0
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 2.0,
+            "trials": 1000,
+            "detected_before_vetting": 378,
+            "power_before_vetting": 0.378,
+            "detected_after_vetting": 259,
+            "power_after_vetting": 0.259,
+            "mean_logL_fibonacci_minus_linear": -0.8063350018575667
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 4.0,
+            "trials": 1000,
+            "detected_before_vetting": 948,
+            "power_before_vetting": 0.948,
+            "detected_after_vetting": 737,
+            "power_after_vetting": 0.737,
+            "mean_logL_fibonacci_minus_linear": -3.74732723112202
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 6.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 921,
+            "power_after_vetting": 0.921,
+            "mean_logL_fibonacci_minus_linear": -8.601780831750274
+          },
+          {
+            "condition": "ringdown_mismatch",
+            "injected": "linear",
+            "network_snr": 8.0,
+            "trials": 1000,
+            "detected_before_vetting": 1000,
+            "power_before_vetting": 1.0,
+            "detected_after_vetting": 985,
+            "power_after_vetting": 0.985,
+            "mean_logL_fibonacci_minus_linear": -15.890525899785269
+          }
+        ]
+      }
+    ],
+    "false_alarm": [
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "pre_vetting": {
+          "false_alarms": 8,
+          "trials": 1000,
+          "rate": 0.008
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "pre_vetting": {
+          "false_alarms": 999,
+          "trials": 1000,
+          "rate": 0.999
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 13,
+          "trials": 1000,
+          "rate": 0.013
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "pre_vetting": {
+          "false_alarms": 1000,
+          "trials": 1000,
+          "rate": 1.0
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 941,
+          "trials": 1000,
+          "rate": 0.941
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 122,
+          "trials": 1000,
+          "rate": 0.122
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "pre_vetting": {
+          "false_alarms": 57,
+          "trials": 1000,
+          "rate": 0.057
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 43,
+          "trials": 1000,
+          "rate": 0.043
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 10,
+          "trials": 1000,
+          "rate": 0.01
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "pre_vetting": {
+          "false_alarms": 8,
+          "trials": 1000,
+          "rate": 0.008
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "pre_vetting": {
+          "false_alarms": 999,
+          "trials": 1000,
+          "rate": 0.999
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 13,
+          "trials": 1000,
+          "rate": 0.013
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 0,
+          "trials": 1000,
+          "rate": 0.0
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "pre_vetting": {
+          "false_alarms": 1000,
+          "trials": 1000,
+          "rate": 1.0
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 941,
+          "trials": 1000,
+          "rate": 0.941
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 122,
+          "trials": 1000,
+          "rate": 0.122
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "pre_vetting": {
+          "false_alarms": 70,
+          "trials": 1000,
+          "rate": 0.07
+        },
+        "after_time_slide_vetting": {
+          "false_alarms": 44,
+          "trials": 1000,
+          "rate": 0.044
+        },
+        "after_time_and_coherence_vetting": {
+          "false_alarms": 15,
+          "trials": 1000,
+          "rate": 0.015
+        },
+        "network_threshold": 2.339250005181893,
+        "single_detector_threshold": 2.491347326320548,
+        "nominal_alpha": 0.01,
+        "time_coincidence_seconds": 0.01
+      }
+    ],
+    "power": [
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 7,
+        "power_before_vetting": 0.007,
+        "detected_after_vetting": 4,
+        "power_after_vetting": 0.004,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 217,
+        "power_before_vetting": 0.217,
+        "detected_after_vetting": 259,
+        "power_after_vetting": 0.259,
+        "mean_logL_fibonacci_minus_linear": 0.993513778577141
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 974,
+        "power_before_vetting": 0.974,
+        "detected_after_vetting": 792,
+        "power_after_vetting": 0.792,
+        "mean_logL_fibonacci_minus_linear": 4.035118866834588
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 959,
+        "power_after_vetting": 0.959,
+        "mean_logL_fibonacci_minus_linear": 9.251317528227524
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 995,
+        "power_after_vetting": 0.995,
+        "mean_logL_fibonacci_minus_linear": 15.873697494015472
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 7,
+        "power_before_vetting": 0.007,
+        "detected_after_vetting": 2,
+        "power_after_vetting": 0.002,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 235,
+        "power_before_vetting": 0.235,
+        "detected_after_vetting": 270,
+        "power_after_vetting": 0.27,
+        "mean_logL_fibonacci_minus_linear": -1.052055261007338
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 960,
+        "power_before_vetting": 0.96,
+        "detected_after_vetting": 817,
+        "power_after_vetting": 0.817,
+        "mean_logL_fibonacci_minus_linear": -4.077328788932906
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 952,
+        "power_after_vetting": 0.952,
+        "mean_logL_fibonacci_minus_linear": -8.708387979819694
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 994,
+        "power_after_vetting": 0.994,
+        "mean_logL_fibonacci_minus_linear": -16.197771982649712
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 997,
+        "power_before_vetting": 0.997,
+        "detected_after_vetting": 0,
+        "power_after_vetting": 0.0,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 997,
+        "power_before_vetting": 0.997,
+        "detected_after_vetting": 11,
+        "power_after_vetting": 0.011,
+        "mean_logL_fibonacci_minus_linear": 1.5081749170541534
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 998,
+        "power_before_vetting": 0.998,
+        "detected_after_vetting": 136,
+        "power_after_vetting": 0.136,
+        "mean_logL_fibonacci_minus_linear": 4.355068874797563
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 306,
+        "power_after_vetting": 0.306,
+        "mean_logL_fibonacci_minus_linear": 8.454638092552786
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 384,
+        "power_after_vetting": 0.384,
+        "mean_logL_fibonacci_minus_linear": 14.284064652685354
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 998,
+        "power_before_vetting": 0.998,
+        "detected_after_vetting": 1,
+        "power_after_vetting": 0.001,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 995,
+        "power_before_vetting": 0.995,
+        "detected_after_vetting": 6,
+        "power_after_vetting": 0.006,
+        "mean_logL_fibonacci_minus_linear": -0.9775190510080554
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 130,
+        "power_after_vetting": 0.13,
+        "mean_logL_fibonacci_minus_linear": -4.25604090713963
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 305,
+        "power_after_vetting": 0.305,
+        "mean_logL_fibonacci_minus_linear": -8.589490656733302
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 427,
+        "power_after_vetting": 0.427,
+        "mean_logL_fibonacci_minus_linear": -15.080571220657376
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 123,
+        "power_after_vetting": 0.123,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 154,
+        "power_after_vetting": 0.154,
+        "mean_logL_fibonacci_minus_linear": 0.6435100392047005
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 235,
+        "power_after_vetting": 0.235,
+        "mean_logL_fibonacci_minus_linear": 3.1332187994722154
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 350,
+        "power_after_vetting": 0.35,
+        "mean_logL_fibonacci_minus_linear": 9.784461893490866
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 436,
+        "power_after_vetting": 0.436,
+        "mean_logL_fibonacci_minus_linear": 14.35186309231062
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 144,
+        "power_after_vetting": 0.144,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 141,
+        "power_after_vetting": 0.141,
+        "mean_logL_fibonacci_minus_linear": -1.5300670100996172
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 221,
+        "power_after_vetting": 0.221,
+        "mean_logL_fibonacci_minus_linear": -4.1225269432013585
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 336,
+        "power_after_vetting": 0.336,
+        "mean_logL_fibonacci_minus_linear": -9.830886467368856
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 434,
+        "power_after_vetting": 0.434,
+        "mean_logL_fibonacci_minus_linear": -13.803250357555743
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 44,
+        "power_before_vetting": 0.044,
+        "detected_after_vetting": 18,
+        "power_after_vetting": 0.018,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 386,
+        "power_before_vetting": 0.386,
+        "detected_after_vetting": 239,
+        "power_after_vetting": 0.239,
+        "mean_logL_fibonacci_minus_linear": 0.9236944985871535
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 942,
+        "power_before_vetting": 0.942,
+        "detected_after_vetting": 722,
+        "power_after_vetting": 0.722,
+        "mean_logL_fibonacci_minus_linear": 3.8721341293069833
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 923,
+        "power_after_vetting": 0.923,
+        "mean_logL_fibonacci_minus_linear": 9.1569295141754
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 986,
+        "power_after_vetting": 0.986,
+        "mean_logL_fibonacci_minus_linear": 15.743211450028937
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 50,
+        "power_before_vetting": 0.05,
+        "detected_after_vetting": 15,
+        "power_after_vetting": 0.015,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 361,
+        "power_before_vetting": 0.361,
+        "detected_after_vetting": 256,
+        "power_after_vetting": 0.256,
+        "mean_logL_fibonacci_minus_linear": -0.876219093412343
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 945,
+        "power_before_vetting": 0.945,
+        "detected_after_vetting": 733,
+        "power_after_vetting": 0.733,
+        "mean_logL_fibonacci_minus_linear": -3.926092079879779
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 920,
+        "power_after_vetting": 0.92,
+        "mean_logL_fibonacci_minus_linear": -8.828838423469442
+      },
+      {
+        "remnant_spin": 0.67,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 985,
+        "power_after_vetting": 0.985,
+        "mean_logL_fibonacci_minus_linear": -16.262286942970327
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 7,
+        "power_before_vetting": 0.007,
+        "detected_after_vetting": 4,
+        "power_after_vetting": 0.004,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 217,
+        "power_before_vetting": 0.217,
+        "detected_after_vetting": 259,
+        "power_after_vetting": 0.259,
+        "mean_logL_fibonacci_minus_linear": 0.9935137785771415
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 974,
+        "power_before_vetting": 0.974,
+        "detected_after_vetting": 792,
+        "power_after_vetting": 0.792,
+        "mean_logL_fibonacci_minus_linear": 4.0351188668345905
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 959,
+        "power_after_vetting": 0.959,
+        "mean_logL_fibonacci_minus_linear": 9.251317528227528
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 995,
+        "power_after_vetting": 0.995,
+        "mean_logL_fibonacci_minus_linear": 15.873697494015481
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 7,
+        "power_before_vetting": 0.007,
+        "detected_after_vetting": 2,
+        "power_after_vetting": 0.002,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 235,
+        "power_before_vetting": 0.235,
+        "detected_after_vetting": 270,
+        "power_after_vetting": 0.27,
+        "mean_logL_fibonacci_minus_linear": -1.05205526100734
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 960,
+        "power_before_vetting": 0.96,
+        "detected_after_vetting": 817,
+        "power_after_vetting": 0.817,
+        "mean_logL_fibonacci_minus_linear": -4.077328788932913
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 952,
+        "power_after_vetting": 0.952,
+        "mean_logL_fibonacci_minus_linear": -8.708387979819705
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "clean",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 994,
+        "power_after_vetting": 0.994,
+        "mean_logL_fibonacci_minus_linear": -16.19777198264974
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 997,
+        "power_before_vetting": 0.997,
+        "detected_after_vetting": 0,
+        "power_after_vetting": 0.0,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 997,
+        "power_before_vetting": 0.997,
+        "detected_after_vetting": 11,
+        "power_after_vetting": 0.011,
+        "mean_logL_fibonacci_minus_linear": 1.5081749170541543
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 998,
+        "power_before_vetting": 0.998,
+        "detected_after_vetting": 136,
+        "power_after_vetting": 0.136,
+        "mean_logL_fibonacci_minus_linear": 4.355068874797565
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 306,
+        "power_after_vetting": 0.306,
+        "mean_logL_fibonacci_minus_linear": 8.454638092552788
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 384,
+        "power_after_vetting": 0.384,
+        "mean_logL_fibonacci_minus_linear": 14.284064652685363
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 998,
+        "power_before_vetting": 0.998,
+        "detected_after_vetting": 1,
+        "power_after_vetting": 0.001,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 995,
+        "power_before_vetting": 0.995,
+        "detected_after_vetting": 6,
+        "power_after_vetting": 0.006,
+        "mean_logL_fibonacci_minus_linear": -0.9775190510080574
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 130,
+        "power_after_vetting": 0.13,
+        "mean_logL_fibonacci_minus_linear": -4.256040907139637
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 305,
+        "power_after_vetting": 0.305,
+        "mean_logL_fibonacci_minus_linear": -8.589490656733314
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "single_detector_glitch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 427,
+        "power_after_vetting": 0.427,
+        "mean_logL_fibonacci_minus_linear": -15.080571220657406
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 123,
+        "power_after_vetting": 0.123,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 154,
+        "power_after_vetting": 0.154,
+        "mean_logL_fibonacci_minus_linear": 0.6435100392047011
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 235,
+        "power_after_vetting": 0.235,
+        "mean_logL_fibonacci_minus_linear": 3.1332187994722167
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 350,
+        "power_after_vetting": 0.35,
+        "mean_logL_fibonacci_minus_linear": 9.78446189349087
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 436,
+        "power_after_vetting": 0.436,
+        "mean_logL_fibonacci_minus_linear": 14.351863092310628
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 144,
+        "power_after_vetting": 0.144,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 141,
+        "power_after_vetting": 0.141,
+        "mean_logL_fibonacci_minus_linear": -1.5300670100996194
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 221,
+        "power_after_vetting": 0.221,
+        "mean_logL_fibonacci_minus_linear": -4.1225269432013665
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 336,
+        "power_after_vetting": 0.336,
+        "mean_logL_fibonacci_minus_linear": -9.83088646736887
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "near_coincident_glitch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 434,
+        "power_after_vetting": 0.434,
+        "mean_logL_fibonacci_minus_linear": -13.803250357555774
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 54,
+        "power_before_vetting": 0.054,
+        "detected_after_vetting": 22,
+        "power_after_vetting": 0.022,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 401,
+        "power_before_vetting": 0.401,
+        "detected_after_vetting": 262,
+        "power_after_vetting": 0.262,
+        "mean_logL_fibonacci_minus_linear": 1.0058153949399897
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 942,
+        "power_before_vetting": 0.942,
+        "detected_after_vetting": 713,
+        "power_after_vetting": 0.713,
+        "mean_logL_fibonacci_minus_linear": 4.043927480020966
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 916,
+        "power_after_vetting": 0.916,
+        "mean_logL_fibonacci_minus_linear": 9.374290769256772
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "fibonacci",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 984,
+        "power_after_vetting": 0.984,
+        "mean_logL_fibonacci_minus_linear": 16.091406389558195
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 0.0,
+        "trials": 1000,
+        "detected_before_vetting": 52,
+        "power_before_vetting": 0.052,
+        "detected_after_vetting": 14,
+        "power_after_vetting": 0.014,
+        "mean_logL_fibonacci_minus_linear": 0.0
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 2.0,
+        "trials": 1000,
+        "detected_before_vetting": 378,
+        "power_before_vetting": 0.378,
+        "detected_after_vetting": 259,
+        "power_after_vetting": 0.259,
+        "mean_logL_fibonacci_minus_linear": -0.8063350018575667
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 4.0,
+        "trials": 1000,
+        "detected_before_vetting": 948,
+        "power_before_vetting": 0.948,
+        "detected_after_vetting": 737,
+        "power_after_vetting": 0.737,
+        "mean_logL_fibonacci_minus_linear": -3.74732723112202
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 6.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 921,
+        "power_after_vetting": 0.921,
+        "mean_logL_fibonacci_minus_linear": -8.601780831750274
+      },
+      {
+        "remnant_spin": 0.0,
+        "condition": "ringdown_mismatch",
+        "injected": "linear",
+        "network_snr": 8.0,
+        "trials": 1000,
+        "detected_before_vetting": 1000,
+        "power_before_vetting": 1.0,
+        "detected_after_vetting": 985,
+        "power_after_vetting": 0.985,
+        "mean_logL_fibonacci_minus_linear": -15.890525899785269
+      }
+    ],
+    "limitations": [
+      "Glitch populations and ringdown parameter uncertainties are locked synthetic stress assumptions, not estimated from detector data.",
+      "No spin-dependent inference or observational noise PSD is used.",
+      "Empirical false-alarm rates are exact sample proportions at the stated trial counts; they are not astrophysical event rates."
+    ]
+  }
+}

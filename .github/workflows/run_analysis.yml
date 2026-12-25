@@ -175,7 +175,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.run_density
         run: |
           python3 track_c_galaxies/density_first_comparison.py \
-            --galaxy-holdout --output-prefix "$RUNNER_TEMP/track_c_density_base_v2"
+            --galaxy-holdout --workers 2 \
+            --output-prefix "$RUNNER_TEMP/track_c_density_base_v2"
 
       - name: Upload density-first SPARC results
         if: github.event_name == 'workflow_dispatch' && inputs.run_density

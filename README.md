@@ -101,6 +101,25 @@ independent Gaussian detectors. Its versioned results in
 `results/track_a_echo_spacing_v1_*` are synthetic, not a detection or an
 observational false-alarm calibration.
 
+The v2 offline benchmark keeps $t_n=F_n\tau_0$ as its primary signal and
+uniform spacing strictly as the head-to-head control. It adds locked,
+seeded colored-noise stress runs for single-detector and near-coincident
+glitches, coherent vetting, ringdown-subtraction parameter mismatch, and a
+zero-spin control. The v2 JSON records the thresholds and assumptions; the
+two stress CSVs report exact sample counts, empirical false-alarm proportions,
+and detection power. Generate them with
+`python3 analysis/echo_spacing_benchmark.py --output-prefix results/track_a_echo_spacing_v2`.
+These synthetic stress populations are not a substitute for detector-data
+calibration or blind observational tests.
+With the locked 1,000-trial configuration, Fibonacci-injection power at
+network SNR 4 was 0.792 in clean noise, 0.136 with single-detector glitches,
+0.235 with near-coincident glitches, and 0.722 with ringdown mismatch at
+spin 0.67 (0.713 at zero spin). Final-vetting false-alarm proportions were
+0/1,000 for clean noise, 0/1,000 for single-detector glitches, 122/1,000 for
+near-coincident glitches, and 10/1,000 (spin 0.67) or 15/1,000 (zero spin)
+for ringdown mismatch. These are synthetic empirical proportions, not
+observational rates.
+
 The optional `--galaxy-holdout` mode of
 `track_c_galaxies/density_first_comparison.py` fits the shared base on a
 deterministic galaxy split, then fits held-out galaxies' nuisance parameters
@@ -112,6 +131,14 @@ more points; it is available as the
 manual Actions `run_density` input, with results uploaded as an artifact.
 The numerical falsification flag is exploratory: it uses a Wald interval and
 raw scores, not a preregistered, trials-corrected credible-interval test.
+Leave-one-galaxy-out shared-base refits now warm-start from the full-sample
+fit, use a local refinement before a boundary/convergence-triggered global
+fallback, and accept `--workers N` for deterministic parallel omissions.
+The CLI default uses the available CPU count capped at eight; the workflow
+dispatch uses two workers. On the available five-curve synthetic benchmark
+(`max_nfev=200`), serial runtime decreased from 5.923 s to 2.845 s, and the
+two-worker run took 2.668 s. SPARC benchmark files were not present for a
+full-catalog runtime comparison.
 
 ## Repository structure
 

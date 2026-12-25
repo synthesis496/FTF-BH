@@ -155,6 +155,41 @@ class DensityFirstComparisonTests(unittest.TestCase):
         self.assertIn("base_delta", requested[0])
         self.assertTrue(all(not row["present"] for row in requested[1:]))
 
+    def test_warm_started_parallel_leave_one_out_is_deterministic(self):
+        curves = legacy.synthetic_curves("disk")
+        clone, baryon = curves[0]
+        curves.extend(
+            (replace(clone, name=f"Parallel copy {index}"), baryon)
+            for index in range(2)
+        )
+        single = density.galaxy_holdout_comparison(
+            curves, max_nfev=200, seed=496, workers=1
+        )["leave_one_galaxy_out"]
+        parallel = density.galaxy_holdout_comparison(
+            curves, max_nfev=200, seed=496, workers=2
+        )["leave_one_galaxy_out"]
+        self.assertEqual(
+            [row["galaxy"] for row in single["refitted_base_deltas"]],
+            [row["galaxy"] for row in parallel["refitted_base_deltas"]],
+        )
+        np.testing.assert_allclose(single["full_base"], parallel["full_base"],
+                                   rtol=1e-10, atol=1e-12)
+        for serial, concurrent in zip(
+                single["refitted_base_deltas"], parallel["refitted_base_deltas"]):
+            self.assertEqual(serial["rng_seed"], concurrent["rng_seed"])
+            np.testing.assert_allclose(
+                serial["base_without_galaxy"], concurrent["base_without_galaxy"],
+                rtol=1e-10, atol=1e-12,
+            )
+            np.testing.assert_allclose(
+                serial["base_delta"], concurrent["base_delta"],
+                rtol=1e-10, atol=1e-12,
+            )
+            self.assertTrue(serial["warm_start_used"])
+            self.assertTrue(concurrent["warm_start_used"])
+            self.assertFalse(serial["global_fallback"])
+            self.assertFalse(concurrent["global_fallback"])
+
     def test_four_point_galaxy_stays_in_training_without_holdout(self):
         np.testing.assert_array_equal(density._holdout_mask(np.arange(4)), np.zeros(4, dtype=bool))
         with self.assertRaisesRegex(ValueError, "at least four"):
