@@ -27,6 +27,11 @@ from simulation import (
     scattering_layouts,
     schwarzschild_scalar_potential,
     closed_wave_energy_check,
+    _normalized_sequence_distance,
+    _peak_set_convergence,
+    _scattering_verdict,
+    _spacing_ratios,
+    _spacing_values,
     PHI,
 )
 
@@ -398,23 +403,80 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(sorted(layouts[2]["gaps"]), sorted(layouts[0]["gaps"]))
         self.assertNotEqual(layouts[2]["gaps"], layouts[0]["gaps"])
 
+    def test_scattering_full_spacing_sequence_and_ratios(self):
+        peaks = [1.0, 3.0, 7.0, 15.0]
+        spacings = _spacing_values(peaks)
+        self.assertEqual(spacings, [2.0, 4.0, 8.0])
+        self.assertEqual(_spacing_ratios(spacings), [2.0, 2.0])
+        self.assertEqual(_normalized_sequence_distance(spacings, [2.0, 4.0, 8.0]), 0.0)
+        self.assertGreater(_normalized_sequence_distance(spacings, [2.0, 4.0]), 0.0)
+
+    def test_scattering_verdict_keeps_unconverged_distinct_from_falsified(self):
+        converged = [{"peak_set_converged": True}]
+        unresolved = [{"peak_set_converged": False}]
+        nondistinguishing = [{
+            "normalized_sequence_distance": 0.01,
+            "numerical_sequence_tolerance": 0.02,
+        }]
+        distinguishing = [{
+            "normalized_sequence_distance": 0.1,
+            "numerical_sequence_tolerance": 0.02,
+        }]
+        self.assertEqual(_scattering_verdict(unresolved, nondistinguishing), "UNCONVERGED")
+        self.assertEqual(_scattering_verdict(converged, nondistinguishing),
+                         "FALSIFIED_IN_TESTED_PARAMETER_RANGE")
+        self.assertEqual(_scattering_verdict(converged, distinguishing),
+                         "SEPARATED_IN_TESTED_PARAMETER_RANGE")
+
+    def test_scattering_peak_set_convergence_requires_finest_counts_and_times(self):
+        def level(dx, dt, peaks):
+            return {"dx": dx, "dt": dt, "peak_times": peaks,
+                    "peak_count": len(peaks)}
+
+        converged = [
+            level(0.4, 0.18, [1.0, 2.0]),
+            level(0.2, 0.09, [1.1, 2.1]),
+            level(0.1, 0.045, [1.15, 2.15]),
+        ]
+        shift, tolerance, passed = _peak_set_convergence(converged)
+        self.assertAlmostEqual(shift, 0.05)
+        self.assertEqual(tolerance, 0.09)
+        self.assertTrue(passed)
+
+        count_mismatch = converged[:2] + [level(0.1, 0.045, [1.15])]
+        self.assertEqual(_peak_set_convergence(count_mismatch)[2], False)
+        time_mismatch = converged[:2] + [level(0.1, 0.045, [1.3, 2.3])]
+        self.assertEqual(_peak_set_convergence(time_mismatch)[2], False)
+
     def test_scattering_cli_runs_on_small_grid_and_reports_verdict(self):
         script = Path(__file__).with_name("simulation.py")
         result = subprocess.run(
             [sys.executable, str(script), "--mode", "scattering", "--n", "2",
-             "--shuffles", "1", "--scatter-dx", "1.0",
+             "--shuffles", "1", "--scatter-dx", "0.16",
              "--scatter-duration", "12", "--packet-width", "1.0"],
             check=True, capture_output=True, text=True,
         )
         rows = list(csv.DictReader(io.StringIO(result.stdout)))
+        run_rows = [row for row in rows if row["record_type"] == "run"]
         self.assertTrue(any(row["record_type"] == "comparison" for row in rows))
+        self.assertEqual(run_rows[0]["peak_counts_dx_dx2_dx4"].count(";"), 2)
+        self.assertIn("spacing_sequence_dx4", run_rows[0])
+        self.assertIn("spacing_ratios_dx4", run_rows[0])
+        self.assertIn("fine_to_finest_spacing_distance", run_rows[0])
         self.assertEqual(len({row["verdict"] for row in rows}), 1)
         self.assertIn(rows[0]["verdict"], {
+            "UNCONVERGED",
             "FALSIFIED_IN_TESTED_PARAMETER_RANGE",
-            "NOT_FALSIFIED_IN_TESTED_PARAMETER_RANGE",
+            "SEPARATED_IN_TESTED_PARAMETER_RANGE",
         })
-        self.assertTrue(all(row["barrier_count"] == rows[0]["barrier_count"]
-                            for row in rows if row["record_type"] == "run"))
+        self.assertTrue(all(row["barrier_count"] == run_rows[0]["barrier_count"]
+                            for row in run_rows))
+        for row in run_rows:
+            dx_levels = [float(value) for value in row["dx_levels"].split(";")]
+            dt_levels = [float(value) for value in row["dt_levels"].split(";")]
+            self.assertEqual(dx_levels[1:], [dx_levels[0] / 2, dx_levels[0] / 4])
+            self.assertTrue(all(dt <= 0.5 * dx for dx, dt in zip(dx_levels, dt_levels)))
+            self.assertLessEqual(dx_levels[-1], 0.5 / 12)
 
 
 if __name__ == "__main__":

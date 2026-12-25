@@ -880,13 +880,52 @@ couplings cannot be silently refitted independently for each track.
 The equations below define a finite, linear scalar test model, not a
 derived gravitational theory. The deterministic `--mode scattering`
 implementation tests finite-grid evolution, discrete energy conservation,
-resolution convergence, and median adjacent spacings against periodic and
-shuffled controls. The implementation selects positive outgoing-flux local
-maxima at or above 2% of the run's peak flux; spacing separation must exceed
-the larger coarse/fine median-spacing change or two fine-grid time steps.
-Its numerical outputs describe this scalar model only;
-the physical interpretation and any physical echo prediction remain
-unverified. This test establishes no physical echo detection or 4D/UV result.
+three-level resolution convergence, and full adjacent-spacing sequences
+against periodic and seeded shuffled controls. These are effective-model
+numerical diagnostics only, not physical echo detections or 4D/UV results.
+The implementation selects positive outgoing-flux local maxima at or above
+2% of the run's peak flux.
+
+Run three spatial resolutions $dx$, $dx/2$, and $dx/4$, with
+$dt\leq0.5\,dx$ at each level. For each barrier ordering, require peak-set
+convergence between $dx/2$ and $dx/4$: the two finest peak counts must be
+identical, and the maximum
+absolute time shift among corresponding ordered peaks must not exceed
+$2\,dt_{\rm fine}$, where $dt_{\rm fine}$ is the time step at $dx/4$.
+If any compared ordering fails either condition, report
+**UNCONVERGED** and do not issue a falsification or separation verdict.
+
+For the converged finest-level peak times $t_1<\cdots<t_K$, compare the
+entire adjacent-spacing vector and its consecutive ratios:
+
+_Effective-model numerical diagnostic; not a physical echo detection._
+
+$$
+\Delta t=(t_2-t_1,\ldots,t_K-t_{K-1}),\qquad
+r_j=\frac{\Delta t_{j+1}}{\Delta t_j}.
+$$
+
+Report these vectors for the Fibonacci ordering, periodic $ABAB\ldots$
+control, and each deterministically seeded shuffled control. Also report
+the normalized sequence distance: zero-pad vectors to equal length and
+divide their RMS difference by the larger RMS magnitude of the two vectors.
+Estimate its numerical tolerance as the larger of the two compared
+orderings' normalized distances between their own $dx/2$ and $dx/4$
+spacing vectors. Only if the Fibonacci sequence distance exceeds this
+tolerance for the periodic control and every shuffled control is the result
+**SEPARATED_IN_TESTED_PARAMETER_RANGE**. If the peak sets have converged but
+any control is not separated by more than this tolerance, report
+**FALSIFIED_IN_TESTED_PARAMETER_RANGE**. Report $r_j$ and their
+root-mean-square deviation from $\varphi$ as a diagnostic, not as an imposed
+spacing or a substitute for the full-sequence control test.
+
+Multiple reflections across gaps $a_A\tau_{\rm Kerr}$ and
+$a_B\tau_{\rm Kerr}$ naturally generate linear combinations
+$2(p a_A+q a_B)\tau_{\rm Kerr}$ for nonnegative integers $p,q$. Such
+combinations can create structured spacings without Fibonacci ordering;
+this motivates testing ratios against $\varphi$ while retaining the
+periodic and shuffled full-sequence controls. The physical interpretation
+and any physical echo prediction remain unverified.
 
 Work in natural units $\hbar=c=G=1$ on a fixed Schwarzschild exterior,
 with tortoise coordinate $r_*$ defined by

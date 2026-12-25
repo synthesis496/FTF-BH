@@ -511,15 +511,17 @@ def scattering_layouts(generation, a_A, a_B, tau_kerr, x_c, seed=496, shuffles=3
         ("fibonacci", word, fib_gaps),
         ("periodic", periodic_word, periodic_gaps),
     ]
-    seen = {tuple(fib_gaps)}
+    seen = {word}
     rng = random.Random(seed)
     while len(seen) <= shuffles:
-        shuffled = list(fib_gaps)
-        rng.shuffle(shuffled)
-        if tuple(shuffled) not in seen:
-            seen.add(tuple(shuffled))
+        shuffled_word = list(word)
+        rng.shuffle(shuffled_word)
+        shuffled_word = "".join(shuffled_word)
+        if shuffled_word not in seen:
+            seen.add(shuffled_word)
             index = len(seen) - 2
-            layouts.append(("shuffled_{}".format(index), word, shuffled))
+            shuffled_gaps = [a_A if letter == "A" else a_B for letter in shuffled_word]
+            layouts.append(("shuffled_{}".format(index), shuffled_word, shuffled_gaps))
 
     result = []
     for name, letters, gaps in layouts:
@@ -718,26 +720,79 @@ def _flux_peaks(times, flux):
     if not flux:
         return []
     threshold = max(flux) * 0.02
-    return [times[index] for index in range(1, len(flux) - 1)
-            if flux[index] >= threshold and flux[index] > flux[index - 1]
-            and flux[index] >= flux[index + 1]]
-
-
-def _median(values):
-    if not values:
-        return ""
-    ordered = sorted(values)
-    middle = len(ordered) // 2
-    return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+    dt = times[1] - times[0] if len(times) > 1 else 0.0
+    peaks = []
+    for index in range(1, len(flux) - 1):
+        if (flux[index] < threshold or flux[index] <= flux[index - 1]
+                or flux[index] < flux[index + 1]):
+            continue
+        curvature = flux[index - 1] - 2 * flux[index] + flux[index + 1]
+        offset = (0.5 * (flux[index - 1] - flux[index + 1]) / curvature
+                  if curvature < 0 else 0.0)
+        peaks.append(times[index] + max(-1.0, min(1.0, offset)) * dt)
+    return peaks
 
 
 def _spacing_values(peak_times):
     return [later - earlier for earlier, later in zip(peak_times, peak_times[1:])]
 
 
+def _spacing_ratios(spacings):
+    return [later / earlier for earlier, later in zip(spacings, spacings[1:])
+            if earlier > 0]
+
+
+def _normalized_sequence_distance(first, second):
+    """Symmetric normalized L2 distance, zero-padding unequal sequences."""
+    if not first and not second:
+        return ""
+    count = max(len(first), len(second))
+    scale = max(
+        math.sqrt(sum(value * value for value in first) / len(first)) if first else 0.0,
+        math.sqrt(sum(value * value for value in second) / len(second)) if second else 0.0,
+    )
+    if scale == 0:
+        return 0.0
+    squared = sum(
+        ((first[index] if index < len(first) else 0.0)
+         - (second[index] if index < len(second) else 0.0)) ** 2
+        for index in range(count)
+    )
+    return math.sqrt(squared / count) / scale
+
+
+def _ratio_phi_rmse(ratios):
+    return math.sqrt(sum((ratio - PHI) ** 2 for ratio in ratios) / len(ratios)) if ratios else ""
+
+
+def _peak_set_convergence(resolutions):
+    if len(resolutions) != 3:
+        raise ValueError("scattering convergence requires exactly three resolutions")
+    fine, finest = resolutions[1], resolutions[2]
+    if fine["peak_count"] != finest["peak_count"] or not fine["peak_count"]:
+        max_shift = ""
+    else:
+        max_shift = max(abs(fine["peak_times"][index] - finest["peak_times"][index])
+                        for index in range(fine["peak_count"]))
+    tolerance = 2 * finest["dt"]
+    converged = max_shift != "" and max_shift <= tolerance
+    return max_shift, tolerance, converged
+
+
+def _scattering_verdict(reports, comparisons):
+    if not reports or any(not report["peak_set_converged"] for report in reports):
+        return "UNCONVERGED"
+    if comparisons and all(
+            comparison["normalized_sequence_distance"] >
+            comparison["numerical_sequence_tolerance"] + 1e-12
+            for comparison in comparisons):
+        return "SEPARATED_IN_TESTED_PARAMETER_RANGE"
+    return "FALSIFIED_IN_TESTED_PARAMETER_RANGE"
+
+
 def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
                     l_b=0.5, x_c=5.0, generation=4, coupling=1.0,
-                    dx=0.4, duration=60.0, packet_width=2.0,
+                    dx=0.15, duration=42.0, packet_width=2.0,
                     seed=496, shuffles=3):
     """Run matched finite-difference Fibonacci and control scattering tests."""
     values = (mass, chi, a_A, a_B, l_b, x_c, coupling, dx, duration, packet_width)
@@ -752,6 +807,8 @@ def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
     tau_kerr = mass * (1 + math.sqrt(1 - chi * chi))
     if l_b <= 0 or l_b >= min(a_A, a_B) * tau_kerr:
         raise ValueError("l_b must be positive and below both Kerr-scaled gaps")
+    if dx > l_b / 3:
+        raise ValueError("scatter-dx/4 must resolve l_b with at least 12 grid points")
     if dx <= 0 or duration <= 0 or packet_width <= 0:
         raise ValueError("dx, duration, and packet width must be positive")
     if not isinstance(shuffles, int) or isinstance(shuffles, bool) or not 1 <= shuffles <= 20:
@@ -762,80 +819,74 @@ def scattering_runs(mass=1.0, chi=0.5, l_ang=1, a_A=1.0, a_B=PHI,
     observation_x = max_position + 2 * l_b
     x_min = min(-20 * mass, x_c - 20 * mass) - duration - 5 * mass
     x_max = packet_center + duration + 5 * mass
-    energy_check = closed_wave_energy_check(dx=dx / 2, dt=0.2 * dx)
+    energy_check = closed_wave_energy_check(dx=dx / 4, dt=0.2 * dx / 4)
     reports = []
     for layout in layouts:
         resolutions = []
-        for spacing in (dx, dx / 2):
-            dt = 0.45 * spacing
+        for spacing in (dx, dx / 2, dx / 4):
             count = math.ceil((x_max - x_min) / spacing) + 1
             grid = [x_min + index * spacing for index in range(count)]
             potential = scattering_potential(
                 grid, mass, chi, l_ang, a_A, a_B, l_b, x_c,
                 generation, coupling, layout["positions"],
             )
+            dt = min(0.45 * spacing,
+                     1.8 / math.sqrt(4 / spacing ** 2 + max(potential)))
             times, flux = _scattering_flux_trace(
                 potential, x_min, spacing, dt, duration,
                 packet_center, packet_width, observation_x,
             )
             peaks = _flux_peaks(times, flux)
             spacings = _spacing_values(peaks)
+            ratios = _spacing_ratios(spacings)
             resolutions.append({
                 "dx": spacing,
                 "dt": dt,
                 "peak_times": peaks,
                 "spacings": spacings,
+                "ratios": ratios,
+                "ratio_phi_rmse": _ratio_phi_rmse(ratios),
                 "peak_count": len(peaks),
-                "median_spacing": _median(spacings),
             })
-        coarse, fine = resolutions
-        matching_count = min(len(coarse["peak_times"]), len(fine["peak_times"]))
-        convergence_error = (
-            sum(abs(coarse["peak_times"][index] - fine["peak_times"][index])
-                for index in range(matching_count)) / matching_count
-            if matching_count else ""
-        )
+        coarse, fine, finest = resolutions
+        max_peak_shift, peak_time_tolerance, peak_set_converged = (
+            _peak_set_convergence(resolutions))
         reports.append({
             "arrangement": layout["name"],
             "word": layout["letters"],
             "barrier_count": layout["barrier_count"],
             "optical_length": layout["optical_length"],
-            "coarse": coarse,
-            "fine": fine,
-            "convergence_peak_count": matching_count,
-            "convergence_mean_abs_peak_time": convergence_error,
-            "convergence_median_spacing_error": (
-                abs(coarse["median_spacing"] - fine["median_spacing"])
-                if coarse["median_spacing"] != "" and fine["median_spacing"] != "" else ""
-            ),
+            "resolutions": resolutions,
+            "peak_counts": [resolution["peak_count"] for resolution in resolutions],
+            "max_fine_peak_time_shift": max_peak_shift,
+            "fine_peak_time_tolerance": peak_time_tolerance,
+            "peak_set_converged": peak_set_converged,
+            "fine_to_finest_spacing_distance": _normalized_sequence_distance(
+                fine["spacings"], finest["spacings"]),
         })
 
     fib = next(report for report in reports if report["arrangement"] == "fibonacci")
-    fib_spacing = fib["fine"]["median_spacing"]
-    fib_error = fib["convergence_median_spacing_error"]
+    fib_spacings = fib["resolutions"][2]["spacings"]
+    fib_refinement_distance = fib["fine_to_finest_spacing_distance"]
     comparisons = []
-    separated = fib_spacing != "" and fib_error != ""
     for report in reports:
         if report["arrangement"] == "fibonacci":
             continue
-        control_spacing = report["fine"]["median_spacing"]
-        control_error = report["convergence_median_spacing_error"]
-        distance = (abs(fib_spacing - control_spacing)
-                    if fib_spacing != "" and control_spacing != "" else "")
-        tolerance = (max(fib_error, control_error, 2 * report["fine"]["dt"])
-                     if fib_error != "" and control_error != "" else "")
-        distinguishable = distance != "" and tolerance != "" and distance > tolerance
-        separated = separated and distinguishable
+        control_spacings = report["resolutions"][2]["spacings"]
+        distance = _normalized_sequence_distance(fib_spacings, control_spacings)
+        refinement_distance = report["fine_to_finest_spacing_distance"]
+        tolerance = max(
+            (value for value in (fib_refinement_distance, refinement_distance)
+             if value != ""),
+            default=0.0,
+        )
         comparisons.append({
             "control": report["arrangement"],
-            "fibonacci_median_spacing": fib_spacing,
-            "control_median_spacing": control_spacing,
-            "absolute_median_spacing_difference": distance,
-            "numerical_separation_tolerance": tolerance,
-            "distinguishable": distinguishable,
+            "normalized_sequence_distance": distance,
+            "numerical_sequence_tolerance": tolerance,
+            "distinguishable": distance != "" and distance > tolerance + 1e-12,
         })
-    verdict = ("NOT_FALSIFIED_IN_TESTED_PARAMETER_RANGE"
-               if separated else "FALSIFIED_IN_TESTED_PARAMETER_RANGE")
+    verdict = _scattering_verdict(reports, comparisons)
     return {
         "reports": reports,
         "comparisons": comparisons,
@@ -854,37 +905,38 @@ def scattering_rows(result):
     """Flatten scattering results to honest CSV summary records."""
     rows = []
     for report in result["reports"]:
-        for resolution_name in ("coarse", "fine"):
-            resolution = report[resolution_name]
-            rows.append({
-                "record_type": "run",
-                "arrangement": report["arrangement"],
-                "word": report["word"],
-                "resolution": resolution_name,
-                "dx": resolution["dx"],
-                "dt": resolution["dt"],
-                "barrier_count": report["barrier_count"],
-                "optical_length": report["optical_length"],
-                "peak_count": resolution["peak_count"],
-                "peak_times": ";".join("{:.9g}".format(value)
-                                       for value in resolution["peak_times"]),
-                "adjacent_spacings": ";".join("{:.9g}".format(value)
-                                              for value in resolution["spacings"]),
-                "median_spacing": resolution["median_spacing"],
-                "convergence_peak_count": report["convergence_peak_count"],
-                "convergence_mean_abs_peak_time": report["convergence_mean_abs_peak_time"],
-                "convergence_median_spacing_error": report["convergence_median_spacing_error"],
-                "energy_check_relative_drift": result["energy_check"]["relative_drift"],
-                "verdict": result["verdict"],
-            })
+        finest = report["resolutions"][2]
+        rows.append({
+            "record_type": "run",
+            "arrangement": report["arrangement"],
+            "word": report["word"],
+            "dx_levels": ";".join("{:.9g}".format(resolution["dx"])
+                                  for resolution in report["resolutions"]),
+            "dt_levels": ";".join("{:.9g}".format(resolution["dt"])
+                                  for resolution in report["resolutions"]),
+            "peak_counts_dx_dx2_dx4": ";".join(str(value) for value in report["peak_counts"]),
+            "peak_times_dx4": ";".join("{:.9g}".format(value)
+                                       for value in finest["peak_times"]),
+            "spacing_sequence_dx4": ";".join("{:.9g}".format(value)
+                                             for value in finest["spacings"]),
+            "spacing_ratios_dx4": ";".join("{:.9g}".format(value)
+                                           for value in finest["ratios"]),
+            "ratio_phi_rmse_dx4": finest["ratio_phi_rmse"],
+            "barrier_count": report["barrier_count"],
+            "optical_length": report["optical_length"],
+            "max_fine_peak_time_shift": report["max_fine_peak_time_shift"],
+            "fine_peak_time_tolerance": report["fine_peak_time_tolerance"],
+            "fine_to_finest_spacing_distance": report["fine_to_finest_spacing_distance"],
+            "peak_set_converged": report["peak_set_converged"],
+            "energy_check_relative_drift": result["energy_check"]["relative_drift"],
+            "verdict": result["verdict"],
+        })
     for comparison in result["comparisons"]:
         rows.append({
             "record_type": "comparison",
             "arrangement": comparison["control"],
-            "fibonacci_median_spacing": comparison["fibonacci_median_spacing"],
-            "control_median_spacing": comparison["control_median_spacing"],
-            "absolute_median_spacing_difference": comparison["absolute_median_spacing_difference"],
-            "numerical_separation_tolerance": comparison["numerical_separation_tolerance"],
+            "normalized_sequence_distance": comparison["normalized_sequence_distance"],
+            "numerical_sequence_tolerance": comparison["numerical_sequence_tolerance"],
             "distinguishable": comparison["distinguishable"],
             "energy_check_relative_drift": result["energy_check"]["relative_drift"],
             "verdict": result["verdict"],
@@ -924,9 +976,9 @@ def main():
                         help="Fibonacci substitution generation for scattering")
     parser.add_argument("--lambda", dest="scatter_coupling", type=float, default=1.0,
                         help="dimensionless scattering barrier coupling")
-    parser.add_argument("--scatter-dx", type=float, default=0.4,
-                        help="coarse scattering grid spacing (fine grid uses dx/2)")
-    parser.add_argument("--scatter-duration", type=float, default=60.0,
+    parser.add_argument("--scatter-dx", type=float, default=0.15,
+                        help="coarse spacing; dx/4 resolves l_b with at least 12 points by default")
+    parser.add_argument("--scatter-duration", type=float, default=42.0,
                         help="scattering evolution duration")
     parser.add_argument("--packet-width", type=float, default=2.0,
                         help="incoming Gaussian packet width")
