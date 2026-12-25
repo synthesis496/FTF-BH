@@ -1183,7 +1183,7 @@ SPECTRUM_CONVERGENCE_TOLERANCE = 0.05
 
 def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
                   x_c=5.0, generation=4, coupling=1.0, dx=0.1,
-                  seed=496, shuffles=3):
+                  seed=496, shuffles=3, shuffle_seed_start=None):
     """Compare transfer-matrix spectra at dx and dx/2 for matched layouts."""
     values = (mass, chi, a_A, a_B, l_b, x_c, coupling, dx)
     if not all(math.isfinite(value) for value in values):
@@ -1196,7 +1196,27 @@ def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
         raise ValueError("gap scales and dx must be positive; l_b must be below both Kerr-scaled gaps")
     if dx > l_b / 2:
         raise ValueError("spectrum dx/2 must resolve l_b with at least four cells")
-    layouts = scattering_layouts(generation, a_A, a_B, tau_kerr, x_c, seed, shuffles)
+    if not isinstance(shuffles, int) or isinstance(shuffles, bool) or shuffles < 0:
+        raise ValueError("shuffles must be a non-negative integer")
+    if shuffle_seed_start is None:
+        layouts = scattering_layouts(
+            generation, a_A, a_B, tau_kerr, x_c, seed, shuffles)
+    else:
+        if (not isinstance(shuffle_seed_start, int)
+                or isinstance(shuffle_seed_start, bool)
+                or shuffle_seed_start < 0):
+            raise ValueError("spectrum shuffle seed start must be a non-negative integer")
+        layouts = scattering_layouts(
+            generation, a_A, a_B, tau_kerr, x_c, seed, shuffles=0)
+        for shuffle_seed in range(shuffle_seed_start,
+                                  shuffle_seed_start + shuffles):
+            seeded_layout = scattering_layouts(
+                generation, a_A, a_B, tau_kerr, x_c,
+                seed=shuffle_seed, shuffles=1,
+            )[2]
+            seeded_layout["name"] = "shuffled_seed_{}".format(shuffle_seed)
+            seeded_layout["seed"] = shuffle_seed
+            layouts.append(seeded_layout)
     expanded = []
     for layout in layouts:
         expanded.extend((layout, _mirror_symmetrize_layout(layout, x_c)))
@@ -1204,10 +1224,14 @@ def spectrum_runs(mass=1.0, chi=0.5, a_A=1.0, a_B=PHI, l_b=0.5,
     for layout in expanded:
         resolution_data = []
         for spacing in (dx, dx / 2):
-            start = layout["positions"][0] - 2 * spacing
-            end = layout["positions"][-1] + 2 * spacing
-            cells = max(1, math.ceil((end - start) / spacing))
-            actual_dx = (end - start) / cells
+            center = (layout["positions"][0] + layout["positions"][-1]) / 2
+            half_cells = math.ceil(
+                ((layout["positions"][-1] - layout["positions"][0]) / 2
+                 + 2 * spacing) / spacing
+            )
+            cells = 2 * half_cells
+            start = center - half_cells * spacing
+            actual_dx = spacing
             midpoints = [start + (index + 0.5) * actual_dx for index in range(cells)]
             potential = _spectrum_barrier_values(
                 layout["positions"], midpoints, l_b, coupling)
@@ -1373,6 +1397,8 @@ def main():
                         help="scattering evolution duration")
     parser.add_argument("--spectrum-dx", type=float, default=0.1,
                         help="coarse spectrum transfer-matrix cell width")
+    parser.add_argument("--spectrum-seed-start", type=int, default=None,
+                        help="use consecutive deterministic seeds for spectrum shuffles")
     parser.add_argument("--packet-width", type=float, default=2.0,
                         help="incoming Gaussian packet width")
     parser.add_argument("--seed", type=int, default=496, help="seed for shuffled barrier controls")
@@ -1419,6 +1445,7 @@ def main():
                 l_b=args.l_b, x_c=args.x_c, generation=args.scatter_generation,
                 coupling=args.scatter_coupling, dx=args.spectrum_dx, seed=args.seed,
                 shuffles=args.shuffles,
+                shuffle_seed_start=args.spectrum_seed_start,
             )
             rows = spectrum_rows(result)
         elif args.mode == "waveform":

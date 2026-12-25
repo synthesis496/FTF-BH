@@ -610,6 +610,23 @@ class SimulationTests(unittest.TestCase):
         self.assertTrue(all(float(row["mirror_commutator_residual"]) < 1e-10
                             for row in spectra if row["mirror_symmetrized"] == "True"))
 
+    def test_spectrum_configurable_dx_and_seeded_shuffle_count(self):
+        result = spectrum_runs(
+            generation=2, dx=0.1, shuffles=2, shuffle_seed_start=0,
+        )
+        reports = result["reports"]
+        self.assertEqual(len(reports), 8)
+        self.assertEqual(
+            {report["base_arrangement"] for report in reports},
+            {"fibonacci", "periodic", "shuffled_seed_0", "shuffled_seed_1"},
+        )
+        self.assertTrue(all(math.isclose(report["resolutions"][0]["dx"], 0.1,
+                                         rel_tol=0, abs_tol=1e-15)
+                            for report in reports))
+        self.assertTrue(all(math.isclose(report["resolutions"][1]["dx"], 0.05,
+                                         rel_tol=0, abs_tol=1e-15)
+                            for report in reports))
+
 
 if __name__ == "__main__":
     unittest.main()
